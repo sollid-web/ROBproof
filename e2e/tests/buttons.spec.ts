@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
-import { connect, open, openWithWallet, OWN_VAULT, OWNER, signedPayment, THIEF, TX, VAULT } from "./support"
+import { config, connect, open, openWithWallet, OWN_VAULT, OWNER, signedPayment, THIEF, TX, VAULT } from "./support"
 
 /** Every button and link outside the owner's controls. */
 const done = (action: string, extra: object = {}) => ({ type: "done", id: "1", ts: new Date().toISOString(), action, vault: VAULT, ok: true, summary: `${action} finished`, txHashes: { a: TX }, steps: [], ...extra })
@@ -195,4 +195,24 @@ test("there is no button these tests do not know about", async ({ page }) => {
 	await expect(page.getByRole("button", { name: "Create my own vault" })).toBeAttached({ timeout: 10_000 })
 	await sweep()
 	expect([...unknown]).toEqual([])
+})
+
+test("a tab tapped before the page is listening still opens", async ({ page }) => {
+	// The tap lands in the short gap between the page appearing and its listener starting.
+	await page.addInitScript(() => {
+		const listen = window.addEventListener.bind(window) as (...a: unknown[]) => void
+		let tapped = false
+		window.addEventListener = ((...a: unknown[]) => {
+			if (a[0] === "hashchange" && !tapped) {
+				tapped = true
+				history.replaceState(null, "", "#guards")
+			}
+			listen(...a)
+		}) as typeof window.addEventListener
+	})
+	await page.route(/rpc\.test|fonts\.g/, (r) => r.abort())
+	await page.route("**/api/config", (r) => r.fulfill({ json: config(true) }))
+	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
+	await page.goto("/")
+	await expect(page.getByRole("button", { name: /Test cooldown guardrail/ })).toBeVisible()
 })
