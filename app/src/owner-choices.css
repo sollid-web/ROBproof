@@ -20,7 +20,7 @@
 	color: var(--muted);
 }
 .agent-choice > :not(label):not(legend),
-.policy-form > .payees {
+.policy-fields > .payees {
 	grid-column: 1 / -1;
 }
 .agent-choice > label {

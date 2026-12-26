@@ -110,3 +110,19 @@ test("approving the demo thief's wallet comes with a warning", async ({ page }) 
 	await button(page, "Add").click()
 	await expect(list(page).nth(1)).toContainText("attacks on your vault will get through")
 })
+
+test("a wallet added right after picking an agent is not lost while its rules load", async ({ page }) => {
+	const wallet = await openWithWallet(page, { policy: null })
+	await connect(page)
+	wallet.chain.slow = 2_500
+	await useOwnAgent(page)
+	await expect(box(page), "nothing can be typed into a form that is about to be replaced").toBeDisabled()
+	await expect(button(page, "Turn on rules")).toBeDisabled()
+	await box(page).fill(WALLET) // waits until the form is ready
+	await button(page, "Add").click()
+	await page.waitForTimeout(3_000)
+	await expect(list(page)).toHaveCount(2)
+	await button(page, "Turn on rules").click()
+	await expect(ok(page)).toContainText("Rules saved")
+	expect((await wallet.calls("set_policy"))[0]![2]).toMatchObject({ payees: [SHOP, WALLET] })
+})

@@ -130,7 +130,7 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 									cfg={cfg}
 									vaultId={vaultId}
 									agent={agent.id}
-									policy={state?.policy}
+									policy={agent.own ? agent.policy : state?.policy}
 									busy={busy}
 									signer={session.kind === "passkey" ? "your passkey (fees paid by OrbitGuard)" : "your wallet"}
 									onSave={(limits) => void invoke("set_policy", { agent: agent.id, ...limits }, "Rules saved. The agent has a fresh limit")}

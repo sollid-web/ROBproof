@@ -20,6 +20,7 @@ export function PolicyCard({
 	vaultId: string
 	/** Address of the agent these limits are for. */
 	agent: string
+	/** Undefined while the vault is being read: the form stays off, because its answer replaces what is typed. */
 	policy: VaultState["policy"] | undefined
 	busy: string | null
 	signer: string
@@ -52,35 +53,37 @@ export function PolicyCard({
 				if (spendOk && waitOk && draftOk) onSave({ max_spend: BigInt(stroops), cooldown_ms: BigInt(Math.round(Number(wait) * 1000)), payees })
 			}}
 		>
-			<Dial label="Spending limit (XLM)" name="spend" value={spend} onChange={setSpend} min={1} top={20} />
-			<Dial label="Wait between payments (seconds)" name="wait" value={wait} onChange={setWait} min={0} top={60} />
-			<PayeeList cfg={cfg} vaultId={vaultId} payees={payees} saved={policy?.payees} draft={draft} onDraft={setDraft} onChange={setPayees} />
-			<p className="policy-preview" aria-live="polite">
-				{!draftOk ? (
-					"You typed a wallet address but haven’t added it. Press Add, or clear it, before you save."
-				) : spendOk && waitOk ? (
-					<>
-						The agent can spend at most <strong className="num">{Number(spend)} XLM</strong> until you renew it
-						{Number(wait) > 0 ? (
-							<>
-								, with <strong className="num">{Number(wait)} s</strong> between payments
-							</>
-						) : (
-							<>
-								, with <strong>no wait</strong> between payments
-							</>
-						)}
-						. Even if hijacked, it cannot go past this.
-					</>
-				) : (
-					"Enter a limit above 0 and a wait of 0 seconds or more."
-				)}
-			</p>
-			<div className="row">
-				<button className="btn btn-primary" type="submit" disabled={!!busy || !spendOk || !waitOk || !draftOk}>
-					{busy === "set_policy" ? <><Spinner /> Signing…</> : policy ? "Save limits" : "Turn on rules"}
-				</button>
-			</div>
+			<fieldset className="policy-fields" disabled={policy === undefined}>
+				<Dial label="Spending limit (XLM)" name="spend" value={spend} onChange={setSpend} min={1} top={20} />
+				<Dial label="Wait between payments (seconds)" name="wait" value={wait} onChange={setWait} min={0} top={60} />
+				<PayeeList cfg={cfg} vaultId={vaultId} payees={payees} saved={policy?.payees} draft={draft} onDraft={setDraft} onChange={setPayees} />
+				<p className="policy-preview" aria-live="polite">
+					{!draftOk ? (
+						"You typed a wallet address but haven’t added it. Press Add, or clear it, before you save."
+					) : spendOk && waitOk ? (
+						<>
+							The agent can spend at most <strong className="num">{Number(spend)} XLM</strong> until you renew it
+							{Number(wait) > 0 ? (
+								<>
+									, with <strong className="num">{Number(wait)} s</strong> between payments
+								</>
+							) : (
+								<>
+									, with <strong>no wait</strong> between payments
+								</>
+							)}
+							. Even if hijacked, it cannot go past this.
+						</>
+					) : (
+						"Enter a limit above 0 and a wait of 0 seconds or more."
+					)}
+				</p>
+				<div className="row">
+					<button className="btn btn-primary" type="submit" disabled={!!busy || !spendOk || !waitOk || !draftOk}>
+						{busy === "set_policy" ? <><Spinner /> Signing…</> : policy ? "Save limits" : "Turn on rules"}
+					</button>
+				</div>
+			</fieldset>
 			<p className="muted small">
 				These rules are for {agent === cfg.agent ? "the demo agent" : "your own agent"} <Addr value={agent} />. Saving also resets what it has spent to zero. Signing with {signer}.
 			</p>

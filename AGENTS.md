@@ -22,6 +22,14 @@ End-to-end proof hashes are written by `npm run demo` to `testnet-proof.json` (8
 
 v3 (security audit, 2026-12-17) adds: `set_policy(agent, max_spend, cooldown_ms, payees: Vec<Address>)` — `pay` only to listed payees (`PayeeNotAllowed=11`, max `MAX_PAYEES` = 16, empty = swap-only); owner `withdraw(token, to, amount)` (recovers XLM and swap proceeds). Off-chain: the paywall requires `X-Payment-Sig` (agent's ed25519 signature over `orbitguard-x402:<tx hash>`), the agent validates 402 instructions against its own `MERCHANT_PUBLIC` / `AGENT_MAX_PRICE_STROOPS`, and the relayer only accepts caller-signed address-credential auth entries (never source-account auth, never the relayer itself). 18 unit tests. The app's owner deck uses the v3 spec, so owner actions on v2 vaults need v2 bindings; `/api/control` accepts v3 vaults only.
 
+### SignedVault, the locked vault (verified 2026-12-26)
+| Item | Value |
+|---|---|
+| **Demo locked vault** | `CA7UNLFY4X6SS6AXAOVP2DYRFR3LV3U6ZRUUDC6PJPLEOVMFSQRDOSZL` (wasm `901dda2e1e29b40f8d617041c7e0bd3f3254fed1f1f27476645f22871b465740`, `version()` = 4) |
+| Deploy txs | upload `cc70fa68882461e8731fd676964fd5bb75cf6581f53b672896096c58c13a36e8`, deploy `5b575a31417c2aa0b87374b0a09d9986308f14054ed51a05b888242b1e95700f` |
+
+The owner signs each payment (`sign_payment`, `cancel`, `cancel_all`, `withdraw`); an agent can only call `pay(id)`. Its error numbers differ from PolicyGuard's: `NotSigned=1`, `Cancelled=2`, `Expired=3`, `AlreadyUsed=4`, `TooSoon=5`, `InvalidTerms=6`, `InvalidAmount=7`. The **Locked** tab shows only when `SIGNED_VAULT_WASM_HASH` is set. See `docs/signed-payments.md`; own agents are in `docs/own-agent.md`.
+
 ### v2 (Milestone 3 — verified 2026-12-16)
 | Item | Value |
 |---|---|
@@ -55,14 +63,14 @@ Built and tested against **Protocol 30** on Stellar Testnet (RPC `getVersionInfo
 ## 3. Architecture & Deliverables
 - `/contracts/policy-guard` ✅ — vault holding the token; owner calls `set_policy(agent, max_spend, cooldown_ms, payees)` (resets the session) / `revoke(agent)` / `withdraw(token, to, amount)` / `transfer_ownership`; agent calls `pay(agent, to, amount)` and `swap(agent, amount_in, min_out)` (agent `require_auth`). Rejections: `AgentNotAuthorized=1`, `InvalidAmount=2`, `InvalidPolicy=3`, `ExceedsSpendLimit=4`, `CooldownActive=5`, `Overflow=6`, `OracleUnavailable=7`, `OracleStale=8`, `SwapFailed=9`, `InvalidConfig=10`, `PayeeNotAllowed=11`. Emits `agent_payment` event (topics: name, agent, to; data: `amount`, `spent`, `timestamp_ms`).
   - **Time:** Protocol 30 has no millisecond host clock (only `get_ledger_timestamp`, seconds). PolicyGuard uses `env.ledger().timestamp() * 1000` for cooldowns, so policies are in ms but effective resolution is the ledger close time (whole seconds, ~5 s/ledger).
-  - 18 unit tests (`cargo test -p policy-guard`). No GitHub Actions: run `npm run check` (contract, agent and browser tests, typecheck, lint, build) before pushing.
+  - 19 unit tests (`cargo test -p policy-guard`), 16 for `signed-vault`. No GitHub Actions: run `npm run check` (contract, agent and browser tests, typecheck, lint, build) before pushing.
 - `/server` ✅ — Express, `GET /api/premium-signal`:
   - No header → `402` JSON `{ contractId, function: "pay", payTo, asset, amount, network: "testnet", … }`.
   - `X-Payment-Tx: <hash>` + `X-Payment-Sig: <base64 ed25519 sig over "orbitguard-x402:<hash>">` → `getTransaction` on Testnet; requires `SUCCESS`, tx ≤ `MAX_PAYMENT_AGE_S` old, a PolicyGuard `agent_payment` event (emitting contract's wasm hash in `POLICY_GUARD_ACCEPTED_WASM_HASHES`) with `to == payTo`, `amount ≥ price`, and a signature by the event's `agent` (`402` otherwise); hash not previously used (replay store `server/.data/used-payments.json`, `409` on replay). Then returns a fresh Reflector XLM/USD signal.
 - `/agent` ✅ — `npm run agent`: Claude with the tools `get_vault_status`, `get_premium_signal`, `get_swap_quote`, `pay`, `swap` runs one cycle. 402 instructions are still checked in code against the agent's own config (`checkInstructions`). `--hijack "<prompt>"` / `--inject "<prompt>"` run a prompt attack; in attacks, calls that simulation refuses are force-submitted so the contract rejects them on-chain. `npm run agent -- --attack cooldown|overspend|payee|steal` demonstrates each guardrail.
 - `npm run demo` ✅ — `agent/src/e2e.ts`: starts the server if needed, resets the session (owner), has Claude run a cycle and a hijack attack (needs `ANTHROPIC_API_KEY`), pre-signs a burst so the cooldown and over-limit violations land **on-chain** as failed txs (`CooldownActive`, `ExceedsSpendLimit`), checks replay is refused, forces a payment to an unlisted payee on-chain (`PayeeNotAllowed`), shows a stolen hash is refused without the agent's signature, has the owner `withdraw`, and writes `testnet-proof.json`.
 - `server/src/accounts.ts` ✅ — stateless lookup behind sign-in on a new device: a passkey's account (address derived from the credential, creation tx from Horizon) and the owner's vaults (deterministic salts `orbitguard-vault:<owner>:<n>`, max 20). Vaults deployed before 2026-12-26 used random salts, so they open by address.
-- `/e2e` ✅ — `npm run test:e2e` (Chromium, stubbed network), `npm run test:browsers` (adds Firefox, WebKit, Pixel 7, iPhone 15; run it in the `mcr.microsoft.com/playwright` image that matches the installed Playwright), `npm run test:testnet` (real owner journeys with a virtual passkey, needs `.env`).
+- `/e2e` ✅ — `npm run test:e2e` (Chromium, stubbed network), `npm run test:browsers` (adds Firefox, WebKit, Pixel 7, iPhone 15; run it in the `mcr.microsoft.com/playwright` image that matches the installed Playwright), `npm run test:testnet` (real owner, locked vault and own-agent journeys with a virtual passkey, needs `.env`; `E2E_AI=1` adds the AI robbery).
 - `/app` ✅ — React 19 + Vite Control Center (see `app/CLAUDE.md`) featuring:
   1. Passkey / Wallet connection + Testnet balance & Friendbot funder
   2. Policy configurator (Max Spend + Millisecond Cooldown)

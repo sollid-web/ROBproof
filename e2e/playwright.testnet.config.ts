@@ -27,7 +27,7 @@ export default defineConfig({
 				command: "npm run build && npm run server",
 				cwd: "..",
 				url: `http://localhost:${PORT}/health`,
-				timeout: 120_000,
+				timeout: 300_000,
 				reuseExistingServer: false,
 				// Its own port and history. No AI key unless E2E_AI=1, so a normal run never spends AI credit.
 				env: { PORT: String(PORT), DATA_DIR: "../e2e/.playwright/data", ...(process.env.E2E_AI ? {} : { OPENROUTER_API_KEY: "", OPENAI_API_KEY: "", ANTHROPIC_API_KEY: "" }) },

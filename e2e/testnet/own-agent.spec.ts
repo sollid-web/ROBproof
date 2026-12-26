@@ -50,6 +50,6 @@ test("an owner's own agent pays an approved wallet and is refused on any other",
 	await onChain(txs.revoke, "SUCCESS")
 	const off = agent("pay", APPROVED, "1", "--vault", vault, "--force")
 	expect(off.code, "a switched-off agent can't pay even an approved wallet").toBe(1)
-	expect(off.out).toContain("AgentNotAuthorized")
+	expect(off.out).toContain("Agent is not authorized on this vault")
 	console.log(JSON.stringify({ agent: address, vault, txs }, null, 2))
 })

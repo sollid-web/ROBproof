@@ -51,6 +51,8 @@ export type FakeChain = {
 	policy: typeof POLICY | null
 	/** Rules of agents other than the demo one, by address. */
 	others?: Record<string, typeof POLICY>
+	/** Milliseconds the network takes to read an agent's rules. */
+	slow?: number
 	xlm: bigint
 	usdc: bigint
 	down?: boolean
@@ -78,7 +80,7 @@ export const signedPayment = (id: bigint, change: object = {}) => ({
 })
 
 async function stubChain(page: Page, chain: FakeChain) {
-	await page.route("https://rpc.test/", (r) => {
+	await page.route("https://rpc.test/", async (r) => {
 		if (chain.down) return r.abort()
 		const { id, method, params } = r.request().postDataJSON() as { id: number; method: string; params?: { transaction: string } }
 		const reply = (result: unknown) => r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { jsonrpc: "2.0", id, result } })
@@ -105,6 +107,7 @@ async function stubChain(page: Page, chain: FakeChain) {
 		}
 		const retval = answers[op.func.invokeContract.functionName.toString()]
 		if (!retval) return r.abort()
+		if (chain.slow && op.func.invokeContract.functionName.toString() === "get_policy") await new Promise((done) => setTimeout(done, chain.slow))
 		return reply({
 			latestLedger: 1234,
 			minResourceFee: "100",

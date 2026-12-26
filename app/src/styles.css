@@ -1496,8 +1496,12 @@ p.notice {
 	grid-template-columns: 1fr 1fr;
 	gap: 12px;
 }
-.policy-form > .row,
-.policy-form > p {
+.policy-fields {
+	display: contents;
+}
+.policy-form > p,
+.policy-fields > .row,
+.policy-fields > p {
 	grid-column: 1 / -1;
 }
 .dial {
@@ -1525,7 +1529,7 @@ p.notice {
 	accent-color: var(--live);
 	cursor: pointer;
 }
-.policy-form > .policy-preview {
+.policy-fields > .policy-preview {
 	margin: 0;
 	padding: 12px 14px;
 	border: 1px solid rgba(255, 199, 0, 0.3);

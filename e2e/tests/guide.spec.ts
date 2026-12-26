@@ -19,7 +19,7 @@ test("every link and picture in the guide works", async ({ page }) => {
 	expect(links.length).toBeGreaterThan(12)
 	for (const href of links) {
 		if (href === "/") continue
-		if (href.startsWith("/#")) expect(["demo", "guards", "vault", "proof"], href).toContain(href.slice(2))
+		if (href.startsWith("/#")) expect(["demo", "locked", "guards", "vault", "proof"], href).toContain(href.slice(2))
 		else {
 			expect(href).toMatch(/^#./)
 			await expect(page.locator(href), href).toHaveCount(1)
