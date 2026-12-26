@@ -110,22 +110,25 @@ export async function lookupAccount(credentialIdHex: string) {
 }
 
 // ---------------------------------------------------------------- vaults
+/** An allowance vault (PolicyGuard) or a locked one (SignedVault). Each kind has its own addresses. */
+export type VaultKind = "vault" | "signed-vault";
 /** Only our relayer can deploy to these addresses, so nobody can put a look-alike there. */
-const vaultSalt = (owner: string, n: number) => hash(Buffer.from(`orbitguard-vault:${owner}:${n}`));
-const vaultSlots = (owner: string) => Array.from({ length: MAX_VAULTS }, (_, n) => deployedAddress(relayerKp.publicKey(), vaultSalt(owner, n)));
+const vaultSalt = (owner: string, n: number, kind: VaultKind) => hash(Buffer.from(`orbitguard-${kind}:${owner}:${n}`));
+const vaultSlots = (owner: string, kind: VaultKind) =>
+  Array.from({ length: MAX_VAULTS }, (_, n) => deployedAddress(relayerKp.publicKey(), vaultSalt(owner, n, kind)));
 
-/** Salt for the owner's next vault. */
-export async function nextVaultSalt(owner: string): Promise<Uint8Array> {
-  const slots = vaultSlots(owner);
+/** Salt for the owner's next vault of this kind. */
+export async function nextVaultSalt(owner: string, kind: VaultKind = "vault"): Promise<Uint8Array> {
+  const slots = vaultSlots(owner, kind);
   const taken = await instances(slots);
   const n = slots.findIndex((id) => !taken.has(id));
   if (n < 0) throw new Error(`One owner can have at most ${MAX_VAULTS} vaults`);
-  return vaultSalt(owner, n);
+  return vaultSalt(owner, n, kind);
 }
 
-/** Vaults created for this owner that they still own, newest first. */
-export async function vaultsOf(owner: string): Promise<string[]> {
-  const slots = vaultSlots(owner);
+/** Vaults of this kind created for this owner that they still own, newest first. */
+export async function vaultsOf(owner: string, kind: VaultKind = "vault"): Promise<string[]> {
+  const slots = vaultSlots(owner, kind);
   const live = await instances(slots);
   const mine = await Promise.all(
     slots.filter((id) => live.has(id)).map(async (id) => ((await reading(() => read(id, "owner", [], AGENT))) === owner ? id : null)),

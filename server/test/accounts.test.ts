@@ -105,3 +105,17 @@ test("each owner has their own vault addresses", async () => {
   ledgerWith([]);
   assert.notEqual(await vaultAt(ACCOUNT), await vaultAt(Keypair.random().publicKey()));
 });
+
+test("a locked vault is found by its owner, and the two kinds of vault are never mixed up", async () => {
+  ledgerWith([]);
+  const locked = deployedAddress(relayerKp.publicKey(), await nextVaultSalt(ACCOUNT, "signed-vault"));
+  const allowance = await vaultAt(ACCOUNT);
+  assert.notEqual(locked, allowance);
+  mock.restoreAll();
+  ledgerWith([locked, allowance]);
+  mock.method(rpcServer, "simulateTransaction", async () => ({ transactionData: {}, result: { retval: nativeToScVal(ACCOUNT, { type: "address" }) } }));
+  assert.deepEqual(await vaultsOf(ACCOUNT, "signed-vault"), [locked]);
+  assert.deepEqual(await vaultsOf(ACCOUNT), [allowance]);
+  const second = deployedAddress(relayerKp.publicKey(), await nextVaultSalt(ACCOUNT, "signed-vault"));
+  assert.notEqual(second, locked);
+});

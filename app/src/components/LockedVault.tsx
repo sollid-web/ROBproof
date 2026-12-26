@@ -1,6 +1,7 @@
-import { useState } from "react"
+import { StrKey } from "@stellar/stellar-sdk"
+import { useEffect, useState } from "react"
 import { type Chain } from "../lib/chain"
-import { fmtXlm, labContract, short, type AppConfig } from "../lib/config"
+import { findVaults, fmtXlm, labContract, short, type AppConfig } from "../lib/config"
 import { explainFailure } from "../lib/failure"
 import { type OwnerMethod } from "../lib/owner"
 import { checkTerms, exactXlm, readSignedVault, statusOf, summary, type SignedPayment, type Span, type TermsForm } from "../lib/signed"
@@ -12,6 +13,8 @@ import { Addr, Spinner, StatusPill, usePoll, useToast } from "./ui"
 import "../locked-vault.css"
 
 const KEY = "orbitguard.signedVault"
+/** Saved in place of an address when the owner chose to look at the demo vault. */
+const DEMO = "demo"
 /** Titles for an action that did not go through. */
 const FAILED: Record<string, string> = {
 	deploy: "Your locked vault wasn’t created",
@@ -29,7 +32,10 @@ const EXAMPLE: ExampleStep[] = [
 
 /** The vault where an agent can only make payments its owner signed. */
 export function LockedVault({ cfg, chain, connection, onRun }: { cfg: AppConfig & { signed: NonNullable<AppConfig["signed"]> }; chain: Chain; connection: Connection; onRun: () => void }) {
-	const [own, setOwn] = useState(() => localStorage.getItem(KEY))
+	const [own, setOwn] = useState(() => {
+		const saved = localStorage.getItem(KEY)
+		return saved && StrKey.isValidContract(saved) ? saved : null
+	})
 	const vaultId = own ?? cfg.signed.demoVault
 	const vault = usePoll(vaultId ? () => readSignedVault(chain, vaultId) : null, 5_000, [vaultId])
 	const bench = useBench({
@@ -41,10 +47,32 @@ export function LockedVault({ cfg, chain, connection, onRun }: { cfg: AppConfig 
 		},
 	})
 	const open = (id: string | null) => {
-		if (id) localStorage.setItem(KEY, id)
-		else localStorage.removeItem(KEY)
+		localStorage.setItem(KEY, id ?? DEMO)
 		setOwn(id)
 	}
+
+	// The connected owner's vaults come from the ledger, so any device can reach them.
+	const you = connection.session?.address
+	const [found, setFound] = useState<{ owner: string; vaults?: string[] }>()
+	const [tries, setTries] = useState(0)
+	useEffect(() => {
+		if (!you) return
+		let current = true
+		findVaults(you, "signed-vaults")
+			.then((vaults) => {
+				if (!current) return
+				setFound({ owner: you, vaults })
+				const newest = vaults[0]
+				if (!newest || localStorage.getItem(KEY)) return
+				localStorage.setItem(KEY, newest)
+				setOwn(newest)
+			})
+			.catch(() => current && setFound({ owner: you }))
+		return () => {
+			current = false
+		}
+	}, [you, tries])
+	const mine = found?.owner === you ? found : undefined
 	const isDemo = !own
 	const isOwner = !!vault.data && connection.session?.address === vault.data.owner
 
@@ -79,6 +107,9 @@ export function LockedVault({ cfg, chain, connection, onRun }: { cfg: AppConfig 
 					payments={vault.data?.payments}
 					owner={vault.data?.owner}
 					setVault={open}
+					others={mine?.vaults?.filter((id) => id !== vaultId) ?? []}
+					lookupFailed={!!mine && !mine.vaults}
+					lookAgain={() => setTries((n) => n + 1)}
 					refresh={() => void vault.refresh()}
 				/>
 			</div>
@@ -135,10 +166,14 @@ type OwnerProps = {
 	owner: string | undefined
 	payments: SignedPayment[] | undefined
 	setVault: (id: string | null) => void
+	/** The connected owner's locked vaults that are not open now. */
+	others: string[]
+	lookupFailed: boolean
+	lookAgain: () => void
 	refresh: () => void
 }
 
-function OwnerSide({ cfg, connection, vaultId, isDemo, isOwner, owner, payments, setVault, refresh }: OwnerProps) {
+function OwnerSide({ cfg, connection, vaultId, isDemo, isOwner, owner, payments, setVault, others, lookupFailed, lookAgain, refresh }: OwnerProps) {
 	const { session, connecting, connect } = connection
 	const toast = useToast()
 	const [busy, setBusy] = useState<string | null>(null)
@@ -170,6 +205,24 @@ function OwnerSide({ cfg, connection, vaultId, isDemo, isOwner, owner, payments,
 			</header>
 			<PaymentList payments={payments} canCancel={isOwner} busy={busy} onCancel={(id) => void invoke(`cancel-${id}`, "cancel", { id }, `Payment ${id} cancelled`)} />
 
+			{session && lookupFailed && (
+				<div className="row">
+					<p className="muted">We couldn’t check for your locked vaults.</p>
+					<button className="btn btn-ghost" onClick={lookAgain}>
+						Check again
+					</button>
+				</div>
+			)}
+			{session && others.length > 0 && (
+				<div className="row">
+					{others.map((id) => (
+						<button key={id} className={isOwner ? "btn btn-ghost" : "btn"} disabled={!!busy} onClick={() => setVault(id)}>
+							Open my locked vault {short(id, 5)}
+						</button>
+					))}
+				</div>
+			)}
+
 			{!session ? (
 				<>
 					<p className="muted">Connect to make a locked vault of your own and sign payments for your AI.</p>
@@ -186,6 +239,7 @@ function OwnerSide({ cfg, connection, vaultId, isDemo, isOwner, owner, payments,
 								void act("deploy", "Your locked vault is ready", async () => {
 									const r = await (await import("../lib/owner")).deployVault(session.address, "signed-vaults")
 									setVault(r.contractId)
+									lookAgain()
 									return r.txHash
 								})
 							}

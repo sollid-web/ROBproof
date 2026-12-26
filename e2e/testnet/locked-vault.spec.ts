@@ -65,6 +65,37 @@ test("a hijacked AI can't rob the demo vault", async ({ page }) => {
 	await expect(page.locator(".trace-result")).toHaveClass(/ok/)
 })
 
+test("on a device that remembers nothing, sign-in brings back the locked vault and its money", async ({ page }) => {
+	const cdp = await virtualPasskey(page)
+	const txs: Record<string, string> = {}
+	await page.goto("/#vault")
+	await act(page, "Create passkey", "Passkey smart account deployed")
+	await page.goto("/#locked")
+	txs.create = await act(page, "Create my locked vault", "Your locked vault is ready")
+	await expect(page.getByText("Your vault", { exact: true })).toBeVisible()
+	const vault = await vaultOnPage(page)
+	await page.getByLabel("Move money (XLM)").fill("3")
+	txs.deposit = await act(page, "Deposit", "Deposited 3 XLM")
+	expect(await balance(vault)).toBe(30_000_000n)
+
+	await page.goto("/#vault")
+	await page.getByRole("button", { name: "Disconnect" }).click()
+	await cdp.send("Storage.clearDataForOrigin", { origin: new URL(page.url()).origin, storageTypes: "indexeddb,local_storage" })
+	await page.reload()
+	await page.goto("/#locked")
+	await expect(page.getByText("Demo vault", { exact: true })).toBeVisible()
+	expect(await vaultOnPage(page)).not.toBe(vault)
+
+	await act(page, "Sign in", "Signed in with passkey")
+	await expect(page.getByText("Your vault", { exact: true })).toBeVisible()
+	expect(await vaultOnPage(page)).toBe(vault)
+	await page.getByLabel("Move money (XLM)").fill("3")
+	txs.withdraw = await act(page, "Withdraw", "Withdrew 3 XLM")
+	expect(await balance(vault)).toBe(0n)
+	console.log(JSON.stringify({ vault, txs }, null, 2))
+	for (const hash of Object.values(txs)) await onChain(hash, "SUCCESS")
+})
+
 test("a passkey owner signs a payment, the agent makes it, and a cancelled one can't be used", async ({ page }) => {
 	await virtualPasskey(page)
 	const txs: Record<string, string> = {}

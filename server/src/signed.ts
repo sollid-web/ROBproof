@@ -7,6 +7,7 @@ import { AGENT, step, type Emit, type Outcome } from "../../agent/src/core.js";
 import { ATTACKER } from "../../agent/src/llm.js";
 import { buyWithSigned, isOpen, payTwice, rob, signedPayments, vaultBalance, type SignedPayment } from "../../agent/src/signed.js";
 import { NETWORK_PASSPHRASE, prepareCall, RPC_URL, Sequencer, submit, TOKEN, xlm } from "../../agent/src/stellar.js";
+import { nextVaultSalt } from "./accounts.js";
 import { MERCHANT, ownerKp, PRICE, relayerKp, SIGNED_DEMO_VAULT, SIGNED_VAULT_WASM_HASH } from "./config.js";
 
 const LOW = 15n * 10_000_000n;
@@ -71,7 +72,16 @@ export async function deploySignedVault(owner: string) {
   const { signTransaction } = contract.basicNodeSigner(relayerKp, NETWORK_PASSPHRASE);
   const deployTx = await contract.Client.deploy(
     { owner, token: TOKEN },
-    { wasmHash: SIGNED_VAULT_WASM_HASH, format: "hex", rpcUrl: RPC_URL, networkPassphrase: NETWORK_PASSPHRASE, publicKey: relayerKp.publicKey(), signTransaction },
+    {
+      wasmHash: SIGNED_VAULT_WASM_HASH,
+      format: "hex",
+      // A known address, so the owner finds this vault again on any device.
+      salt: await nextVaultSalt(owner, "signed-vault"),
+      rpcUrl: RPC_URL,
+      networkPassphrase: NETWORK_PASSPHRASE,
+      publicKey: relayerKp.publicKey(),
+      signTransaction,
+    },
   );
   const sent = await deployTx.signAndSend();
   const client = sent.result as contract.Client;

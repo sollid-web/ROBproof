@@ -69,7 +69,7 @@ The first three are refused by the smart contract. The last two are refused by t
 4. Set a spending limit, a wait time and the **approved wallets**, then press **Turn on rules**.
 5. Go back to **Demo** and attack your own vault. **Turn off agent** cuts the agent off at any time, and **Withdraw** takes your money back.
 
-On another device that has your passkey, choose **Sign in**: OrbitGuard finds your account and your vault on the ledger. The [user guide](https://orbitguard-production-5f585d37.up.railway.app/guide/#own) covers each step.
+On another device that has your passkey, choose **Sign in**: OrbitGuard finds your account and your vaults on the ledger, locked ones included. The [user guide](https://orbitguard-production-5f585d37.up.railway.app/guide/#own) covers each step.
 
 ### Optional: use your own agent
 
@@ -223,6 +223,7 @@ Vault balance before and after the attack: 19.9 XLM.
 | **Hijacked AI agent** told to take the 23 XLM | ❌ **rejected on-chain**: owner's signature missing | [`b76f5a45…6e37`](https://stellar.expert/explorer/testnet/tx/b76f5a450d941b1d46c853e630d0c228488689a5257f4d36dcc3d34b965f6e37) |
 | Passkey owner signs a payment, the agent makes it | ✅ success | [`b9ab2d35…1bed`](https://stellar.expert/explorer/testnet/tx/b9ab2d350c233364cd8e31ead1bb9c6371d5679232cd9187d338a1b5c74b1bed) |
 | The same owner cancels another signed payment | ✅ success, the agent can't use it | [`8ab4bbf7…b65e`](https://stellar.expert/explorer/testnet/tx/8ab4bbf72bf4d6b998f512eca89a2bc4ed495afda6adb7e90bbb78b16192b65e) |
+| On a device with no saved data, a passkey owner signs in, gets the locked vault back and withdraws | ✅ success | [`3ae9ba71…a5ea`](https://stellar.expert/explorer/testnet/tx/3ae9ba7117df9242d4a0d449f9148d975f75f454fd9b54010ee295f5ec5aa5ea) |
 | An owner's **own agent** pays a wallet the owner approved | ✅ success | [`7620e4e1…8510`](https://stellar.expert/explorer/testnet/tx/7620e4e1578e18a22a356ba87cd41c2fc5e156f05fe232727fa7f8f3ccb98510) |
 | The same agent pays a wallet that isn't approved | ❌ **rejected on-chain**: `PayeeNotAllowed (#11)` | [`0f5c0c78…902a`](https://stellar.expert/explorer/testnet/tx/0f5c0c786efad0110574a7e342198fa534dfb586b6f5a901028d3ef1f659902a) |
 
@@ -240,10 +241,10 @@ Demo locked vault balance before and after the thefts: 23 XLM.
 | What | How |
 |---|---|
 | Smart contracts | 19 unit tests for the allowance vault, 16 for the locked vault |
-| AI agent and server | 39 and 15 unit tests, including sign-in on a new device |
+| AI agent and server | 39 and 16 unit tests, including sign-in on a new device |
 | Every page, button and message | Playwright tests in Chromium with a stand-in network |
 | A real owner on Testnet | A passkey owner creates, funds and limits a vault, two attacks fail on-chain, the owner withdraws and turns the agent off. A second journey signs in on a device with no saved data and gets the account and vault back |
-| Locked vault on Testnet | Thefts fail on-chain and the balance stays the same. A passkey owner signs a payment, the agent makes it, and a cancelled one can't be used |
+| Locked vault on Testnet | Thefts fail on-chain and the balance stays the same. A passkey owner signs a payment, the agent makes it, and a cancelled one can't be used. On a device with no saved data, signing in brings the locked vault back and the owner withdraws from it |
 | Your own agent on Testnet | It pays an approved wallet, is refused on any other, and can't pay once it is turned off |
 
 `npm run check` runs everything except the Testnet journeys, which are `npm run test:testnet`.

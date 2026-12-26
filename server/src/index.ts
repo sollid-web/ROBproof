@@ -10,6 +10,7 @@
  *   POST /api/signed-vaults           deploy a SignedVault for an owner
  *   POST /api/vaults                  deploy a PolicyGuard vault for an owner
  *   GET  /api/vaults?owner=           vaults an owner created here
+ *   GET  /api/signed-vaults?owner=    locked vaults an owner created here
  *   GET  /api/accounts/api/lookup/:id  a passkey's account (smart-account-kit indexer format)
  *   POST /api/relay                   fee-sponsoring relayer (smart-account-kit)
  */
@@ -203,13 +204,13 @@ app.get("/api/accounts/api/lookup/:credential", limit(60, 60_000), async (req: R
   }
 });
 
-app.get("/api/vaults", limit(60, 60_000), async (req: Request, res: Response) => {
+app.get(["/api/vaults", "/api/signed-vaults"], limit(60, 60_000), async (req: Request, res: Response) => {
   const owner = String(req.query.owner ?? "");
   if (!StrKey.isValidEd25519PublicKey(owner) && !StrKey.isValidContract(owner)) {
     return res.status(400).json({ error: "owner must be a G… account or C… smart account" });
   }
   try {
-    res.json({ vaults: await vaultsOf(owner) });
+    res.json({ vaults: await vaultsOf(owner, req.path === "/api/signed-vaults" ? "signed-vault" : "vault") });
   } catch (e) {
     console.error(e);
     res.status(502).json({ error: "Could not read the ledger, try again shortly" });

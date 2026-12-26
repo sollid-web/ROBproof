@@ -58,6 +58,8 @@ export type FakeChain = {
 	down?: boolean
 	/** Switches the Locked tab on. */
 	locked?: { owner: string; payments: ReturnType<typeof signedPayment>[] }
+	/** Locked vaults the server finds for the connected owner, newest first. "down" when it can't look. */
+	found?: string[] | "down"
 }
 /** Signed payments with the contract's number types: the page compares `uses_left` with a plain 0. */
 export const paymentsVal = (all: object[]) => {
@@ -93,7 +95,7 @@ async function stubChain(page: Page, chain: FakeChain) {
 		const now = BigInt(Math.floor(Date.now() / 1000))
 		const usdcToken = Buffer.from(op.func.toXDR()).includes(contractBytes(config(true).quoteToken))
 		const answers: Record<string, () => xdr.ScVal> = {
-			owner: () => nativeToScVal(target === LOCKED && chain.locked ? chain.locked.owner : chain.owner, { type: "address" }),
+			owner: () => nativeToScVal((target === LOCKED || chain.found?.includes(target)) && chain.locked ? chain.locked.owner : chain.owner, { type: "address" }),
 			get_policy: () => {
 				const agent = scValToNative(args[0]!) as string
 				return nativeToScVal(agent === config(true).agent ? chain.policy : (chain.others?.[agent] ?? null))
@@ -151,6 +153,9 @@ export async function openWithWallet(page: Page, state: Partial<FakeChain> = {},
 	await page.route(/fonts\.g/, (r) => r.abort())
 	await page.route("**/api/config", (r) => r.fulfill({ json: config(llmEnabled, !!chain.locked) }))
 	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
+	await page.route("**/api/signed-vaults?owner=*", (r) =>
+		chain.found === "down" ? r.fulfill({ status: 502, json: { error: "Could not read the ledger" } }) : r.fulfill({ json: { vaults: new URL(r.request().url()).searchParams.get("owner") === OWNER ? (chain.found ?? []) : [] } }),
+	)
 	await page.route("**/assets/owner-*.js", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE_OWNER }))
 	await stubChain(page, chain)
 	await page.goto("/")

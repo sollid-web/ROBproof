@@ -44,3 +44,5 @@ stellar contract deploy --source og-owner --network testnet --wasm-hash <hash fr
 ```
 
 Then set `SIGNED_VAULT_WASM_HASH` and `SIGNED_VAULT_CONTRACT_ID` in `.env` (and on the host). Without them the **Locked** tab stays hidden and nothing else changes.
+
+Locked vaults made on the website get an address worked out from their owner's, so signing in on any device finds them again. The demo vault above is deployed by hand and opens from `SIGNED_VAULT_CONTRACT_ID`.

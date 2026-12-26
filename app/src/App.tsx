@@ -14,7 +14,7 @@ import { Trace, type ExampleStep } from "./components/Trace"
 import { StatusPill, usePoll } from "./components/ui"
 import { loadAudit } from "./lib/bench"
 import { Chain } from "./lib/chain"
-import { findVault, fmtXlm, labContract, loadConfig, SERVER_URL, short, type AppConfig } from "./lib/config"
+import { findVaults, fmtXlm, labContract, loadConfig, SERVER_URL, short, type AppConfig } from "./lib/config"
 import { emitSignal } from "./lib/signals"
 import { useAgent } from "./lib/useAgent"
 import { useBench } from "./lib/useBench"
@@ -96,8 +96,8 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 	const ownerAddress = connection.session?.address
 	useEffect(() => {
 		if (!ownerAddress || localStorage.getItem(VAULT_KEY)) return
-		findVault(ownerAddress)
-			.then((id) => {
+		findVaults(ownerAddress)
+			.then(([id]) => {
 				if (!id || localStorage.getItem(VAULT_KEY)) return
 				localStorage.setItem(VAULT_KEY, id)
 				setVaultIdRaw(id)
