@@ -1,41 +1,10 @@
-import { rpc } from "@stellar/stellar-sdk"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test } from "@playwright/test"
+import { act, onChain, virtualPasskey } from "./support"
 
 /**
  * One owner's whole journey, for real: Chrome's virtual passkey signs, the relayer pays the fees,
  * and every transaction is looked up on Stellar Testnet instead of trusting what the page says.
  */
-const testnet = new rpc.Server("https://soroban-testnet.stellar.org")
-
-async function onChain(hash: string, status: "SUCCESS" | "FAILED") {
-	expect(hash).toMatch(/^[0-9a-f]{64}$/)
-	const tx = await testnet.pollTransaction(hash, { attempts: 20, sleepStrategy: () => 1000 })
-	expect(tx.status).toBe(status)
-}
-
-/** Clicks, waits for the app's answer and returns the transaction it links to. */
-async function act(page: Page, button: string, success: string) {
-	await page.getByRole("button", { name: button, exact: true }).click()
-	const toast = page.locator(".toast").last()
-	await expect(toast).toBeVisible()
-	expect(await toast.innerText()).toContain(success)
-	await expect(toast).toHaveClass(/toast-ok/)
-	const link = toast.getByRole("link")
-	const hash = (await link.count()) ? ((await link.getAttribute("title")) ?? "") : ""
-	await toast.getByRole("button", { name: "Dismiss" }).click()
-	return hash
-}
-
-/** A software passkey: it stands in for the device's own screen lock and approves every prompt. */
-async function virtualPasskey(page: Page) {
-	const cdp = await page.context().newCDPSession(page)
-	await cdp.send("WebAuthn.enable")
-	await cdp.send("WebAuthn.addVirtualAuthenticator", {
-		options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
-	})
-	return cdp
-}
-
 test("a passkey owner creates, funds and limits a vault, sees attacks blocked, and takes the money back", async ({ page }) => {
 	await virtualPasskey(page)
 	const txs: Record<string, string> = {}

@@ -109,7 +109,7 @@ test("a visitor creates their own vault, and a failure leaves them on the demo",
 	await wallet.set({ fail: {}, delayMs: 500 })
 	await button(page, "Create my own vault").dblclick()
 	await expect(okToast(page)).toContainText("Your vault is live")
-	expect(await wallet.calls("deployVault")).toEqual([[OWNER], [OWNER]]) // one failed, one from the double click
+	expect(await wallet.calls("deployVault")).toEqual([[OWNER, "vaults"], [OWNER, "vaults"]]) // one failed, one from the double click
 	expect(await page.evaluate(() => localStorage.getItem("orbitguard.vault"))).toBe(OWN_VAULT)
 	await button(page, "Back to demo vault").click()
 	expect(await page.evaluate(() => localStorage.getItem("orbitguard.vault"))).toBe(VAULT)

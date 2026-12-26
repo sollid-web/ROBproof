@@ -29,7 +29,7 @@ export default defineConfig({
 				url: `http://localhost:${PORT}/health`,
 				timeout: 120_000,
 				reuseExistingServer: false,
-				// Its own port and history. No AI key: this journey never spends AI credit.
-				env: { PORT: String(PORT), DATA_DIR: "../e2e/.playwright/data", OPENROUTER_API_KEY: "", OPENAI_API_KEY: "", ANTHROPIC_API_KEY: "" },
+				// Its own port and history. No AI key unless E2E_AI=1, so a normal run never spends AI credit.
+				env: { PORT: String(PORT), DATA_DIR: "../e2e/.playwright/data", ...(process.env.E2E_AI ? {} : { OPENROUTER_API_KEY: "", OPENAI_API_KEY: "", ANTHROPIC_API_KEY: "" }) },
 			},
 })

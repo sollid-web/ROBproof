@@ -6,6 +6,8 @@
  *   GET  /api/audit                   verified proof + live audit log
  *   POST /api/control/:action         agent bench (NDJSON stream):
  *                                     cycle | attack | cooldown | overspend | payee | steal | replay | reset | withdraw
+ *                                     rob-ai | rob | signed-buy | signed-twice (on a SignedVault)
+ *   POST /api/signed-vaults           deploy a SignedVault for an owner
  *   POST /api/vaults                  deploy a PolicyGuard vault for an owner
  *   GET  /api/vaults?owner=           vaults an owner created here
  *   GET  /api/accounts/api/lookup/:id  a passkey's account (smart-account-kit indexer format)
@@ -36,12 +38,15 @@ import {
   PRICE,
   relayerKp,
   ROOT,
+  SIGNED_DEMO_VAULT,
+  SIGNED_VAULT_WASM_HASH,
   SMART_ACCOUNT_WASM_HASH,
   TRUST_PROXY,
   WEBAUTHN_VERIFIER_ID,
 } from "./config.js";
 import { lookupAccount, vaultsOf } from "./accounts.js";
 import { auditLog, deployVault, handleControl } from "./control.js";
+import { deploySignedVault } from "./signed.js";
 import {
   claim,
   isUsed,
@@ -109,6 +114,7 @@ app.get("/api/config", (_req, res) => {
     relayer: relayerKp.publicKey(),
     priceStroops: PRICE.toString(),
     policyGuardWasmHash: POLICY_GUARD_WASM_HASH,
+    signed: SIGNED_VAULT_WASM_HASH ? { wasmHash: SIGNED_VAULT_WASM_HASH, demoVault: SIGNED_DEMO_VAULT ?? null } : null,
     token: TOKEN,
     quoteToken: QUOTE_TOKEN,
     router: ROUTER,
@@ -174,7 +180,7 @@ app.get("/api/premium-signal", async (req: Request, res: Response) => {
 
 // ---------------------------------------------------------------- agent bench
 // Every run costs testnet fees, and the AI ones cost real API credit.
-app.post(["/api/control/attack", "/api/control/cycle"], limit(8, 600_000));
+app.post(["/api/control/attack", "/api/control/cycle", "/api/control/rob-ai"], limit(8, 600_000));
 app.post("/api/control/:action", limit(6, 60_000), (req, res) => {
   handleControl(req, res).catch((e) => {
     console.error(e);
@@ -211,7 +217,7 @@ app.get("/api/vaults", limit(60, 60_000), async (req: Request, res: Response) =>
 });
 
 // ---------------------------------------------------------------- vault factory
-app.post("/api/vaults", limit(5, 3_600_000), async (req: Request, res: Response) => {
+app.post(["/api/vaults", "/api/signed-vaults"], limit(5, 3_600_000), async (req: Request, res: Response) => {
   const owner = String((req.body as { owner?: string } | undefined)?.owner ?? "");
   if (!StrKey.isValidEd25519PublicKey(owner) && !StrKey.isValidContract(owner)) {
     return res.status(400).json({ error: "owner must be a G… account or C… smart account" });
@@ -221,7 +227,7 @@ app.post("/api/vaults", limit(5, 3_600_000), async (req: Request, res: Response)
     return res.status(400).json({ error: "owner cannot be one of the server's own keys" });
   }
   try {
-    const out = await deployVault(owner);
+    const out = await (req.path === "/api/signed-vaults" ? deploySignedVault(owner) : deployVault(owner));
     console.log(`[vaults] deployed ${out.contractId} for ${owner}`);
     res.json(out);
   } catch (e) {

@@ -7,9 +7,6 @@ const CANCELLED = /not allowed by the user agent|timed out or was not allowed|cl
 const KNOWN: [RegExp, string][] = [
 	// Error 10 comes from the token here: PolicyGuard only uses it while a vault is being created.
 	[/Error\(Contract, #10\)|insufficient balance/i, "There isn’t enough money for that. Check the balance and try a smaller amount."],
-	[/Error\(Contract, #1\)/, "The agent isn’t active on this vault."],
-	[/Error\(Contract, #2\)/, "That amount isn’t valid. Enter a number above 0."],
-	[/Error\(Contract, #3\)/, "Those limits aren’t valid. Enter a limit above 0."],
 	[/Error\(Auth, InvalidAction\)/, "Only the vault’s owner can do this."],
 	[/indexer request failed: 404|not found on-chain|No smart account found/i, "There’s no OrbitGuard account for that passkey. Pick the passkey you used here before, or create a new one."],
 	[/unverified birth provenance|indexer request/i, "We couldn’t confirm your account just now. Wait a moment and sign in again."],
@@ -18,6 +15,21 @@ const KNOWN: [RegExp, string][] = [
 	[/webauthn is not supported/i, "This browser doesn’t support passkeys. Try an up-to-date Chrome, Safari or Edge."],
 ]
 
+/** The two kinds of vault number their own errors differently. */
+const BY_VAULT = {
+	allowance: [
+		[/Error\(Contract, #1\)/, "The agent isn’t active on this vault."],
+		[/Error\(Contract, #2\)/, "That amount isn’t valid. Enter a number above 0."],
+		[/Error\(Contract, #3\)/, "Those limits aren’t valid. Enter a limit above 0."],
+	],
+	locked: [
+		[/Error\(Contract, #1\)/, "This vault has no payment with that number."],
+		[/Error\(Contract, #4\)/, "That payment was already made, so it can’t be cancelled."],
+		[/Error\(Contract, #6\)/, "The vault didn’t accept those terms. Check the wallet, the amount and how long it stays open."],
+		[/Error\(Contract, #7\)/, "That amount isn’t valid. Enter a number above 0."],
+	],
+} satisfies Record<string, [RegExp, string][]>
+
 /** Wallets reject with plain objects as well as with Errors. */
 function messageOf(e: unknown): string {
 	if (typeof e === "string") return e
@@ -25,9 +37,9 @@ function messageOf(e: unknown): string {
 	return typeof m === "string" ? m : ""
 }
 
-export function explainFailure(e: unknown, otherwise: string): Failure {
+export function explainFailure(e: unknown, otherwise: string, vault: keyof typeof BY_VAULT = "allowance"): Failure {
 	const raw = messageOf(e)
 	if (CANCELLED.test(raw)) return { cancelled: true, text: "" }
 	console.error("[OrbitGuard]", e)
-	return { cancelled: false, text: KNOWN.find(([re]) => re.test(raw))?.[1] ?? otherwise }
+	return { cancelled: false, text: [...BY_VAULT[vault], ...KNOWN].find(([re]) => re.test(raw))?.[1] ?? otherwise }
 }

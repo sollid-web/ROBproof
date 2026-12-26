@@ -10,10 +10,12 @@ const STEPS = [
 ] as const
 
 /** One instruction at a time, worked out from the live vault. */
-export function NextStep({ address, state }: { address?: string; state?: VaultState }) {
+export function NextStep({ address, state, ownAgent }: { address?: string; state?: VaultState; ownAgent?: boolean }) {
 	if (address && !state) return null
 	const now = !address || !state ? 0 : state.owner !== address ? 1 : state.xlm === 0n ? 2 : !state.policy ? 3 : 4
 	const step = STEPS[now]
+	// The Demo and Guards tabs run the demo agent, which has no part in a vault run by the owner's own.
+	const testOwn = ownAgent && !step.target
 	return (
 		<section className={`next-step ${step.target ? "" : "is-done"}`} aria-label="What to do next">
 			<ol>
@@ -29,14 +31,15 @@ export function NextStep({ address, state }: { address?: string; state?: VaultSt
 				<div aria-live="polite">
 					<h2>{step.title}</h2>
 					<p>
-						{step.text} <a className="link" href="/guide/#own">Read the guide</a>
+						{testOwn ? "Everything is set up. Now run your agent on your computer and see what your rules allow." : step.text}{" "}
+						<a className="link" href={testOwn ? "/guide/#own-agent" : "/guide/#own"}>Read the guide</a>
 					</p>
 				</div>
 				{step.target ? (
 					<button className="btn btn-primary" type="button" onClick={() => showControl(step.target)}>
 						Show me where →
 					</button>
-				) : (
+				) : testOwn ? null : (
 					<a className="btn btn-primary" href="#guards">
 						Try to attack it →
 					</a>

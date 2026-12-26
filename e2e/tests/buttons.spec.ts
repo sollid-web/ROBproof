@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
-import { connect, open, openWithWallet, OWN_VAULT, THIEF, TX, VAULT } from "./support"
+import { connect, open, openWithWallet, OWN_VAULT, OWNER, signedPayment, THIEF, TX, VAULT } from "./support"
 
 /** Every button and link outside the owner's controls. */
 const done = (action: string, extra: object = {}) => ({ type: "done", id: "1", ts: new Date().toISOString(), action, vault: VAULT, ok: true, summary: `${action} finished`, txHashes: { a: TX }, steps: [], ...extra })
@@ -153,15 +153,15 @@ test("Retry brings the app back once the server is up", async ({ page }) => {
 })
 
 test("every link points somewhere real, and outside links open safely in a new tab", async ({ page }) => {
-	await openWithWallet(page)
+	await openWithWallet(page, { locked: { owner: OWNER, payments: [signedPayment(1n)] } })
 	await connect(page)
-	for (const tab of ["demo", "guards", "vault", "proof"]) {
+	for (const tab of ["demo", "locked", "guards", "vault", "proof"]) {
 		await page.goto(`/#${tab}`)
 		const links = await page.locator("a").evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href") ?? "", target: a.getAttribute("target"), rel: a.getAttribute("rel") ?? "" })))
 		expect(links.length).toBeGreaterThan(5)
 		for (const l of links) {
 			if (l.href.startsWith("/guide/")) continue // covered by guide.spec.ts
-			if (l.href.startsWith("#")) expect(l.href).toMatch(/^#(demo|guards|vault|proof)$/)
+			if (l.href.startsWith("#")) expect(l.href).toMatch(/^#(demo|locked|guards|vault|proof)$/)
 			else expect(l).toEqual({ href: expect.stringMatching(/^https:\/\/(stellar\.expert\/explorer\/testnet|lab\.stellar\.org\/r\/testnet)\/(tx|contract|account)\/\w+$/) as string, target: "_blank", rel: "noreferrer" })
 		}
 	}
@@ -174,20 +174,23 @@ test("there is no button these tests do not know about", async ({ page }) => {
 		/^Attack the vault$/, /^Or watch it do its real job/, new RegExp(`(${Object.values(TESTS).join("|")}): `), /^Show all signals$/,
 		/^Connect wallet$/, /^Create passkey$/, /^Sign in$/, /^Close$/, /^Open another…$/, /^Reset demo$/,
 		/^Friendbot$/, /^Disconnect$/, /^Save limits$/, /^Turn off agent$/, /^Deposit$/, /^Withdraw$/, /^Create my own vault$/, /^Show me where →$/, /^×$/,
+		/^Add$/, /^Remove$/, /^Rob the vault$/, /^Try four ways to steal$/, /^Use one payment twice$/, /^Make a signed payment$/,
+		/^Sign this payment$/, /^Cancel$/, /^Cancel all payments$/, /^Create my locked vault$/,
 	]
 	const unknown = new Set<string>()
 	const sweep = async () => {
-		for (const tab of ["demo", "guards", "vault", "proof"]) {
+		for (const tab of ["demo", "locked", "guards", "vault", "proof"]) {
 			await page.goto(`/#${tab}`)
 			await expect(page.locator(".view:visible h1")).toBeVisible()
 			for (const t of await page.locator("button").allTextContents()) if (!known.some((k) => k.test(t.trim()))) unknown.add(t.trim())
 		}
 	}
-	const { chain } = await openWithWallet(page)
+	const { chain } = await openWithWallet(page, { locked: { owner: OWNER, payments: [signedPayment(1n)] } })
 	await sweep()
 	await connect(page, "Connect wallet")
 	await sweep()
 	chain.owner = THIEF
+	chain.locked!.owner = THIEF
 	await page.goto("/#vault")
 	await expect(page.getByRole("button", { name: "Create my own vault" })).toBeAttached({ timeout: 10_000 })
 	await sweep()
