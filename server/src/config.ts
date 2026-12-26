@@ -5,7 +5,8 @@ import { env } from "../../agent/src/stellar.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(here, "../..");
-export const DATA_DIR = resolve(here, "../.data");
+/** Spent payments and the audit log. Tests point this elsewhere so they never touch real history. */
+export const DATA_DIR = process.env.DATA_DIR ? resolve(process.env.DATA_DIR) : resolve(here, "../.data");
 
 /** Hosting platforms assign PORT; SERVER_PORT is the local setting. */
 export const PORT = Number(process.env.PORT ?? process.env.SERVER_PORT ?? 4021);

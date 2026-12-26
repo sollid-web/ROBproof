@@ -35,6 +35,7 @@ import {
   TOKEN,
   warmProbe,
 } from "../../agent/src/stellar.js";
+import { nextVaultSalt } from "./accounts.js";
 import { DATA_DIR, DEFAULT_POLICY, LLM_DAILY_RUNS, MAX_QUEUE, MERCHANT, ownerKp, POLICY_GUARD_WASM_HASH, relayerKp } from "./config.js";
 import { isPolicyGuard, lastUsedPayment } from "./paywall.js";
 
@@ -266,6 +267,7 @@ export async function deployVault(owner: string) {
     {
       wasmHash: POLICY_GUARD_WASM_HASH,
       format: "hex",
+      salt: await nextVaultSalt(owner),
       rpcUrl: RPC_URL,
       networkPassphrase: NETWORK_PASSPHRASE,
       publicKey: relayerKp.publicKey(),

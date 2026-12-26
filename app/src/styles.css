@@ -5,6 +5,8 @@
    Violet (#A78BFA) = the attacker and the bad request.
    No red anywhere.
    Cyan (#38BDF8) = telemetry & hardware schematic accents. */
+/* No backdrop-filter: blurring behind panels cut the page to 6-9 frames a second without a graphics chip.
+   Decorative animations end after a few rounds for the same reason; only spinners run on. */
 :root {
 	--bg: #060911;
 	--bg-2: #0a0f1c;
@@ -271,7 +273,7 @@ code {
 	box-shadow: inset 0 1px 0 rgba(255, 236, 160, 0.24);
 }
 .status-pill-pending::before {
-	animation: pulse 1.3s infinite;
+	animation: pulse 1.3s 4;
 }
 /* On the Proof page amber is a finished verdict, not something still running. */
 .audit .status-pill-pending::before {
@@ -300,8 +302,7 @@ code {
 	/* Full width, so the header is a pane of glass and not a box on the glow. */
 	margin-inline: calc(50% - 50vw);
 	padding: 12px calc(50vw - 50%);
-	background: rgba(6, 9, 17, 0.72);
-	backdrop-filter: blur(16px) saturate(1.4);
+	background: rgba(6, 9, 17, 0.94);
 	border-bottom: 1px solid var(--line);
 }
 .brand {
@@ -415,19 +416,14 @@ code {
 	height: 7px;
 	border-radius: 50%;
 	background: var(--live);
-	animation: pulse 2.2s infinite;
+	animation: pulse 2.2s 3;
 	display: inline-block;
 	flex: none;
 }
+/* Fades only: an animated glow redraws the page every frame. */
 @keyframes pulse {
-	0% {
-		box-shadow: 0 0 0 0 rgba(255, 199, 0, 0.55);
-	}
-	70% {
-		box-shadow: 0 0 0 7px rgba(255, 199, 0, 0);
-	}
-	100% {
-		box-shadow: 0 0 0 0 rgba(255, 199, 0, 0);
+	50% {
+		opacity: 0.35;
 	}
 }
 
@@ -443,7 +439,6 @@ code {
 	border-top-color: var(--line-2);
 	border-radius: 14px;
 	background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)), rgba(10, 15, 27, 0.55);
-	backdrop-filter: blur(12px);
 	box-shadow: var(--card-shadow), var(--edge);
 }
 .try-title {
@@ -575,7 +570,6 @@ code {
 	border-radius: 999px;
 	border: 1px solid var(--line);
 	background: var(--glass);
-	backdrop-filter: blur(8px);
 	font-size: 15px;
 	color: var(--muted);
 	box-shadow: var(--edge);
@@ -604,7 +598,6 @@ code {
 	border-radius: var(--radius);
 	border: 1px solid var(--line);
 	background: var(--panel);
-	backdrop-filter: blur(12px);
 	box-shadow: var(--card-shadow), var(--edge);
 	overflow: hidden;
 	min-width: 0;
@@ -918,7 +911,7 @@ code {
 	animation: flow-draw 0.35s var(--ease) calc(var(--i) * 0.45s + 0.2s) backwards;
 }
 .is-playing .wire-pulse {
-	animation: wire-run 2.6s linear calc(var(--i) * 0.45s + 0.5s) infinite;
+	animation: wire-run 2.6s linear calc(var(--i) * 0.45s + 0.5s) 3;
 }
 @keyframes wire-run {
 	45%,
@@ -981,7 +974,6 @@ code {
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
 	background: var(--panel-2);
-	backdrop-filter: blur(12px);
 	box-shadow: var(--edge);
 	overflow: hidden;
 }
@@ -1043,7 +1035,6 @@ code {
 	font: 600 15px/1.3 var(--sans);
 	border: 1px solid var(--line-2);
 	background: rgba(13, 18, 30, 0.7);
-	backdrop-filter: blur(10px);
 	box-shadow: var(--edge);
 	color: var(--muted);
 }
@@ -1066,14 +1057,13 @@ code {
 	background: currentColor;
 }
 .armed-armed .armed-dot {
-	animation: pulse 2.2s infinite;
+	animation: pulse 2.2s 3;
 }
 
 /* ---------------------------------------------------------------- glass surfaces */
 .panel,
 .strip {
 	background: var(--panel);
-	backdrop-filter: blur(12px);
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
 	box-shadow: var(--card-shadow), var(--edge);
@@ -1284,7 +1274,6 @@ code {
 }
 .sheet::backdrop {
 	background: rgba(3, 5, 11, 0.78);
-	backdrop-filter: blur(6px);
 }
 .sheet-body {
 	display: grid;
@@ -1556,19 +1545,148 @@ p.notice {
 	padding-top: 14px;
 	border-top: 1px solid var(--line);
 }
-.checklist {
-	margin: 0 0 14px;
-	padding: 10px 14px 10px 34px;
-	border: 1px solid rgba(255, 199, 0, 0.3);
-	border-radius: 10px;
-	background: rgba(255, 199, 0, 0.04);
-	color: var(--live);
-	font-size: 15px;
+.owner-groups {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+	align-items: start;
 }
-.checklist li.done {
-	color: var(--ok);
-	text-decoration: line-through;
-	text-decoration-color: rgba(52, 211, 153, 0.4);
+.owner-groups > .col {
+	gap: 14px;
+}
+.owner-group {
+	padding: 18px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.02);
+}
+.owner-group h3 {
+	margin: 0 0 4px;
+	font-size: 17px;
+}
+.owner-group > p {
+	margin: 0 0 14px;
+}
+.owner-group .policy-form {
+	grid-template-columns: minmax(0, 1fr);
+}
+.owner-group h3 + p + .fund-row {
+	margin-top: 0;
+	padding-top: 0;
+	border-top: 0;
+}
+#step-connect .connect-grid {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.guide-link {
+	color: var(--muted);
+	font-size: 15px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.guide-link:hover {
+	color: var(--text);
+}
+@media (max-width: 860px) {
+	.guide-link {
+		display: none;
+	}
+}
+.vault-stack {
+	margin-bottom: 22px;
+}
+.info-head {
+	margin-top: 14px;
+}
+.info-head h2,
+.info-head p {
+	margin: 0;
+}
+.grid-info {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin-bottom: 0;
+}
+.next-step {
+	--tint: 255, 199, 0;
+	margin-bottom: 18px;
+	padding: 18px 22px;
+	border: 1px solid rgba(var(--tint), 0.45);
+	border-radius: 14px;
+	background: linear-gradient(180deg, rgba(var(--tint), 0.1), rgba(var(--tint), 0.03)), rgba(10, 15, 27, 0.55);
+	box-shadow: var(--card-shadow), var(--edge);
+}
+.next-step.is-done {
+	--tint: 52, 211, 153;
+}
+.next-step ol {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 22px;
+	margin: 0 0 16px;
+	padding: 0 0 14px;
+	border-bottom: 1px solid var(--line);
+	list-style: none;
+}
+.next-step li {
+	--tint: 148, 163, 184;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 15px;
+	color: var(--muted);
+}
+.next-step li.is-past {
+	--tint: 52, 211, 153;
+}
+.next-step li[aria-current] {
+	--tint: 255, 199, 0;
+	color: var(--text);
+	font-weight: 700;
+}
+.next-step .try-num {
+	width: 26px;
+	height: 26px;
+	margin: 0;
+	font-size: 14px;
+}
+.next-step-now {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px 24px;
+}
+.next-step-now h2 {
+	margin: 0 0 4px;
+	font-size: 21px;
+}
+.next-step-now p {
+	margin: 0;
+	color: var(--muted);
+}
+.next-step-now .btn {
+	flex: none;
+}
+@media (max-width: 860px) {
+	.owner-groups,
+	.grid-info {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 560px) {
+	.next-step {
+		padding: 16px;
+	}
+	.next-step li:not([aria-current]) {
+		font-size: 0;
+		gap: 0;
+	}
+	.next-step ol {
+		gap: 8px;
+	}
+	.next-step-now {
+		flex-direction: column;
+		align-items: stretch;
+	}
 }
 
 /* ---------------------------------------------------------------- oracle (secondary) */
@@ -1994,7 +2112,6 @@ p.notice {
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
 	background: rgba(7, 10, 18, 0.84);
-	backdrop-filter: blur(12px);
 	box-shadow: var(--card-shadow), var(--edge);
 	overflow: hidden;
 	font-variant-numeric: tabular-nums;
@@ -2033,7 +2150,7 @@ p.notice {
 }
 .trace-led.is-live {
 	background: var(--live);
-	animation: pulse 1.4s infinite;
+	animation: pulse 1.4s 8;
 }
 .trace-empty {
 	padding: 36px 18px;
@@ -2428,8 +2545,7 @@ p.notice {
 }
 .toast {
 	position: relative;
-	background: rgba(13, 18, 30, 0.92);
-	backdrop-filter: blur(12px);
+	background: rgba(13, 18, 30, 0.98);
 	border: 1px solid var(--line-2);
 	border-left: 3px solid var(--muted);
 	border-radius: 10px;
@@ -2517,7 +2633,6 @@ p.notice {
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
 	background: rgba(7, 10, 18, 0.84);
-	backdrop-filter: blur(12px);
 	box-shadow: var(--card-shadow), var(--edge);
 	overflow: hidden;
 }
@@ -2703,6 +2818,10 @@ p.notice {
 	fill: #03060b;
 	opacity: 0.85;
 }
+/* Plain shapes, not SVG blur filters: the diagram redraws on every frame while a signal moves. */
+.node-shadow {
+	fill: rgba(0, 0, 0, 0.32);
+}
 .node-face {
 	stroke-width: 1;
 	transition: stroke-width 0.2s;
@@ -2763,7 +2882,7 @@ p.notice {
 }
 .node.is-live .status-dot.is-on,
 .node.is-bad .status-dot.is-on {
-	animation: dot-pulse 0.9s ease-in-out infinite;
+	animation: dot-pulse 0.9s ease-in-out 8;
 }
 .node.is-bad .status-dot {
 	fill: var(--threat);
@@ -2802,7 +2921,7 @@ p.notice {
 	stroke-width: 1.5;
 }
 .packet-halo {
-	fill: rgba(255, 199, 0, 0.4);
+	fill: rgba(255, 199, 0, 0.2);
 }
 .packet.is-bad .packet-trail {
 	stroke: #a78bfa;
@@ -2812,7 +2931,7 @@ p.notice {
 	stroke: var(--threat);
 }
 .packet.is-bad .packet-halo {
-	fill: rgba(167, 139, 250, 0.45);
+	fill: rgba(167, 139, 250, 0.24);
 }
 .circuit-log {
 	padding: 8px 14px;
@@ -2922,8 +3041,6 @@ p.notice {
 		padding-block: 8px;
 		/* The bottom bar lives in here, so this layer is its layer too. */
 		z-index: 50;
-		/* A blurred parent would trap the fixed bottom bar inside the header. */
-		backdrop-filter: none;
 		background: rgba(6, 9, 17, 0.96);
 	}
 	.tabs {
@@ -2939,8 +3056,7 @@ p.notice {
 		border-radius: 0;
 		border: 0;
 		border-top: 1px solid var(--line-2);
-		background: rgba(9, 13, 22, 0.94);
-		backdrop-filter: blur(16px);
+		background: rgba(9, 13, 22, 0.98);
 		box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.5);
 	}
 	.tabs a {

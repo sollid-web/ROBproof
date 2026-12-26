@@ -31,6 +31,12 @@ export async function loadConfig(): Promise<AppConfig> {
 	return (await res.json()) as AppConfig
 }
 
+/** The newest vault this owner created here, if any. */
+export async function findVault(owner: string): Promise<string | undefined> {
+	const res = await fetch(`${SERVER_URL}/api/vaults?owner=${encodeURIComponent(owner)}`)
+	return res.ok ? ((await res.json()) as { vaults: string[] }).vaults[0] : undefined
+}
+
 export const explorerTx = (h: string) =>
 	`https://stellar.expert/explorer/testnet/tx/${h}`
 export const explorerAccount = (a: string) =>

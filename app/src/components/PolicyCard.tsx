@@ -13,7 +13,6 @@ export function PolicyCard({
 	busy,
 	signer,
 	onSave,
-	onRevoke,
 }: {
 	cfg: AppConfig
 	vaultId: string
@@ -21,7 +20,6 @@ export function PolicyCard({
 	busy: string | null
 	signer: string
 	onSave: (limits: Limits) => void
-	onRevoke: () => void
 }) {
 	const [spend, setSpend] = useState("5")
 	const [wait, setWait] = useState("10")
@@ -71,18 +69,9 @@ export function PolicyCard({
 				<button className="btn btn-primary" type="submit" disabled={!!busy || !spendOk || !waitOk}>
 					{busy === "set_policy" ? <><Spinner /> Signing…</> : policy ? "Save limits" : "Turn on rules"}
 				</button>
-				<button
-					className="btn"
-					type="button"
-					disabled={!!busy || !policy}
-					title={policy ? "Stop the agent from spending" : "The agent isn’t active"}
-					onClick={onRevoke}
-				>
-					{busy === "revoke" ? <><Spinner /> Signing…</> : "Turn off agent"}
-				</button>
 			</div>
 			<p className="muted small">
-				Saving gives the agent a fresh limit. Agent <Addr value={cfg.agent} /> may pay only <Addr value={cfg.merchant} />. Signing with {signer}.
+				Saving also resets what the agent has spent to zero. Agent <Addr value={cfg.agent} /> may pay only <Addr value={cfg.merchant} />. Signing with {signer}.
 			</p>
 		</form>
 	)

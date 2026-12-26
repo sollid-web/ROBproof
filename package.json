@@ -18,7 +18,9 @@
     "format:check": "prettier . --check",
     "test:agent": "npm test --workspace agent",
     "test:server": "npm test --workspace server",
-    "test:e2e": "npm test --workspace e2e --"
+    "test:e2e": "npm test --workspace e2e --",
+    "test:browsers": "npm run test:browsers --workspace e2e --",
+    "test:testnet": "npm run test:testnet --workspace e2e --"
   },
   "workspaces": [
     "app",

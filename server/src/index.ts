@@ -7,6 +7,8 @@
  *   POST /api/control/:action         agent bench (NDJSON stream):
  *                                     cycle | attack | cooldown | overspend | payee | steal | replay | reset | withdraw
  *   POST /api/vaults                  deploy a PolicyGuard vault for an owner
+ *   GET  /api/vaults?owner=           vaults an owner created here
+ *   GET  /api/accounts/api/lookup/:id  a passkey's account (smart-account-kit indexer format)
  *   POST /api/relay                   fee-sponsoring relayer (smart-account-kit)
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -38,6 +40,7 @@ import {
   TRUST_PROXY,
   WEBAUTHN_VERIFIER_ID,
 } from "./config.js";
+import { lookupAccount, vaultsOf } from "./accounts.js";
 import { auditLog, deployVault, handleControl } from "./control.js";
 import {
   claim,
@@ -178,6 +181,33 @@ app.post("/api/control/:action", limit(6, 60_000), (req, res) => {
     if (!res.headersSent) res.status(500).json({ error: String(e) });
     else res.end();
   });
+});
+
+// ---------------------------------------------------------------- sign-in on a new device
+app.get("/api/accounts/api/lookup/:credential", limit(60, 60_000), async (req: Request, res: Response) => {
+  const id = String(req.params.credential).toLowerCase();
+  if (!/^([0-9a-f]{2}){1,1024}$/.test(id)) return res.status(400).json({ error: "credential must be hex" });
+  try {
+    const found = await lookupAccount(id);
+    if (!found) return res.status(404).json({ error: "No account for this passkey" });
+    res.json(found);
+  } catch (e) {
+    console.error(e);
+    res.status(502).json({ error: "Could not read the ledger, try again shortly" });
+  }
+});
+
+app.get("/api/vaults", limit(60, 60_000), async (req: Request, res: Response) => {
+  const owner = String(req.query.owner ?? "");
+  if (!StrKey.isValidEd25519PublicKey(owner) && !StrKey.isValidContract(owner)) {
+    return res.status(400).json({ error: "owner must be a G… account or C… smart account" });
+  }
+  try {
+    res.json({ vaults: await vaultsOf(owner) });
+  } catch (e) {
+    console.error(e);
+    res.status(502).json({ error: "Could not read the ledger, try again shortly" });
+  }
 });
 
 // ---------------------------------------------------------------- vault factory

@@ -4,6 +4,8 @@
 
 **Live demo: [orbitguard-production-5f585d37.up.railway.app](https://orbitguard-production-5f585d37.up.railway.app)**. No wallet or keys needed. If the first load is slow or shows a 502, refresh once.
 
+**User guide: [orbitguard-production-5f585d37.up.railway.app/guide/](https://orbitguard-production-5f585d37.up.railway.app/guide/)**. Every page and control, with diagrams, what to do and what to avoid.
+
 Teams want AI agents that buy data and API calls on their own, but giving an agent a wallet key means one prompt injection can empty the wallet. OrbitGuard keeps the money in a Stellar smart contract and gives the agent a small allowance instead:
 
 - a **spending cap** per session, and a **cooldown** between calls;
@@ -57,11 +59,13 @@ The first three are refused by the smart contract. The last two are refused by t
 
 ### Optional: own a vault yourself (about 5 minutes)
 
-1. Press **Connect** and choose **Create passkey** (fingerprint or face, network fees paid for you) or **Connect wallet** (Freighter and others, set to Testnet).
-2. In the **Vault** tab, get free test XLM into your account. A wallet has a **Friendbot** button there. A passkey account needs XLM sent to its address from another Testnet account.
+1. Press **Connect** and choose **Create passkey** (you approve with your device's own screen lock, network fees paid for you) or **Connect wallet** (Freighter and others, set to Testnet).
+2. A passkey account starts with free test XLM. With a wallet, press **Friendbot** in the **Vault** tab to get some.
 3. Press **Create my own vault**, then deposit some XLM.
 4. Set a spending limit and a wait time, then press **Turn on rules**.
 5. Go back to **Demo** and attack your own vault. **Turn off agent** cuts the agent off at any time, and **Withdraw** takes your money back.
+
+On another device that has your passkey, choose **Sign in**: OrbitGuard finds your account and your vault on the ledger. The [user guide](https://orbitguard-production-5f585d37.up.railway.app/guide/#own) covers each step.
 
 ## Run it on your computer
 
@@ -186,15 +190,23 @@ These come from `npm run demo` and are recorded in [`testnet-proof.json`](testne
 
 Vault balance before and after the attack: 19.9 XLM.
 
-## Limits worth knowing
+## Design notes
 
-- **x402-style, not the facilitator protocol.** Standard x402 needs the payer to sign a plain token transfer. PolicyGuard can't do that because it has no `__check_auth`. We tested this on 20 December 2026: the x402.org facilitator rejects the vault as payer (`simulation_failed`), but it accepted and [settled a payment](https://stellar.expert/explorer/testnet/tx/d7d17eb42a521fc26c04ecf382c769722343bda8f9b13b867f3e827992665d25) from a minimal contract account that has `__check_auth`. Adding it to PolicyGuard is the next step towards paying any x402 merchant.
-- **Cooldowns are set in milliseconds but enforced per ledger**, about every 5 seconds, because Protocol 30 only exposes whole seconds.
-- **The server holds testnet keys**: the demo vault's owner key (session resets), the agent's key, and a relayer that pays fees for passkey users and only accepts a fixed list of calls.
-- **The public demo is one Railway container.** It stays on during Railway's trial. On the free plan after that, it sleeps after 5 to 10 idle minutes, and the first visit can take up to a minute or return a 502 once (refresh). A restart, sleep or redeploy resets the audit log and the list of used payment hashes. Replays stay blocked, because the paywall refuses payments older than 5 minutes.
-- **AI runs have a daily quota; the scripted tests don't.** The AI uses a free OpenRouter model, so the demo allows a few AI runs a day, resetting at 00:00 UTC. The scripted guardrail tests use no AI and work any time.
-- **Testnet liquidity is thin**, so a swap can fail the oracle check if the pool drifts.
-- **Not audited.** Testnet only.
+- **Payments are x402-style.** The vault itself pays and the API verifies the settled transaction on-chain, instead of using the x402 facilitator protocol.
+- **Waiting times follow the ledger clock**, which moves about every 5 seconds.
+- **Keys:** the server holds the demo vault's owner key, the agent's key and a fee relayer that only accepts a fixed list of calls. A visitor's own vault is controlled only by that visitor's wallet or passkey.
+- **Testnet only.** Use test money. The contract has not had an outside audit.
+
+## How it's tested
+
+| What | How |
+|---|---|
+| Smart contract | 18 unit tests |
+| AI agent and server | 18 and 14 unit tests, including sign-in on a new device |
+| Every page, button and message | Playwright tests in Chromium with a stand-in network |
+| A real owner on Testnet | A passkey owner creates, funds and limits a vault, two attacks fail on-chain, the owner withdraws and turns the agent off. A second journey signs in on a device with no saved data and gets the account and vault back |
+
+`npm run check` runs everything except the Testnet journeys, which are `npm run test:testnet`.
 
 ## Repository
 
@@ -203,8 +215,9 @@ contracts/policy-guard   the vault contract (soroban-sdk 30) and 18 unit tests
 agent/                   LLM agent, scripted attacks, Testnet proof runner
 server/                  x402 paywall, agent bench, fee relayer, app hosting
 app/                     React Control Center
+app/guide/               the user guide, served at /guide/
 docs/                    screenshots and the demo video script
-e2e/                     Playwright tests
+e2e/                     Playwright tests, and real Testnet journeys
 ```
 
 Older deployments and their transactions are listed in [AGENTS.md](AGENTS.md). Licensed under [Apache-2.0](LICENSE). Built for Stellar Hacks: Full Orbit.

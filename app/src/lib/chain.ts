@@ -30,29 +30,6 @@ export type OracleState = {
 	fetchedAt: number
 }
 
-export const GUARD_ERRORS: Record<number, string> = {
-	1: "AgentNotAuthorized",
-	2: "InvalidAmount",
-	3: "InvalidPolicy",
-	4: "ExceedsSpendLimit",
-	5: "CooldownActive",
-	6: "Overflow",
-	7: "OracleUnavailable",
-	8: "OracleStale",
-	9: "SwapFailed",
-	10: "InvalidConfig",
-	11: "PayeeNotAllowed",
-}
-
-export function explainError(e: unknown): string {
-	const msg = e instanceof Error ? e.message : String(e)
-	const m = /Error\(Contract, #(\d+)\)/.exec(msg)
-	if (m) return `PolicyGuard: ${GUARD_ERRORS[Number(m[1])] ?? `error #${m[1]}`}`
-	if (/Error\(Auth, InvalidAction\)/.test(msg)) return "Not authorized: only the vault owner can sign this"
-	if (/rejected|declined|cancel/i.test(msg)) return "Request was cancelled in the wallet"
-	return msg.split("\n")[0]?.slice(0, 220) ?? msg
-}
-
 export class Chain {
 	readonly server: rpc.Server
 	constructor(readonly cfg: AppConfig) {

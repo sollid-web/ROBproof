@@ -1,0 +1,128 @@
+import { nativeToScVal, SorobanDataBuilder, StrKey, TransactionBuilder, type xdr } from "@stellar/stellar-sdk"
+import { expect, type Page } from "@playwright/test"
+import { readFileSync } from "node:fs"
+
+/** The server, Stellar RPC and wallet are stubbed: these tests cover the UI only. */
+export const VAULT = "CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM"
+export const OWN_VAULT = "CDZ2MZPPPCPI5DLVGPZMRY6UU52CU5OFMN3OZ5OVTYTUZXR4BJYVMFYL"
+export const THIEF = "GDLTXZBHPNJJFSOOA2WKN3KQTVE7ULKKY4RNWDTWQA4M3PJJQJ7TAHZV"
+export const OWNER = "GCMCTO3O54IESJ3JMZ3YA4RTKBDOFIKULDIRAP67QGN44A7KAWLNJ5AI"
+export const TX = "ab".repeat(32)
+const PASSPHRASE = "Test SDF Network ; September 2015"
+export const config = (llmEnabled: boolean) => ({
+	network: "testnet",
+	rpcUrl: "https://rpc.test/",
+	networkPassphrase: PASSPHRASE,
+	demoVault: VAULT,
+	demoOwner: THIEF,
+	agent: "GBEM4UWBC527KWYIPXFGOT76MADWEOGXXKJQSW26T5WHV7UBQXTCBKX7",
+	merchant: "GAMWW6SZRX7QQQVL22D64L2TTPZQQNZGP6OEG4Y7JYRJQJNDUB56BQ7B",
+	attacker: THIEF,
+	llm: { enabled: llmEnabled, model: "test-model", maxPromptChars: 1000 },
+	relayer: THIEF,
+	priceStroops: "10000000",
+	policyGuardWasmHash: "00",
+	token: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+	quoteToken: "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F",
+	router: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+	reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+	smartAccount: { accountWasmHash: "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1", webauthnVerifierAddress: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F" },
+})
+
+export async function open(page: Page, llmEnabled = true) {
+	await page.route(/rpc\.test|fonts\.g/, (r) => r.abort())
+	await page.route("**/api/config", (r) => r.fulfill({ json: config(llmEnabled) }))
+	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
+	await page.goto("/")
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assume your AI agent gets hacked.")
+}
+
+// ------------------------------------------------------------------ fake chain
+/** A real Testnet `getLatestLedger` reply with its transactions removed. */
+const LEDGER: unknown = JSON.parse(readFileSync(new URL("./ledger.json", import.meta.url), "utf8"))
+export const xlm = (n: number) => BigInt(n * 1e7)
+export const POLICY = { max_spend: xlm(5), cooldown_ms: 10_000n, spent: 0n, last_payment_ms: 0n, last_swap_ms: 0n, payees: [THIEF] }
+/** What the fake Testnet answers. Tests change it to put the vault in another state. */
+export type FakeChain = { owner: string; policy: typeof POLICY | null; xlm: bigint; usdc: bigint; down?: boolean }
+
+async function stubChain(page: Page, chain: FakeChain) {
+	await page.route("https://rpc.test/", (r) => {
+		if (chain.down) return r.abort()
+		const { id, method, params } = r.request().postDataJSON() as { id: number; method: string; params?: { transaction: string } }
+		const reply = (result: unknown) => r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { jsonrpc: "2.0", id, result } })
+		if (method !== "simulateTransaction") return reply(LEDGER)
+		const tx = TransactionBuilder.fromXDR(params!.transaction, PASSPHRASE)
+		const op = "operations" in tx ? tx.operations[0] : undefined
+		if (op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") return r.abort()
+		const now = BigInt(Math.floor(Date.now() / 1000))
+		const usdcToken = Buffer.from(op.func.toXDR()).includes(contractBytes(config(true).quoteToken))
+		const answers: Record<string, () => xdr.ScVal> = {
+			owner: () => nativeToScVal(chain.owner, { type: "address" }),
+			get_policy: () => nativeToScVal(chain.policy),
+			balance: () => nativeToScVal(usdcToken ? chain.usdc : chain.xlm, { type: "i128" }),
+			decimals: () => nativeToScVal(14, { type: "u32" }),
+			prices: () => nativeToScVal([0n, 300n, 600n].map((ago) => ({ price: 40_000_000_000_000n - ago, timestamp: now - ago }))),
+			router_get_amounts_out: () => nativeToScVal([xlm(1), 4_000_000n]),
+		}
+		const retval = answers[op.func.invokeContract.functionName.toString()]
+		if (!retval) return r.abort()
+		return reply({
+			latestLedger: 1234,
+			minResourceFee: "100",
+			transactionData: new SorobanDataBuilder().build().toXDR("base64"),
+			results: [{ auth: [], xdr: retval().toXDR("base64") }],
+			events: [],
+		})
+	})
+}
+const contractBytes = (id: string) => StrKey.decodeContract(id)
+
+// ------------------------------------------------------------------ fake wallet
+type Call = { name: string; args: unknown[] }
+type Wallet = { fail: Record<string, string>; delayMs: number; calls: Call[] }
+
+/** Replaces the wallet and passkey code, which the build loads as its own file. */
+const FAKE_OWNER = `
+const w = (globalThis.__wallet ??= { fail: {}, delayMs: 0, calls: [] })
+const plain = (v) => JSON.parse(JSON.stringify(v, (_, x) => typeof x === "bigint" ? x + "n" : x))
+async function did(name, args, out) {
+	w.calls.push({ name, args: plain(args) })
+	await new Promise((r) => setTimeout(r, w.delayMs))
+	if (w.fail[name]) throw new Error(w.fail[name])
+	return out
+}
+const session = (kind) => ({
+	kind, address: "${OWNER}", label: kind === "passkey" ? "Passkey smart account" : "Browser wallet",
+	invoke: (...a) => did(a[1], a, "${TX}"),
+	fund: (...a) => did("fund", a, "${TX}"),
+	disconnect: () => did("disconnect", []),
+})
+export const connectWallet = () => did("connectWallet", [], session("wallet"))
+export const createPasskey = () => did("createPasskey", [], session("passkey"))
+export const signInPasskey = async (_, prompt = true) => prompt ? did("signInPasskey", [], session("passkey")) : null
+export const friendbot = (a) => did("friendbot", [a])
+export const deployVault = (o) => did("deployVault", [o], { contractId: "${OWN_VAULT}", txHash: "${TX}" })
+`
+
+export async function openWithWallet(page: Page, state: Partial<FakeChain> = {}, llmEnabled = true) {
+	const chain: FakeChain = { owner: OWNER, policy: POLICY, xlm: xlm(20), usdc: 0n, ...state }
+	await page.route(/fonts\.g/, (r) => r.abort())
+	await page.route("**/api/config", (r) => r.fulfill({ json: config(llmEnabled) }))
+	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
+	await page.route("**/assets/owner-*.js", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE_OWNER }))
+	await stubChain(page, chain)
+	await page.goto("/")
+	await page.waitForFunction(() => "__wallet" in globalThis)
+	const get = () => page.evaluate(() => (globalThis as unknown as { __wallet: Wallet }).__wallet)
+	return {
+		chain,
+		calls: async (name: string) => (await get()).calls.filter((c) => c.name === name).map((c) => c.args),
+		set: (o: Partial<Pick<Wallet, "fail" | "delayMs">>) => page.evaluate((x) => void Object.assign((globalThis as unknown as { __wallet: Wallet }).__wallet, x), o),
+	}
+}
+
+export async function connect(page: Page, kind: "Connect wallet" | "Create passkey" | "Sign in" = "Create passkey") {
+	await page.getByRole("button", { name: "Connect", exact: true }).click()
+	await page.getByRole("dialog").getByRole("button", { name: kind }).click()
+	await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible()
+}

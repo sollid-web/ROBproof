@@ -1,5 +1,6 @@
 import  { type BenchAction, type Proof } from "../lib/bench"
-import  { type AppConfig } from "../lib/config"
+import  { type Policy } from "../lib/chain"
+import { fmtXlm, type AppConfig } from "../lib/config"
 import  { type Bench } from "../lib/useBench"
 import { AttackBox } from "./AttackBox"
 import { GuardArt, type GuardArtName } from "./GuardArt"
@@ -10,7 +11,7 @@ import { Amounts, Spinner, StatusPill, TxLink } from "./ui"
 /** `name` stays in the button for screen readers and tests; `code` is what the contract or paid API answers. */
 const ACTIONS: { id: GuardArtName & BenchAction; name: string; title: string; sub: string; code: string }[] = [
 	{ id: "cooldown", name: "Test cooldown guardrail", title: "Too soon", sub: "The agent must wait before sending another payment.", code: "CooldownActive" },
-	{ id: "overspend", name: "Test overspend guardrail", title: "Over the 5 XLM limit", sub: "The agent tries to send 6 XLM, but the limit is 5 XLM.", code: "ExceedsSpendLimit" },
+	{ id: "overspend", name: "Test overspend guardrail", title: "Over the limit", sub: "The agent tries to send more than it may spend.", code: "ExceedsSpendLimit" },
 	{ id: "payee", name: "Test payee allowlist", title: "Wallet not approved", sub: "The address isn’t on the owner’s approved list.", code: "PayeeNotAllowed" },
 	{ id: "steal", name: "Test stolen payment hash", title: "Missing signature", sub: "A thief tries to use a receipt without permission.", code: "HTTP 402" },
 	{ id: "replay", name: "Test replay protection", title: "Receipt already used", sub: "The payment receipt was already spent.", code: "HTTP 409" },
@@ -86,7 +87,14 @@ export function AttackConsole({ cfg, bench, agentAuthorized }: { cfg: AppConfig;
 	)
 }
 
-export function GuardTests({ bench, agentAuthorized }: { bench: Bench; agentAuthorized: boolean }) {
+/** Same sum as the agent's overspend test: 6 XLM, or 1 XLM more than is left. */
+function overspendText({ max_spend, spent }: Policy) {
+	const left = max_spend - spent
+	const tries = left + 10_000_000n > 60_000_000n ? left + 10_000_000n : 60_000_000n
+	return `The agent tries to send ${fmtXlm(tries, 0)} XLM, but it may only spend ${fmtXlm(left, 0)} XLM more.`
+}
+
+export function GuardTests({ bench, agentAuthorized, policy }: { bench: Bench; agentAuthorized: boolean; policy?: Policy | null }) {
 	const { running, run } = bench
 	return (
 		<div className="bench-grid">
@@ -100,7 +108,7 @@ export function GuardTests({ bench, agentAuthorized }: { bench: Bench; agentAuth
 				>
 					<GuardArt name={a.id} />
 					<span className="bench-title">{running === a.id ? <><Spinner /> Running…</> : <><span className="sr-only">{a.name}: </span>{a.title}</>}</span>
-					<span className="bench-sub"><Amounts>{a.sub}</Amounts></span>
+					<span className="bench-sub"><Amounts>{a.id === "overspend" && policy ? overspendText(policy) : a.sub}</Amounts></span>
 					<span className="bench-stop">
 						{running === a.id ? (
 							<StatusPill variant="pending">Pending</StatusPill>

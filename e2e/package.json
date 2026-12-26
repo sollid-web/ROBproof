@@ -5,9 +5,12 @@
   "type": "module",
   "description": "Playwright tests for the Control Center",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:browsers": "ALL_BROWSERS=1 playwright test",
+    "test:testnet": "playwright test --config playwright.testnet.config.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0"
+    "@playwright/test": "^1.66.0",
+    "@stellar/stellar-sdk": "17.4.0"
   }
 }

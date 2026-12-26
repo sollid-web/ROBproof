@@ -1,0 +1,415 @@
+/* The user guide (/guide/). Uses the app's variables, buttons and fonts from styles.css. */
+html:has(.guide) {
+	scroll-behavior: smooth;
+	scroll-padding-top: 84px;
+}
+.guide a:not(.btn, .g-brand) {
+	color: #7dd3fc;
+}
+.guide b {
+	color: var(--text);
+}
+.skip {
+	position: absolute;
+	left: -999px;
+}
+.skip:focus {
+	left: 12px;
+	top: 12px;
+	z-index: 9;
+	padding: 8px 12px;
+	background: var(--panel-solid);
+}
+.g-top {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px max(20px, calc((100vw - 1160px) / 2));
+	border-bottom: 1px solid var(--line);
+	background: rgba(6, 9, 17, 0.94);
+}
+.g-top .btn {
+	margin-left: auto;
+}
+.g-brand {
+	font-size: 19px;
+	font-weight: 700;
+	color: var(--text);
+	text-decoration: none;
+}
+.g-sub {
+	color: var(--muted);
+}
+.g-layout {
+	display: grid;
+	grid-template-columns: 230px minmax(0, 1fr);
+	gap: 48px;
+	max-width: 1160px;
+	margin: 0 auto;
+	padding: 36px 20px 80px;
+}
+.g-toc {
+	position: sticky;
+	top: 96px;
+	align-self: start;
+	font-size: 15px;
+}
+.g-toc ol {
+	margin: 10px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.g-toc li a {
+	display: block;
+	padding: 6px 0;
+	text-decoration: none;
+}
+.guide .g-toc li a:hover {
+	color: var(--live);
+}
+.guide main section {
+	margin-bottom: 64px;
+}
+.guide h1 {
+	font-size: clamp(32px, 5vw, 46px);
+	line-height: 1.12;
+	margin-bottom: 14px;
+}
+.guide h2 {
+	font-size: 28px;
+	margin-bottom: 12px;
+}
+.guide h3 {
+	font-size: 19px;
+	margin: 28px 0 8px;
+}
+.guide main p {
+	max-width: 70ch;
+	margin-bottom: 14px;
+	color: var(--muted);
+}
+.guide main .g-lead {
+	font-size: 19px;
+	color: var(--text);
+}
+.g-note {
+	margin: 18px 0;
+	padding: 14px 18px;
+	border: 1px solid rgba(255, 199, 0, 0.3);
+	border-radius: 12px;
+	background: var(--live-soft);
+}
+.g-fig,
+.g-shot {
+	margin: 24px 0;
+}
+.g-fig {
+	padding: 24px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--panel-2);
+}
+.g-fig > h3:first-child {
+	margin-top: 0;
+}
+.guide figcaption {
+	margin-top: 14px;
+	font-size: 15px;
+	color: var(--dim);
+}
+.g-shot img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--line-2);
+	border-radius: 14px;
+}
+.g-flow {
+	display: flex;
+	align-items: stretch;
+}
+.g-node {
+	--tint: 148, 163, 184;
+	flex: 1 1 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	padding: 18px 14px;
+	border: 1px solid rgba(var(--tint), 0.55);
+	border-radius: 12px;
+	background: rgba(var(--tint), 0.1);
+	text-align: center;
+}
+.g-node.is-big {
+	flex-grow: 1.25;
+}
+.g-node span,
+.g-path span,
+.g-gates span {
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--muted);
+}
+.guide .is-ok {
+	--tint: 52, 211, 153;
+}
+.guide .is-stop {
+	--tint: 255, 199, 0;
+}
+.guide .is-threat {
+	--tint: 167, 139, 250;
+}
+.g-arrow {
+	flex: 0 0 104px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	font-size: 14px;
+	line-height: 1.3;
+	text-align: center;
+	color: var(--muted);
+}
+.g-arrow::after {
+	content: "→";
+	font-size: 26px;
+	line-height: 1;
+	color: var(--text);
+}
+.g-arrow.is-back::after {
+	content: "←";
+}
+.g-arrow.is-both::after {
+	content: "⇄";
+}
+.g-path,
+.g-gates {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 26px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: n;
+}
+.g-path li,
+.g-gates li {
+	--tint: 255, 199, 0;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 14px 10px;
+	border: 1px solid rgba(var(--tint), 0.45);
+	border-radius: 12px;
+	background: rgba(var(--tint), 0.08);
+	text-align: center;
+	line-height: 1.35;
+}
+.g-path li {
+	--tint: 52, 211, 153;
+	counter-increment: n;
+}
+.g-path li::before {
+	content: counter(n);
+	font-weight: 700;
+	color: rgb(var(--tint));
+}
+.g-path li + li::after,
+.g-gates li + li::after {
+	content: "→";
+	position: absolute;
+	left: -22px;
+	top: 50%;
+	translate: 0 -50%;
+	color: var(--muted);
+}
+.g-steps {
+	margin: 0;
+	padding-left: 24px;
+}
+.g-steps li {
+	padding: 5px 0 5px 6px;
+	color: var(--muted);
+}
+.g-steps strong {
+	color: var(--text);
+}
+.g-steps li::marker {
+	font-weight: 700;
+	color: var(--live);
+}
+.g-table {
+	margin: 14px 0 20px;
+	overflow-x: auto;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+}
+.g-table table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 16px;
+}
+.g-table th,
+.g-table td {
+	padding: 11px 16px;
+	text-align: left;
+	vertical-align: top;
+	border-top: 1px solid var(--line);
+}
+.g-table tr:first-child > * {
+	border-top: 0;
+}
+.g-table tbody tr:first-child > * {
+	border-top: 1px solid var(--line);
+}
+.g-table table > tbody:first-child tr:first-child > * {
+	border-top: 0;
+}
+.g-table thead {
+	background: var(--glass);
+}
+.g-table tbody th {
+	width: 27%;
+	font-weight: 600;
+}
+.g-table td {
+	color: var(--muted);
+}
+.g-two {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 18px;
+}
+.g-two > div {
+	padding: 20px 22px;
+	border: 1px solid rgba(52, 211, 153, 0.45);
+	border-radius: 14px;
+	background: var(--ok-soft);
+}
+.g-two > .g-dont {
+	border-color: rgba(255, 199, 0, 0.45);
+	background: var(--live-soft);
+}
+.g-two h3 {
+	margin-top: 0;
+}
+.g-two ul {
+	margin: 0;
+	padding-left: 20px;
+}
+.g-two li {
+	margin: 8px 0;
+}
+.g-key {
+	padding: 1px 8px;
+	border-radius: 6px;
+	background: rgba(var(--tint), 0.16);
+	color: rgb(var(--tint));
+}
+.g-words {
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr);
+	gap: 10px 20px;
+	margin: 0 0 28px;
+}
+.g-words dt {
+	font-weight: 700;
+}
+.g-words dd {
+	margin: 0;
+	color: var(--muted);
+}
+@media (max-width: 860px) {
+	.g-layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 28px;
+		padding-top: 24px;
+	}
+	.g-toc {
+		position: static;
+		padding: 16px 18px;
+		border: 1px solid var(--line);
+		border-radius: 14px;
+	}
+	.g-two {
+		grid-template-columns: 1fr;
+	}
+	.g-flow {
+		flex-direction: column;
+	}
+	.g-arrow {
+		flex-basis: auto;
+		padding: 8px 0;
+	}
+	.g-arrow::after {
+		content: "↓";
+	}
+	.g-arrow.is-back::after {
+		content: "↑";
+	}
+	.g-arrow.is-both::after {
+		content: "⇅";
+	}
+	.g-path,
+	.g-gates {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.g-path li + li::after,
+	.g-gates li + li::after {
+		content: "↓";
+		left: 50%;
+		top: -13px;
+		translate: -50% -50%;
+	}
+}
+@media (max-width: 560px) {
+	.g-sub {
+		display: none;
+	}
+	.g-fig {
+		padding: 16px;
+	}
+	.g-table th,
+	.g-table td {
+		padding: 10px 12px;
+		font-size: 15px;
+	}
+	.g-stack thead {
+		display: none;
+	}
+	.g-stack tr {
+		display: block;
+		padding: 10px 0;
+		border-top: 1px solid var(--line);
+	}
+	.g-stack tbody tr > * {
+		display: block;
+		width: auto;
+		padding: 2px 14px;
+		border: 0;
+	}
+	.g-stack tbody tr:first-child,
+	.g-stack tbody tr:first-child > * {
+		border-top: 0;
+	}
+	.g-stack td:last-child {
+		color: var(--text);
+	}
+	.g-words {
+		grid-template-columns: 1fr;
+		gap: 2px;
+	}
+	.g-words dd {
+		margin-bottom: 10px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	html:has(.guide) {
+		scroll-behavior: auto;
+	}
+}

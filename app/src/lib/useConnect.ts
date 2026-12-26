@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { useToast } from "../components/ui"
-import { explainError, type Chain } from "./chain"
+import { type Chain } from "./chain"
 import { type AppConfig } from "./config"
+import { explainFailure } from "./failure"
 import  { type OwnerSession } from "./owner"
 
 export type ConnectKind = "wallet" | "passkey-new" | "passkey-in"
@@ -9,6 +10,12 @@ const TITLES: Record<ConnectKind, string> = {
 	wallet: "Wallet connected",
 	"passkey-new": "Passkey smart account deployed",
 	"passkey-in": "Signed in with passkey",
+}
+/** Closing the prompt is a choice, not a failure. */
+const CANCELLED: Record<ConnectKind, { title: string; detail: string }> = {
+	wallet: { title: "No wallet connected", detail: "You closed the wallet window. You can try again any time." },
+	"passkey-new": { title: "No passkey created", detail: "The passkey request was closed or ran out of time. You can try again any time." },
+	"passkey-in": { title: "Not signed in", detail: "The passkey request was closed or ran out of time. You can try again any time." },
 }
 // Wallet + passkey kits are heavy: load them on demand.
 const owner = () => import("./owner")
@@ -38,7 +45,8 @@ export function useConnect(cfg: AppConfig, chain: Chain) {
 			toast({ kind: "ok", title: TITLES[kind] })
 			return true
 		} catch (e) {
-			toast({ kind: "error", title: "Could not connect", detail: explainError(e) })
+			const f = explainFailure(e, "Something went wrong while connecting. Please try again.")
+			toast(f.cancelled ? { kind: "info", ...CANCELLED[kind] } : { kind: "error", title: "Could not connect", detail: f.text })
 			return false
 		} finally {
 			setConnecting(null)

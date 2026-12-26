@@ -17,6 +17,10 @@ export default defineConfig({
 	],
 	build: {
 		target: "esnext",
+		rollupOptions: {
+			// The app, and the user guide at /guide/.
+			input: ["index.html", "guide/index.html"],
+		},
 	},
 	optimizeDeps: {
 		exclude: ["@stellar/stellar-xdr-json"],

@@ -6,13 +6,14 @@ import { CircuitBoard } from "./components/CircuitBoard"
 import { ConnectButton } from "./components/ConnectOptions"
 import { OraclePanel } from "./components/OraclePanel"
 import { OwnerDeck } from "./components/OwnerDeck"
+import { NextStep } from "./components/NextStep"
 import { AttackFlow, PaymentGates } from "./components/PolicyFlow"
 import { StateStrip } from "./components/StateStrip"
 import { Trace, type ExampleStep } from "./components/Trace"
 import { StatusPill, usePoll } from "./components/ui"
 import { loadAudit } from "./lib/bench"
 import { Chain } from "./lib/chain"
-import { fmtXlm, labContract, loadConfig, SERVER_URL, short, type AppConfig } from "./lib/config"
+import { findVault, fmtXlm, labContract, loadConfig, SERVER_URL, short, type AppConfig } from "./lib/config"
 import { emitSignal } from "./lib/signals"
 import { useBench } from "./lib/useBench"
 import { useConnect } from "./lib/useConnect"
@@ -86,6 +87,19 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 	const connection = useConnect(cfg, chain)
 	const sheetRef = useRef<HTMLDialogElement>(null)
 
+	// On a browser with no vault of its own yet, open the one this owner already has.
+	const ownerAddress = connection.session?.address
+	useEffect(() => {
+		if (!ownerAddress || localStorage.getItem(VAULT_KEY)) return
+		findVault(ownerAddress)
+			.then((id) => {
+				if (!id || localStorage.getItem(VAULT_KEY)) return
+				localStorage.setItem(VAULT_KEY, id)
+				setVaultIdRaw(id)
+			})
+			.catch(() => {}) // the owner can still open it by its address
+	}, [ownerAddress])
+
 	const vault = usePoll(() => chain.vault(vaultId), 5_000, [vaultId])
 	const oracle = usePoll(() => chain.oracle(), 15_000, [])
 	const audit = usePoll(() => loadAudit(), 30_000, [])
@@ -135,6 +149,7 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 					))}
 				</nav>
 				<div className="topbar-right">
+					<a className="guide-link" href="/guide/">User guide</a>
 					<span className="net-pill">
 						<span className="pulse" /> Testnet
 					</span>
@@ -205,7 +220,7 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 						<ViewHead title="Five attacks. All must fail.">Pick one to run it for real. No AI is involved, so the result is the same every time.</ViewHead>
 						<div className="grid grid-guards">
 							<div className="col">
-								<GuardTests bench={bench} agentAuthorized={!vault.data || !!vault.data.policy} />
+								<GuardTests bench={bench} agentAuthorized={!vault.data || !!vault.data.policy} policy={policy} />
 								<Trace bench={bench} empty="Pick a test to see the real one here." example={GUARD_EXAMPLE} />
 							</div>
 							<div className="col">
@@ -218,30 +233,33 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 
 				<div className="view" hidden={tab !== "vault"}>
 					<ViewHead title="The owner sets the limits.">Fund the vault, cap what the agent may spend, or cut it off. Every change is signed by the owner.</ViewHead>
+					{tab === "vault" && <NextStep address={connection.session?.address} state={vault.data} />}
 					{tab === "vault" && strip(true)}
-					<div className="grid">
-						<div className="col">
-							<OwnerDeck
-								cfg={cfg}
-								chain={chain}
-								vaultId={vaultId}
-								state={vault.data}
-								connection={connection}
-								setVault={setVault}
-								refresh={() => void vault.refresh()}
-							/>
-							<section className="panel panel-secondary">
-								<header className="panel-head">
-									<h2>Active vault</h2>
-								</header>
-								<VaultPicker cfg={cfg} vaultId={vaultId} setVault={setVault} />
-								{isDemo && <ResetDemo bench={bench} />}
-							</section>
+					<div className="col vault-stack">
+						<OwnerDeck
+							cfg={cfg}
+							chain={chain}
+							vaultId={vaultId}
+							state={vault.data}
+							connection={connection}
+							setVault={setVault}
+							refresh={() => void vault.refresh()}
+						/>
+						<section className="panel panel-secondary">
+							<header className="panel-head">
+								<h2>Active vault</h2>
+							</header>
+							<VaultPicker cfg={cfg} vaultId={vaultId} setVault={setVault} />
+							{isDemo && <ResetDemo bench={bench} />}
+						</section>
+						<div className="info-head">
+							<h2>For information</h2>
+							<p className="muted">Nothing to press here. The vault makes these checks by itself.</p>
 						</div>
-						<div className="col">
+						<div className="grid grid-info">
 							<OraclePanel data={oracle.data} error={oracle.error} reflector={cfg.reflector} />
 							<PaymentGates policy={policy} />
-						</div>
+							</div>
 					</div>
 				</div>
 
@@ -265,6 +283,7 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 				<span>
 					XLM Token <a className="link mono" href={labContract(cfg.token)} target="_blank" rel="noreferrer">{short(cfg.token)} ↗</a>
 				</span>
+				<a className="link" href="/guide/">User guide</a>
 				<span>Stellar Hacks: Full Orbit</span>
 			</footer>
 		</div>

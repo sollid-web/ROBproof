@@ -506,19 +506,6 @@ export function CircuitBoard({ cfg, vault, oracle }: { cfg: AppConfig; vault?: V
 						<stop offset="0" stopColor="#ffc700" stopOpacity="0.22" />
 						<stop offset="1" stopColor="#00e5ff" stopOpacity="0.14" />
 					</linearGradient>
-					<filter id={`${uid}-glow`} x="-50%" y="-50%" width="200%" height="200%">
-						<feGaussianBlur stdDeviation="2" />
-					</filter>
-					<filter id={`${uid}-glow-sm`} x="-50%" y="-50%" width="200%" height="200%">
-						<feGaussianBlur in="SourceGraphic" stdDeviation="0.9" result="b" />
-						<feMerge>
-							<feMergeNode in="b" />
-							<feMergeNode in="SourceGraphic" />
-						</feMerge>
-					</filter>
-					<filter id={`${uid}-lift`} x="-20%" y="-30%" width="140%" height="190%">
-						<feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#000" floodOpacity="0.55" />
-					</filter>
 				</defs>
 
 				{/* board floor: a PCB slab with a fine grid */}
@@ -559,7 +546,7 @@ export function CircuitBoard({ cfg, vault, oracle }: { cfg: AppConfig; vault?: V
 					const d = toD(pts)
 					return (
 						<g key={key} className={`trace-g ly-${r.layer} ${state ? `is-${state}` : ""}`}>
-							{state && <path d={d} className="trace-halo" filter={ref("glow")} />}
+							{state && <path d={d} className="trace-halo" />}
 							<path d={d} className="trace-path" ref={(el) => void (pathEls.current[key] = el)} />
 							{pts.slice(1, -1).map(([x, y], i) => (
 								<circle key={i} cx={x} cy={y} r={3.4} className="via" />
@@ -582,7 +569,7 @@ export function CircuitBoard({ cfg, vault, oracle }: { cfg: AppConfig; vault?: V
 					)}
 				</g>
 
-				<path d={ringD(L.barrier)} className={`barrier ${barrierHit ? "is-hit" : ""}`} filter={barrierHit ? ref("glow-sm") : undefined} />
+				<path d={ringD(L.barrier)} className={`barrier ${barrierHit ? "is-hit" : ""}`} />
 
 				{/* nodes: frosted glass cards with hardware icons */}
 				{cards.map(({ id, x, y, w, h, big }) => {
@@ -590,8 +577,9 @@ export function CircuitBoard({ cfg, vault, oracle }: { cfg: AppConfig; vault?: V
 					return (
 						<g key={id} className={`node node-${id} ${all || state || MAIN_NODES.has(id) ? "" : "is-quiet"} ${state ? `is-${state}` : ""}`}>
 							<title>{tips[id]}</title>
+							<rect x={x - 2.5} y={y + 2} width={w + 5} height={h + 8} rx={8} className="node-shadow" />
 							<rect x={x} y={y + 4} width={w} height={h} rx={6} className="node-depth" />
-							<rect x={x} y={y} width={w} height={h} rx={6} fill={ref("glass")} stroke={ref(big ? "rim-vault" : "rim")} className="node-face" filter={ref("lift")} />
+							<rect x={x} y={y} width={w} height={h} rx={6} fill={ref("glass")} stroke={ref(big ? "rim-vault" : "rim")} className="node-face" />
 							<path d={`M${x + 8} ${y + 0.8}H${x + w - 8}`} className="node-sheen" />
 							<g transform={`translate(${x + 11} ${big ? y + 11 : y + (badge(id) ? 8 : (h - 18) / 2)}) scale(${big ? 1.4 : 1.125})`} className="ic">
 								{ICONS[id]}
@@ -637,7 +625,8 @@ export function CircuitBoard({ cfg, vault, oracle }: { cfg: AppConfig; vault?: V
 							strokeDasharray={`${d.seg[1]} ${d.len + 100}`}
 							strokeDashoffset={-d.seg[0]}
 						/>
-						<circle cx={d.x} cy={d.y} r={7} className="packet-halo" filter={ref("glow")} />
+						<circle cx={d.x} cy={d.y} r={10} className="packet-halo" />
+						<circle cx={d.x} cy={d.y} r={7} className="packet-halo" />
 						<circle cx={d.x} cy={d.y} r={4} className="packet-core" />
 					</g>
 				))}

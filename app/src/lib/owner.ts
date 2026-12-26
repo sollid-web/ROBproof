@@ -111,6 +111,8 @@ function passkeyKit(cfg: AppConfig) {
 		accountWasmHash: cfg.smartAccount.accountWasmHash,
 		webauthnVerifierAddress: cfg.smartAccount.webauthnVerifierAddress,
 		relayerUrl: `${SERVER_URL}/api/relay`,
+		// Where to look for an account this browser has not seen. The kit verifies the answer on-chain.
+		indexerUrl: `${SERVER_URL}/api/accounts`,
 		storage: new IndexedDBStorage(),
 		rpName: "OrbitGuard",
 	})

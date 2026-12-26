@@ -1,0 +1,53 @@
+import  { type VaultState } from "../lib/chain"
+
+/** The owner's path, in order. `target` is the control each step needs. */
+const STEPS = [
+	{ name: "Connect", title: "Connect to get started", text: "Use a passkey (easiest) or a browser wallet. This makes you an owner.", target: "step-connect" },
+	{ name: "Create a vault", title: "Create your own vault", text: "You are looking at a vault you don’t own. Create yours and only you can change its rules.", target: "step-create" },
+	{ name: "Add money", title: "Add money to your vault", text: "The agent can only spend what is in here. It’s test money, so it costs you nothing.", target: "step-fund" },
+	{ name: "Set the rules", title: "Turn on rules for the agent", text: "Until you do, the agent can’t spend anything. Choose a limit and a wait, then sign.", target: "policy-spend" },
+	{ name: "Test it", title: "Your vault is protected", text: "Everything is set up. Now attack it and watch your rules stop the agent.", target: null },
+] as const
+
+/** One instruction at a time, worked out from the live vault. */
+export function NextStep({ address, state }: { address?: string; state?: VaultState }) {
+	if (address && !state) return null
+	const now = !address || !state ? 0 : state.owner !== address ? 1 : state.xlm === 0n ? 2 : !state.policy ? 3 : 4
+	const step = STEPS[now]
+	return (
+		<section className={`next-step ${step.target ? "" : "is-done"}`} aria-label="What to do next">
+			<ol>
+				{STEPS.map((s, i) => (
+					<li key={s.name} className={i < now ? "is-past" : ""} aria-current={i === now ? "step" : undefined}>
+						<span className="try-num" aria-hidden>{i < now ? "✓" : i + 1}</span>
+						{s.name}
+						{i < now && <span className="sr-only"> (done)</span>}
+					</li>
+				))}
+			</ol>
+			<div className="next-step-now">
+				<div aria-live="polite">
+					<h2>{step.title}</h2>
+					<p>
+						{step.text} <a className="link" href="/guide/#own">Read the guide</a>
+					</p>
+				</div>
+				{step.target ? (
+					<button className="btn btn-primary" type="button" onClick={() => showControl(step.target)}>
+						Show me where →
+					</button>
+				) : (
+					<a className="btn btn-primary" href="#guards">
+						Try to attack it →
+					</a>
+				)}
+			</div>
+		</section>
+	)
+}
+
+function showControl(id: string) {
+	const el = document.getElementById(id)
+	el?.scrollIntoView({ block: "center" })
+	el?.focus({ preventScroll: true })
+}

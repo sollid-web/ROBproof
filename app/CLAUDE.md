@@ -18,23 +18,28 @@ own origin, because the server also serves the app. `PUBLIC_SERVER_URL` override
 
 - `src/lib/config.ts` — `loadConfig`, explorer/Lab link helpers, formatting.
 - `src/lib/chain.ts` — read-only RPC simulation: vault state (`get_policy`,
-  balances, owner, ledger), Reflector prices + Soroswap pool price,
-  `explainError` for PolicyGuard error codes.
+  balances, owner, ledger), Reflector prices + Soroswap pool price.
+- `src/lib/failure.ts` — `explainFailure`: owner errors in plain English; cancelling a prompt is not an error.
+  Raw errors go to the console only.
 - `src/lib/owner.ts` — owner sessions (lazy-loaded): Stellar Wallets Kit wallet
   (signs itself) or `smart-account-kit` passkey (fees via server relayer
   `/api/relay`). `OwnerSession.invoke` signs `set_policy` (payees = [merchant]) / `revoke` / `withdraw` (PolicyGuard v3 spec), `fund`
   deposits XLM, plus `friendbot` and `deployVault` (`POST /api/vaults`).
+  On a browser that has never seen the passkey, the kit asks `/api/accounts` where the account is and verifies the
+  answer itself; `findVault` (`GET /api/vaults?owner=`) then opens the owner's newest vault.
 - `src/lib/bench.ts` — `POST /api/control/:action` NDJSON stream reader and
   `GET /api/audit`.
 - `src/lib/useTab.ts` — the four views (`#demo`, `#guards`, `#vault`, `#proof`); the URL
   hash is the only state. `useBench.ts` holds the one agent run every view shares,
   `useConnect.ts` the owner session. Demo and Vault stay mounted when hidden (typed input).
-- `src/components/` — `StateStrip` (5 s poll), `OraclePanel`, `OwnerDeck`, `ConnectOptions`
+- `src/components/` — `StateStrip` (5 s poll), `OraclePanel`, `OwnerDeck`, `NextStep` (what to do next on the Vault page), `ConnectOptions`
   (header sheet), `AttackBox` (prompt attacks), `AgentBench` (attack console, scripted tests),
   `Trace`, `PolicyFlow` (how the contract checks a request), `GuardArt` (one picture per attack), `PolicyCard` (owner limits form), `CircuitBoard`, `AuditLog`, shared `ui.tsx` (polling hook, toasts, links,
   countdown, sparkline).
 - `src/lib/plain.ts` — plain-English wording for server and contract messages. Display only: the raw text still
   shows underneath, and unknown messages pass through unchanged.
+- `guide/index.html` + `src/guide.css` — the user guide, a static second page at `/guide/`. Its pictures are real
+  screenshots in `public/images/guide/`. Change the guide when a label, control or message in the app changes.
 - `src/styles.css` — the whole theme (dark, CSS variables, no CSS framework).
   Fonts: Plus Jakarta Sans (`--sans`, all UI text), JetBrains Mono (`--mono`, exact values:
   amounts, times, addresses, hashes, error codes; use `.num`, or `<Amounts>` inside a sentence).

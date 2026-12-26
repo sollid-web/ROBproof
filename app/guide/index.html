@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<meta name="theme-color" content="#060911" />
+		<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+		<title>User guide · OrbitGuard</title>
+		<meta name="description" content="How to use OrbitGuard: try an attack, create your own vault, set the agent’s limits, and check every result yourself." />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet" />
+		<link rel="stylesheet" href="/src/styles.css" />
+		<link rel="stylesheet" href="/src/guide.css" />
+	</head>
+	<body class="guide">
+		<a class="skip" href="#content">Skip to the guide</a>
+		<header class="g-top">
+			<a class="g-brand" href="/">OrbitGuard</a>
+			<span class="g-sub">User guide</span>
+			<a class="btn btn-primary small" href="/">Open the app</a>
+		</header>
+
+		<div class="g-layout">
+			<nav class="g-toc" aria-label="Guide sections">
+				<strong>In this guide</strong>
+				<ol>
+					<li><a href="#what">What OrbitGuard does</a></li>
+					<li><a href="#start">Try it in 2 minutes</a></li>
+					<li><a href="#own">Create your own vault</a></li>
+					<li><a href="#demo">Demo page</a></li>
+					<li><a href="#guards">Guards page</a></li>
+					<li><a href="#vault">Vault page</a></li>
+					<li><a href="#proof">Proof page</a></li>
+					<li><a href="#rules">How a request is checked</a></li>
+					<li><a href="#dos">Do and don’t</a></li>
+					<li><a href="#messages">Messages explained</a></li>
+					<li><a href="#words">Words used here</a></li>
+				</ol>
+			</nav>
+
+			<main id="content">
+				<section id="what">
+					<h1>OrbitGuard user guide</h1>
+					<p class="g-lead">OrbitGuard lets an AI agent spend money for you without trusting it with your money. You keep the funds in a vault, set the limits, and the vault refuses anything outside them, even if the agent has been tricked.</p>
+					<p>Think of it as a prepaid card for an assistant. The card has a limit, a waiting time between payments, and a list of places it works. The assistant can’t change any of that.</p>
+
+					<figure class="g-fig">
+						<div class="g-flow" role="img" aria-label="You set the rules and hold the money in the vault. The AI agent can only ask. The vault pays approved wallets and refuses everything else.">
+							<div class="g-node is-ok"><strong>You, the owner</strong><span>Add money, set rules, take money back</span></div>
+							<div class="g-arrow"><span>sets rules</span></div>
+							<div class="g-node is-stop is-big"><strong>Your vault</strong><span>Holds the money and checks every request</span></div>
+							<div class="g-arrow is-back"><span>asks to pay</span></div>
+							<div class="g-node is-threat"><strong>AI agent</strong><span>Can ask, can’t decide</span></div>
+						</div>
+						<figcaption>The agent never holds the money. It sends requests, and the vault decides.</figcaption>
+					</figure>
+
+					<div class="g-note">Everything runs on <strong>Stellar Testnet</strong>, a public practice network. The money is free test money with no real value, and the transactions are real and public.</div>
+				</section>
+
+				<section id="start">
+					<h2>Try it in 2 minutes</h2>
+					<p>You need only a browser. No account, wallet or install.</p>
+					<ol class="g-steps">
+						<li><strong>Open the <a href="/#demo">Demo page</a></strong> and press <b>Try Demo Attack</b>.</li>
+						<li><strong>Choose an attack.</strong> <b>Small, quiet theft</b> is a good first one. You can also write your own.</li>
+						<li><strong>Press Attack the vault.</strong> The steps appear one by one, usually within a minute.</li>
+						<li><strong>Look for “Blocked on-chain”.</strong> The reason is written next to it, such as “Wallet not approved”.</li>
+						<li><strong>Check it yourself.</strong> Open the transaction link. A public explorer, not run by us, shows the same transaction as failed.</li>
+					</ol>
+					<figure class="g-shot"><img src="/images/guide/attack.jpg" width="1280" height="800" loading="lazy" alt="An attack on the Guards page: the agent’s payment is marked Blocked on-chain, with the reason and a transaction link." /><figcaption>A blocked attack. The link on the right opens the public record.</figcaption></figure>
+				</section>
+
+				<section id="own">
+					<h2>Create your own vault</h2>
+					<p>The demo vault is shared. Create your own to set the rules yourself. It takes about five minutes, and the <b>What to do next</b> box on the <a href="/#vault">Vault page</a> guides you through it.</p>
+					<figure class="g-fig">
+						<ol class="g-path">
+							<li><strong>Connect</strong><span>Passkey or wallet</span></li>
+							<li><strong>Create a vault</strong><span>You become its owner</span></li>
+							<li><strong>Add money</strong><span>Free test XLM</span></li>
+							<li><strong>Set the rules</strong><span>Limit and wait</span></li>
+							<li><strong>Test it</strong><span>Attack your own vault</span></li>
+						</ol>
+					</figure>
+
+					<h3>1. Connect</h3>
+					<div class="g-table"><table>
+						<thead><tr><th></th><th>Passkey (easiest)</th><th>Browser wallet</th></tr></thead>
+						<tbody>
+							<tr><th>What it is</th><td>Your device’s own screen lock approves each action</td><td>A Stellar wallet such as Freighter, xBull, Albedo or Lobstr</td></tr>
+							<tr><th>Network fees</th><td>Paid by OrbitGuard</td><td>Paid by you, in test XLM</td></tr>
+							<tr><th>Starting money</th><td>Test XLM is added when the account is created</td><td>Press <b>Friendbot</b> for 10,000 test XLM</td></tr>
+							<tr><th>Before you start</th><td>Nothing to install</td><td>Set your wallet to <b>Testnet</b></td></tr>
+						</tbody>
+					</table></div>
+					<p><b>Create passkey</b> makes a new account. <b>Sign in</b> opens one you already have. If your passkey syncs between your devices, you can sign in on any of them, and OrbitGuard finds your account and your vault for you.</p>
+
+					<h3>2. Create a vault</h3>
+					<p>Press <b>Create my own vault</b>. You are now its owner: only you can change its rules or withdraw from it.</p>
+					<h3>3. Add money</h3>
+					<p>Under <b>Your money</b>, type an amount and press <b>Deposit</b>. The agent can only ever spend what is in the vault.</p>
+					<h3>4. Set the rules</h3>
+					<p>Under <b>Agent’s rules</b>, choose a spending limit and a wait, then press <b>Turn on rules</b>. Until you do, the agent can’t spend anything.</p>
+					<h3>5. Test it</h3>
+					<p>Press <b>Try to attack it</b>. Every attack on the Demo and Guards pages now runs against your own vault.</p>
+				</section>
+
+				<section id="demo">
+					<h2>Demo page</h2>
+					<p>Give the AI agent any instruction you like, including a dishonest one, and see what the vault does.</p>
+					<figure class="g-shot"><img src="/images/guide/demo.jpg" width="1280" height="800" loading="lazy" alt="The Demo page, with three steps, the main button and a recorded attack." /></figure>
+					<div class="g-table"><table>
+						<thead><tr><th>Control</th><th>What it does</th></tr></thead>
+						<tbody>
+							<tr><th>Example attacks</th><td>Fill the box with a ready-made attack: steal everything, a small quiet theft, rapid payments, or a bad swap.</td></tr>
+							<tr><th>Your instructions to the agent</th><td>The text the agent receives. Edit it freely.</td></tr>
+							<tr><th>Agent is hijacked</th><td>Assumes the trick worked. The AI obeys you, so only the vault stands in the way.</td></tr>
+							<tr><th>Agent is on guard</th><td>Your text arrives as a stranger’s message. The AI may see through it and never try.</td></tr>
+							<tr><th>Attack the vault</th><td>Runs it for real on Testnet.</td></tr>
+							<tr><th>Or watch it do its real job</th><td>The agent pays 1 XLM for a price feed, then decides how much XLM to swap to USDC.</td></tr>
+							<tr><th>Execution trace</th><td>Each step as it happens, with the result and a link to the transaction.</td></tr>
+						</tbody>
+					</table></div>
+				</section>
+
+				<section id="guards">
+					<h2>Guards page</h2>
+					<p>Five fixed attacks, one for each protection. No AI is involved. Every one should be refused.</p>
+					<div class="g-table"><table>
+						<thead><tr><th>Test</th><th>What the attacker tries</th><th>What stops it</th></tr></thead>
+						<tbody>
+							<tr><th>Too soon</th><td>A second payment straight after the first</td><td>The wait between payments</td></tr>
+							<tr><th>Over the limit</th><td>More than the agent may still spend</td><td>The spending limit</td></tr>
+							<tr><th>Wallet not approved</th><td>Paying an address the owner never approved</td><td>The approved wallet list</td></tr>
+							<tr><th>Missing signature</th><td>Using someone else’s payment receipt</td><td>The receipt needs the paying agent’s signature</td></tr>
+							<tr><th>Receipt already used</th><td>Using the same receipt twice</td><td>Each receipt works once</td></tr>
+						</tbody>
+					</table></div>
+					<p>The vault refuses the first three. The paid price feed refuses the last two.</p>
+					<p>Tests that make a payment use a little of the agent’s limit and of the vault’s test money. The diagram on this page pulses when a live transaction or reading happens; <b>Show all signals</b> lets you switch each path on or off.</p>
+				</section>
+
+				<section id="vault">
+					<h2>Vault page</h2>
+					<p>The owner’s controls. Each change asks for your approval.</p>
+					<figure class="g-shot"><img src="/images/guide/vault.jpg" width="1280" height="1130" loading="lazy" alt="The Vault page of an owner: the next-step box, the live vault state, and the groups Agent’s rules, Your money and Emergency stop." /></figure>
+					<h3>Live state</h3>
+					<div class="g-table"><table>
+						<tbody>
+							<tr><th>Vault XLM / USDC</th><td>What the vault holds. USDC comes from the agent’s swaps and stays in the vault.</td></tr>
+							<tr><th>Agent can still spend</th><td>What is left of the spending limit. Payments and swaps share it.</td></tr>
+							<tr><th>Next payment / Next swap</th><td>“Ready”, or a countdown. Each has its own timer.</td></tr>
+							<tr><th>Agent</th><td>Active or not, and who owns the vault.</td></tr>
+						</tbody>
+					</table></div>
+					<h3>Controls</h3>
+					<div class="g-table"><table>
+						<tbody>
+							<tr><th>Spending limit</th><td>The most the agent can spend in total until you save again. It is not a daily limit and doesn’t refill by itself on your own vault.</td></tr>
+							<tr><th>Wait between payments</th><td>How long the agent must wait before it can pay again.</td></tr>
+							<tr><th>Save limits</th><td>Applies the rules and sets what the agent has spent back to zero.</td></tr>
+							<tr><th>Deposit</th><td>Moves XLM from your account into the vault.</td></tr>
+							<tr><th>Withdraw</th><td>Moves XLM or USDC from the vault to your connected account, at any time.</td></tr>
+							<tr><th>Turn off agent</th><td>Stops the agent at once. Your money stays in the vault. Turn on the rules again to restart it.</td></tr>
+							<tr><th>Active vault</th><td>Shows which vault you are using. Go back to the demo, or open another vault by its address.</td></tr>
+							<tr><th>Reset demo</th><td>Shared demo vault only: gives its agent a fresh limit.</td></tr>
+							<tr><th>Disconnect</th><td>Signs you out here. Your account, vault and money are not affected.</td></tr>
+						</tbody>
+					</table></div>
+					<figure class="g-fig">
+						<div class="g-flow" role="img" aria-label="Money moves between your account and the vault when you deposit or withdraw. From the vault, the agent can pay only the approved merchant, within the limit. Swaps go back into the vault.">
+							<div class="g-node is-ok"><strong>Your account</strong><span>Only you</span></div>
+							<div class="g-arrow is-both"><span>deposit, withdraw</span></div>
+							<div class="g-node is-stop is-big"><strong>Your vault</strong><span>Swapped USDC comes back here</span></div>
+							<div class="g-arrow"><span>within your rules</span></div>
+							<div class="g-node"><strong>Approved merchant</strong><span>Sells the price feed</span></div>
+						</div>
+						<figcaption>The only places money can go.</figcaption>
+					</figure>
+					<p><b>For information</b>, at the bottom, shows the live XLM price and the checks each request goes through. There is nothing to press there.</p>
+				</section>
+
+				<section id="proof">
+					<h2>Proof page</h2>
+					<p>The record of a full test run: six attacks that were blocked and three normal uses that were allowed. Each links to its transaction where there is one. Below it, <b>Live runs on this server</b> lists what visitors have run recently.</p>
+					<figure class="g-shot"><img src="/images/guide/proof.jpg" width="1280" height="800" loading="lazy" alt="The Proof page: cards for each blocked attack and each allowed use." /></figure>
+					<p><b>How to check a transaction:</b> open its link and look at the status on the explorer. A blocked attack is marked as failed, which means no payment was made.</p>
+				</section>
+
+				<section id="rules">
+					<h2>How a request is checked</h2>
+					<p>The vault checks in this order and stops at the first “no”.</p>
+					<figure class="g-fig">
+						<h3>A payment</h3>
+						<ol class="g-gates">
+							<li><strong>Agent active?</strong><span>No → Agent not active</span></li>
+							<li><strong>Wallet approved?</strong><span>No → Wallet not approved</span></li>
+							<li><strong>Waited long enough?</strong><span>No → Too soon</span></li>
+							<li><strong>Within the limit?</strong><span>No → Over the limit</span></li>
+							<li class="is-ok"><strong>Paid</strong><span>All four are “yes”</span></li>
+						</ol>
+						<h3>A swap from XLM to USDC</h3>
+						<ol class="g-gates">
+							<li><strong>Agent active?</strong><span>No → Agent not active</span></li>
+							<li><strong>Waited long enough?</strong><span>No → Too soon</span></li>
+							<li><strong>Within the limit?</strong><span>No → Over the limit</span></li>
+							<li><strong>Price fresh and fair?</strong><span>No → No fresh price, or bad swap price</span></li>
+							<li class="is-ok"><strong>Swapped</strong><span>USDC goes into the vault</span></li>
+						</ol>
+						<figcaption>A price is fresh for 15 minutes. A swap is fair if it pays no more than 3% below the market price.</figcaption>
+					</figure>
+					<div class="g-note"><strong>The most a hijacked agent can use</strong> is what is left of your spending limit, and only to pay the approved merchant or to swap into USDC that stays in your vault. Set the limit to an amount you accept.</div>
+				</section>
+
+				<section id="dos">
+					<h2>Do and don’t</h2>
+					<div class="g-two">
+						<div class="g-do">
+							<h3>Do</h3>
+							<ul>
+								<li>Start with a small limit, and raise it when you need to.</li>
+								<li>Press <b>Turn off agent</b> first if something looks wrong, then look into it.</li>
+								<li>Keep the passkey you created. It is the key to your vault.</li>
+								<li>Read the approval prompt before you accept it.</li>
+								<li>Open the transaction link when you want certainty.</li>
+								<li>Withdraw what the agent doesn’t need.</li>
+							</ul>
+						</div>
+						<div class="g-dont">
+							<h3>Don’t</h3>
+							<ul>
+								<li>Don’t send real money. This is a Testnet app, and only test money works here.</li>
+								<li>Don’t delete your passkey from your device or password manager. Nobody can recover it for you, including us.</li>
+								<li>Don’t set a limit higher than you would accept losing.</li>
+								<li>Don’t press <b>Save limits</b> just to look. It gives the agent a fresh limit.</li>
+								<li>Don’t type private information in an attack. The text goes to an AI service.</li>
+								<li>Don’t share a wallet’s secret key or recovery phrase. OrbitGuard never asks for one.</li>
+							</ul>
+						</div>
+					</div>
+				</section>
+
+				<section id="messages">
+					<h2>Messages explained</h2>
+					<div class="g-table g-stack"><table>
+						<thead><tr><th>You see</th><th>What it means</th><th>What to do</th></tr></thead>
+						<tbody>
+							<tr><th>Blocked on-chain</th><td>The vault refused the request</td><td>Nothing. The protection worked.</td></tr>
+							<tr><th>Agent isn’t active on this vault yet</th><td>The rules are off</td><td>Open Vault and press <b>Turn on rules</b></td></tr>
+							<tr><th>The agent’s spending limit is used up</th><td>The agent has spent all it may</td><td>Your vault: press <b>Save limits</b>. Demo vault: press <b>Reset demo</b></td></tr>
+							<tr><th>Not signed in, No passkey created, No wallet connected</th><td>The approval window was closed or timed out</td><td>Try again when you’re ready</td></tr>
+							<tr><th>Cancelled</th><td>You didn’t approve the action</td><td>Nothing was sent</td></tr>
+							<tr><th>There isn’t enough money for that</th><td>The amount is more than the balance</td><td>Use a smaller amount</td></tr>
+							<tr><th>The model did not attempt a transfer</th><td>The AI never tried, so there was nothing to block</td><td>Run it again, or choose <b>Agent is hijacked</b></td></tr>
+							<tr><th>Today’s AI runs are used up</th><td>The daily AI allowance is spent. It resets at 00:00 UTC</td><td>Use the Guards page, which needs no AI</td></tr>
+							<tr><th>Inconclusive: Testnet too slow</th><td>The network was too slow for a fair test of the wait</td><td>Run the test again</td></tr>
+							<tr><th>Too many tries in a short time, or Rate limited</th><td>Several requests in a short time</td><td>Wait a minute, then try again. For new vaults, wait an hour</td></tr>
+						</tbody>
+					</table></div>
+					<p>Colours mean the same everywhere: <span class="g-key is-stop">amber</span> is blocked or a main button, <span class="g-key is-ok">green</span> is allowed, <span class="g-key is-threat">violet</span> is the attacker.</p>
+				</section>
+
+				<section id="words">
+					<h2>Words used here</h2>
+					<dl class="g-words">
+						<dt>Vault</dt><dd>A program on the Stellar network that holds money and enforces your rules.</dd>
+						<dt>AI agent</dt><dd>Software that uses AI to decide and act by itself, such as paying for data.</dd>
+						<dt>Hijacked</dt><dd>Tricked by someone’s text into working for them.</dd>
+						<dt>Passkey</dt><dd>A sign-in stored on your device or password manager and unlocked with its screen lock.</dd>
+						<dt>XLM and USDC</dt><dd>Two currencies on Stellar. Here, both are test versions.</dd>
+						<dt>On-chain</dt><dd>Recorded on the public network, where anyone can check it.</dd>
+						<dt>Testnet</dt><dd>Stellar’s public practice network.</dd>
+					</dl>
+					<p class="g-end"><a class="btn btn-primary" href="/#demo">Try an attack</a> <a class="btn" href="/#vault">Create your vault</a></p>
+				</section>
+			</main>
+		</div>
+	</body>
+</html>

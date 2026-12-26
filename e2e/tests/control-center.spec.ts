@@ -1,36 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
-
-/** The server and Stellar RPC are stubbed: these tests cover the UI only. */
-const VAULT = "CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM"
-const THIEF = "GDLTXZBHPNJJFSOOA2WKN3KQTVE7ULKKY4RNWDTWQA4M3PJJQJ7TAHZV"
-const TX = "ab".repeat(32)
-const config = (llmEnabled: boolean) => ({
-	network: "testnet",
-	rpcUrl: "https://rpc.test/",
-	networkPassphrase: "Test SDF Network ; September 2015",
-	demoVault: VAULT,
-	demoOwner: THIEF,
-	agent: "GBEM4UWBC527KWYIPXFGOT76MADWEOGXXKJQSW26T5WHV7UBQXTCBKX7",
-	merchant: "GAMWW6SZRX7QQQVL22D64L2TTPZQQNZGP6OEG4Y7JYRJQJNDUB56BQ7B",
-	attacker: THIEF,
-	llm: { enabled: llmEnabled, model: "test-model", maxPromptChars: 1000 },
-	relayer: THIEF,
-	priceStroops: "10000000",
-	policyGuardWasmHash: "00",
-	token: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-	quoteToken: "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F",
-	router: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
-	reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
-	smartAccount: { accountWasmHash: "00", webauthnVerifierAddress: VAULT },
-})
-
-async function open(page: Page, llmEnabled = true) {
-	await page.route(/rpc\.test|fonts\.g/, (r) => r.abort())
-	await page.route("**/api/config", (r) => r.fulfill({ json: config(llmEnabled) }))
-	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
-	await page.goto("/")
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assume your AI agent gets hacked.")
-}
+import { expect, test } from "@playwright/test"
+import { open, THIEF, TX, VAULT } from "./support"
 
 test("a visitor's attack is sent as typed and the on-chain rejection is shown", async ({ page }) => {
 	let sent: unknown
