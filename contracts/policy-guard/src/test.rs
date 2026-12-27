@@ -338,7 +338,10 @@ fn swap_rejected_when_oracle_is_stale_or_missing() {
         Err(Ok(Error::OracleStale))
     );
     s.oracle.set(&ORACLE_PRICE, &(START_TS + 1));
-    assert_eq!(s.guard.try_swap(&s.agent, &UNIT, &0), Err(Ok(Error::OracleStale)));
+    assert_eq!(
+        s.guard.try_swap(&s.agent, &UNIT, &0),
+        Err(Ok(Error::OracleStale))
+    );
     // Millisecond timestamps are normalised to seconds.
     s.oracle.set(&ORACLE_PRICE, &((START_TS - 10) * 1000));
     assert!(s.guard.try_swap(&s.agent, &UNIT, &0).is_ok());
@@ -386,7 +389,10 @@ fn transfer_ownership_moves_control() {
 
     assert_eq!(s.guard.get_policy(&s.agent), None);
     assert_eq!(s.guard.remaining(&s.agent), 0);
-    assert_eq!(s.guard.try_pay(&s.agent, &s.merchant, &UNIT), Err(Ok(Error::AgentNotAuthorized)));
+    assert_eq!(
+        s.guard.try_pay(&s.agent, &s.merchant, &UNIT),
+        Err(Ok(Error::AgentNotAuthorized))
+    );
 
     s.guard
         .set_policy(&s.agent, &UNIT, &0, &vec![&s.env, s.merchant.clone()]);
