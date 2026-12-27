@@ -2,9 +2,9 @@
 
 **Assume your AI agent gets hacked. RobProof limits what it can cost you.**
 
-**Live demo: [orbitguard-production-5f585d37.up.railway.app](https://orbitguard-production-5f585d37.up.railway.app)**. No wallet or keys needed. RobProof was first called OrbitGuard, so its web address and repository still use that name. If the first load is slow or shows a 502, refresh once.
+**Live demo: [robproof.up.railway.app](https://robproof.up.railway.app)**. No wallet or keys needed. RobProof was first called OrbitGuard, so its repository still uses that name. If the first load is slow or shows a 502, refresh once.
 
-**User guide: [orbitguard-production-5f585d37.up.railway.app/guide/](https://orbitguard-production-5f585d37.up.railway.app/guide/)**. Every page and control, with diagrams, what to do and what to avoid.
+**User guide: [robproof.up.railway.app/guide/](https://robproof.up.railway.app/guide/)**. Every page and control, with diagrams, what to do and what to avoid.
 
 Teams want AI agents that buy data and API calls on their own, but giving an agent a wallet key means one prompt injection can empty the wallet. RobProof keeps the money in a Stellar smart contract and gives the agent a small allowance instead:
 
@@ -25,7 +25,7 @@ For payments you want to approve one by one, there is also a **locked vault**: t
 
 You need only a browser. No wallet, no keys, no install, and the vault holds free test money.
 
-**1. Open the [live demo](https://orbitguard-production-5f585d37.up.railway.app).** You land on the **Demo** tab.
+**1. Open the [live demo](https://robproof.up.railway.app).** You land on the **Demo** tab.
 
 **2. Rob the agent.** Press **Try Demo Attack**, pick an example such as **Small, quiet theft** (or type your own instruction), leave **Agent is hijacked** selected and press **Attack the vault**.
 
@@ -69,7 +69,7 @@ The first three are refused by the smart contract. The last two are refused by t
 4. Set a spending limit, a wait time and the **approved wallets**, then press **Turn on rules**.
 5. Go back to **Demo** and attack your own vault. **Turn off agent** cuts the agent off at any time, and **Withdraw** takes your money back.
 
-On another device that has your passkey, choose **Sign in**: RobProof finds your account and your vaults on the ledger, locked ones included. The [user guide](https://orbitguard-production-5f585d37.up.railway.app/guide/#own) covers each step.
+On another device that has your passkey, choose **Sign in**: RobProof finds your account and your vaults on the ledger, locked ones included. The [user guide](https://robproof.up.railway.app/guide/#own) covers each step.
 
 ### Optional: use your own agent
 

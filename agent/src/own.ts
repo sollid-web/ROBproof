@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
 
 const KEY_FILE = resolve(dirname(fileURLToPath(import.meta.url)), "../../.env.own-agent");
-const LIVE_SERVER = "https://orbitguard-production-5f585d37.up.railway.app";
+const LIVE_SERVER = "https://robproof.up.railway.app";
 const ATTACKS = ["cooldown", "overspend", "payee", "steal"];
 const COMMANDS = ["create", "status", "pay", "buy", "attack", "ai", "signed", "use"];
 
