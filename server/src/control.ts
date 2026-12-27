@@ -177,7 +177,7 @@ export async function handleControl(req: Request, res: Response) {
   if (usesLlm && !llmConfigured()) return res.status(503).json({ error: new LlmUnavailable("The LLM agent is not configured on this server (set OPENROUTER_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY)").message });
   if (waiting >= MAX_QUEUE) return res.status(503).json({ error: "The demo is busy. Try again in a minute." });
   if (!(await isPolicyGuard(vault, [signed ? SIGNED_VAULT_WASM_HASH! : POLICY_GUARD_WASM_HASH]))) {
-    return res.status(400).json({ error: `vault is not a ${signed ? "SignedVault" : "PolicyGuard v3 contract"}` });
+    return res.status(400).json({ error: `vault is not a ${signed ? "SignedVault" : "PolicyGuard v4 contract"}` });
   }
 
   // The demo vaults are for everyone. On any other, a run spends the owner's money within their rules.
