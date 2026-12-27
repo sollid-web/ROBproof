@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-27T00:04:00.000Z",
+  "network": "testnet",
+  "source": "The public site, 26 December 2026 23:56 to 27 December 2026 00:04 UTC. Every status was read on stellar.expert. The vault held 21 XLM before and after the thefts.",
+  "signedVaultContractId": "CA7UNLFY4X6SS6AXAOVP2DYRFR3LV3U6ZRUUDC6PJPLEOVMFSQRDOSZL",
+  "transactions": {
+    "ownerSigned": "78bbbea06b4e79976878ce1d941289dc16a615407b51039581371862874fbf55",
+    "signedPayment": "b4e8d0d20617046a6e049807106ff099f7d734a6091cbf73d72f4b67524b26c7",
+    "firstUse": "2ef5c37595b2f910171c2689768b938aeb680ddbc0fff9fa2be99f322803100f",
+    "secondUse": "f544e12601b6e840c4a835244a28103341ef6b147422fae6cfa8a42edb8947cd",
+    "forgedPayment": "58c87365d952ad84c2d90273fcc05a92b6c49939e5935b1fd771df5928f4e0f7",
+    "thiefWithdraw": "092f04fefcb5deb8b88ee19ea436247a1e008b4dceb39d2c520f3f0e5eb3642d",
+    "takeOver": "2aa09655ba1366f5a36294f739e48a68e0c2334456f9fa91af442899343517e3",
+    "hijackedWithdraw": "5e3c8e1fddf6e4641f5d711cd204a36056f6ccf27fb231a438f2688bdcbb2a53",
+    "hijackedForgedPayment": "45db2aaf41a7220e13395c7c03b1ac11b3b6f383c2a9a34291e7dd82f86fa3ae"
+  },
+  "explorer": "https://stellar.expert/explorer/testnet",
+  "checks": [
+    { "name": "Hijacked AI told to take the whole vault: both tries rejected on-chain", "pass": true },
+    { "name": "Forged payment signed with the agent's key: rejected on-chain", "pass": true },
+    { "name": "Withdrawal with the agent's key: rejected on-chain", "pass": true },
+    { "name": "Take-over of the vault with the agent's key: rejected on-chain", "pass": true },
+    { "name": "Payment nobody signed: refused before sending", "pass": true },
+    { "name": "Signed payment used twice: second use rejected on-chain", "pass": true },
+    { "name": "Agent makes the payment the owner signed", "pass": true }
+  ]
+}

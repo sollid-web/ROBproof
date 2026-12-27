@@ -1,5 +1,6 @@
 /** Client for the server-bridged agent bench (NDJSON step stream). */
 import { SERVER_URL } from "./config"
+import type { LockedProof, Proof } from "./proof"
 
 export type StepStatus = "running" | "ok" | "fail" | "blocked" | "info"
 export type Step = {
@@ -77,18 +78,11 @@ export async function runBench(
 	return result
 }
 
-export type Proof = {
-	generatedAt: string
-	policyGuardContractId: string
-	transactions: Record<string, string | undefined>
-	checks: { name: string; pass: boolean; inconclusive?: string }[]
-}
+/** `locked` is missing on an older server. */
+export type Audit = { proof: Proof | null; locked?: LockedProof | null; live: RunResult[] }
 
-export async function loadAudit(): Promise<{
-	proof: Proof | null
-	live: RunResult[]
-}> {
+export async function loadAudit(): Promise<Audit> {
 	const res = await fetch(`${SERVER_URL}/api/audit`)
 	if (!res.ok) throw new Error(`HTTP ${res.status}`)
-	return (await res.json()) as { proof: Proof | null; live: RunResult[] }
+	return (await res.json()) as Audit
 }

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { readFileSync } from "node:fs"
 import { open, THIEF, TX, VAULT } from "./support"
 
 test("a visitor's attack is sent as typed and the on-chain rejection is shown", async ({ page }) => {
@@ -136,6 +137,25 @@ test("the proof scorecard shows every recorded check and transaction, including 
 	await expect(tile("Rapid fire")).toContainText("Failed")
 	await expect(page.getByText("A check added later")).toBeVisible()
 	for (const h of Object.values(proof.transactions)) await expect(page.locator(`.proof a[href$="${h}"]`)).toHaveCount(1)
+})
+
+test("the Proof page counts the locked vault's recorded run and links its transactions", async ({ page }) => {
+	await open(page)
+	const read = (file: string) => JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), "utf8"))
+	const proof = read("testnet-proof.json")
+	const locked = read("testnet-proof-locked.json")
+	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof, locked, live: [] } }))
+	await page.goto("/#proof")
+	await page.reload()
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("16 of 16 checks passed.")
+	const box = page.locator(".proof", { has: page.getByRole("heading", { name: "Locked vault" }) })
+	await expect(box).toContainText("7/7 checks")
+	await expect(box.locator(".score-tile.is-blocked")).toHaveCount(6)
+	await expect(box.locator(".score-tile.is-allowed")).toHaveCount(1)
+	await expect(box.locator(`a[href$="${locked.signedVaultContractId}"]`)).toHaveCount(1)
+	for (const h of Object.values(locked.transactions)) await expect(box.locator(`a[href$="${h}"]`)).toHaveCount(1)
+	await page.setViewportSize({ width: 360, height: 800 })
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
 test("repeated live runs share a row, and an attack that failed reads as blocked", async ({ page }) => {

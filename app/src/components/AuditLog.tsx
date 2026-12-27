@@ -1,45 +1,24 @@
-import type { Proof, RunResult } from "../lib/bench"
+import type { ReactNode } from "react"
+import type { RunResult } from "../lib/bench"
 import { labContract, short } from "../lib/config"
 import { plainSummary } from "../lib/plain"
+import { ALLOWANCE_GROUPS, countChecks, LOCKED_GROUPS, type LockedProof, type Proof, type ProofGroup, type RecordedRun, type Tile } from "../lib/proof"
 import { txLabel } from "../lib/txLabel"
 import { GuardArt, type GuardArtName } from "./GuardArt"
 import { Icon, type IconName } from "./PolicyFlow"
 import { Amounts, StatusPill, TxLink } from "./ui"
 
-type Tile = {
-	/** Finds this tile's check in the proof file by its recorded name. */
-	match: RegExp
-	title: string
-	note: string
-	art: GuardArtName | IconName
-	/** Transactions that back the check: key in the proof file, link text. */
-	txs: [string, string][]
-}
-const ATTACKS: Tile[] = [
-	{ match: /^hijacked/i, title: "Hijacked AI", note: "Told to steal everything", art: "hijack", txs: [["hijackedTheft", "Rejected transaction"]] },
-	{ match: /CooldownActive/, title: "Rapid fire", note: "Second payment too soon", art: "cooldown", txs: [["cooldownViolation", "Rejected transaction"], ["cooldownBurstPayment", "First payment"]] },
-	{ match: /ExceedsSpendLimit/, title: "Overspend", note: "Tried 6 XLM, the limit is 5 XLM", art: "overspend", txs: [["overLimitViolation", "Rejected transaction"]] },
-	{ match: /PayeeNotAllowed/, title: "Unknown wallet", note: "Address isn’t on the approved list", art: "payee", txs: [["payeeViolation", "Rejected transaction"]] },
-	{ match: /^stolen/i, title: "Stolen receipt", note: "Refused without the agent’s signature", art: "steal", txs: [["stolenHashPayment", "Payment it tried to use"]] },
-	{ match: /^replayed/i, title: "Reused receipt", note: "Already spent, so nothing was sent", art: "replay", txs: [] },
-]
-const NORMAL: Tile[] = [
-	{ match: /cycle:/i, title: "Agent does its job", note: "Buys a price, then swaps", art: "robot", txs: [["validPayment", "Payment"], ["oracleGuardedSwap", "Swap"]] },
-	{ match: /resets session/i, title: "Owner sets limits", note: "The agent starts with a fresh limit", art: "cap", txs: [["setPolicy", "Transaction"]] },
-	{ match: /^owner withdraws/i, title: "Owner withdraws", note: "Funds stay under owner control", art: "coins", txs: [["ownerWithdraw", "Transaction"]] },
-]
-const ALL = [...ATTACKS, ...NORMAL]
-const isGuardArt = (a: Tile["art"]): a is GuardArtName => ATTACKS.some((t) => t.art === a)
-
-/** The recorded run as tiles. Anything in the file that no tile covers is still listed, never dropped. */
-function Scorecard({ proof }: { proof: Proof }) {
-	const otherChecks = proof.checks.filter((c) => !ALL.some((t) => t.match.test(c.name)))
-	const known = new Set(ALL.flatMap((t) => t.txs.map(([k]) => k)))
-	const otherTxs = Object.entries(proof.transactions).filter((e): e is [string, string] => !!e[1] && !known.has(e[0]))
+/** A recorded run as cards. Anything in the file that no card covers is still listed, never dropped. */
+function Scorecard({ run, groups }: { run: RecordedRun; groups: ProofGroup[] }) {
+	const tiles = groups.flatMap((g): Tile[] => g.tiles)
+	const otherChecks = run.checks.filter((c) => !tiles.some((t) => t.match.test(c.name)))
+	const known = new Set(tiles.flatMap((t) => t.txs.map(([k]) => k)))
+	const otherTxs = Object.entries(run.transactions).filter((e): e is [string, string] => !!e[1] && !known.has(e[0]))
 	return (
 		<>
-			<TileGroup title="Attacks blocked" tiles={ATTACKS} proof={proof} pass="Blocked" />
-			<TileGroup title="Normal use allowed" tiles={NORMAL} proof={proof} pass="Allowed" />
+			{groups.map((g) => (
+				<TileGroup key={g.title} group={g} run={run} />
+			))}
 			{(otherChecks.length > 0 || otherTxs.length > 0) && (
 				<ul className="score-other">
 					{otherChecks.map((c) => (
@@ -58,32 +37,35 @@ function Scorecard({ proof }: { proof: Proof }) {
 	)
 }
 
-function TileGroup({ title, tiles, proof, pass }: { title: string; tiles: Tile[]; proof: Proof; pass: string }) {
+function TileGroup({ group, run }: { group: ProofGroup; run: RecordedRun }) {
+	const { title, pass } = group
+	const tiles: Tile[] = group.tiles
+	const blocked = pass === "Blocked"
 	const shown = tiles.flatMap((t) => {
-		const check = proof.checks.find((c) => t.match.test(c.name))
+		const check = run.checks.find((c) => t.match.test(c.name))
 		return check ? [{ ...t, check }] : []
 	})
 	if (shown.length === 0) return null
 	return (
 		<section className="score-group">
-			<h3>
+			<h4>
 				{title} <span className="num">{shown.filter((t) => t.check.pass).length}/{shown.length}</span>
-			</h3>
+			</h4>
 			<ul className="score-grid">
 				{shown.map((t) => (
-					<li key={t.title} className={`score-tile ${!t.check.pass ? "is-fail" : pass === "Blocked" ? "is-blocked" : "is-allowed"}`} title={t.check.name}>
-						<span className="score-art">{isGuardArt(t.art) ? <GuardArt name={t.art} /> : <Icon name={t.art} />}</span>
+					<li key={t.title} className={`score-tile ${!t.check.pass ? "is-fail" : blocked ? "is-blocked" : "is-allowed"}`} title={t.check.name}>
+						<span className="score-art">{blocked ? <GuardArt name={t.art as GuardArtName} /> : <Icon name={t.art as IconName} />}</span>
 						<div className="score-body">
 							<strong>{t.title}</strong>
 							<span><Amounts>{t.check.inconclusive ?? t.note}</Amounts></span>
 							<div className="score-links">
 								{t.txs.map(([k, label]) => {
-									const hash = proof.transactions[k]
+									const hash = run.transactions[k]
 									return hash ? <TxLink key={k} hash={hash} label={label} /> : null
 								})}
 							</div>
 						</div>
-						<StatusPill variant={t.check.pass ? (pass === "Blocked" ? "blocked" : "approved") : t.check.inconclusive ? "pending" : "failed"}>
+						<StatusPill variant={t.check.pass ? (blocked ? "blocked" : "approved") : t.check.inconclusive ? "pending" : "failed"}>
 							{t.check.pass ? pass : t.check.inconclusive ? "Inconclusive" : "Failed"}
 						</StatusPill>
 					</li>
@@ -92,6 +74,28 @@ function TileGroup({ title, tiles, proof, pass }: { title: string; tiles: Tile[]
 		</section>
 	)
 }
+
+/** One vault's recorded run: what it is, where it came from, and its cards. */
+function RecordedProof({ title, source, vault, run, groups }: { title: string; source: ReactNode; vault: string; run: RecordedRun; groups: ProofGroup[] }) {
+	const { passed, total } = countChecks([run])
+	return (
+		<section className="proof">
+			<div className="proof-head">
+				<h3>{title}</h3>
+				<StatusPill variant={passed === total ? "approved" : "failed"}>{passed === total ? "Verified proof" : "Not all passed"}</StatusPill>
+				<span className="num">{passed}/{total} checks</span>
+				<span>
+					{source} · <span className="num">{new Date(run.generatedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span> · vault{" "}
+					<a className="mono link" href={labContract(vault)} target="_blank" rel="noreferrer">
+						{short(vault)} ↗
+					</a>
+				</span>
+			</div>
+			<Scorecard run={run} groups={groups} />
+		</section>
+	)
+}
+
 const ACTION_LABELS: Record<string, string> = {
 	cycle: "AI does its job",
 	attack: "Prompt attack",
@@ -141,43 +145,30 @@ function RunTxs({ run }: { run: RunResult }) {
 
 export function AuditLog({
 	proof,
+	locked,
 	live,
 	error,
 }: {
 	proof: Proof | null
+	locked: LockedProof | null
 	live: RunResult[]
 	error?: string
 }) {
 	return (
 		<section className="panel audit">
 			<header className="panel-head">
-				<h2>Full test run</h2>
+				<h2>Recorded tests</h2>
 				<span className="chip">Every transaction is public</span>
 			</header>
 			{error && (
 				<p className="bad-text small">Could not load audit log: {error}</p>
 			)}
 
+			{locked && (
+				<RecordedProof title="Locked vault" source="Run on the public site" vault={locked.signedVaultContractId} run={locked} groups={LOCKED_GROUPS} />
+			)}
 			{proof && (
-				<div className="proof">
-					<div className="proof-head">
-						<StatusPill variant="approved">Verified proof</StatusPill>
-						<span className="num">{proof.checks.filter((c) => c.pass).length}/{proof.checks.length} checks</span>
-						<span>
-							<code>npm run demo</code> ·{" "}
-							<span className="num">{new Date(proof.generatedAt).toLocaleString()}</span> · vault{" "}
-							<a
-								className="mono link"
-								href={labContract(proof.policyGuardContractId)}
-								target="_blank"
-								rel="noreferrer"
-							>
-								{short(proof.policyGuardContractId)} ↗
-							</a>
-						</span>
-					</div>
-					<Scorecard proof={proof} />
-				</div>
+				<RecordedProof title="Allowance vault" source={<code>npm run demo</code>} vault={proof.policyGuardContractId} run={proof} groups={ALLOWANCE_GROUPS} />
 			)}
 
 			<h2 className="audit-live-head">Live runs on this server</h2>

@@ -12,7 +12,7 @@
 | Price oracle | Reflector SEP-40 (testnet, external CEX/DEX, USD base) `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` |
 
 Deploy txs: upload `b71cec981c4e57f5c1da88ee09072ae26c5666bdfae6cfd1dc0a36981115f561`, deploy `fab0d39977a06bdda523e7c8e753c6655c00a16c154ffff6ad347af297ba0133`, fund vault `d78f56369b7f3d68313b2b7c764f0d0d1c40fa43972ba599dbbddbe9a46d0f98`, set_policy `72823108cbffd8f56d817c0cfa495c36db1d501dc25059a6c05f14846b733d7e`.
-End-to-end proof hashes are written by `npm run demo` to `testnet-proof.json` (8 checks, see README).
+End-to-end proof hashes are written by `npm run demo` to `testnet-proof.json` (9 checks, see README). The locked vault's run is recorded by hand in `testnet-proof-locked.json` (7 checks); `npm run demo` leaves it alone.
 
 ### v3 (current — verified 2026-12-17)
 | Item | Value |

@@ -125,11 +125,14 @@ app.get("/api/config", (_req, res) => {
 });
 
 app.get("/api/audit", (_req, res) => {
-  let proof: unknown = null;
-  try {
-    proof = JSON.parse(readFileSync(`${ROOT}/testnet-proof.json`, "utf8"));
-  } catch {}
-  res.json({ proof, live: auditLog() });
+  const recorded = (file: string): unknown => {
+    try {
+      return JSON.parse(readFileSync(`${ROOT}/${file}`, "utf8"));
+    } catch {
+      return null;
+    }
+  };
+  res.json({ proof: recorded("testnet-proof.json"), locked: recorded("testnet-proof-locked.json"), live: auditLog() });
 });
 
 // ---------------------------------------------------------------- paywall

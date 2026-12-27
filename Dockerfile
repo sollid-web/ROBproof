@@ -21,7 +21,7 @@ COPY e2e/package.json e2e/
 RUN npm ci --omit=dev --ignore-scripts --workspace server --workspace agent && npm cache clean --force
 COPY agent/src agent/src
 COPY server/src server/src
-COPY testnet-proof.json ./
+COPY testnet-proof.json testnet-proof-locked.json ./
 COPY --from=build /srv/app/dist app/dist
 RUN mkdir -p server/.data && chown node:node server/.data
 USER node

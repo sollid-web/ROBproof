@@ -1,4 +1,5 @@
-import  { type BenchAction, type Proof } from "../lib/bench"
+import type { BenchAction } from "../lib/bench"
+import type { Proof } from "../lib/proof"
 import  { type Policy } from "../lib/chain"
 import { fmtXlm, type AppConfig } from "../lib/config"
 import  { type Bench } from "../lib/useBench"

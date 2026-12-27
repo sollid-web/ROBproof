@@ -34,6 +34,19 @@ test("every link and picture in the guide works", async ({ page }) => {
 	}
 })
 
+test("on a phone the guide shows its phone pictures, at a size you can read", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 800 })
+	await page.goto("/guide/")
+	const pictures = page.locator("main .g-shot img")
+	expect(await pictures.count()).toBe(5)
+	for (const img of await pictures.all()) {
+		await img.scrollIntoViewIfNeeded()
+		await expect.poll(() => img.evaluate((i: HTMLImageElement) => (i.complete && i.naturalWidth > 0 ? i.currentSrc : ""))).toMatch(/-phone\.jpg$/)
+		const [shown, real] = await img.evaluate((i: HTMLImageElement) => [i.clientWidth / i.clientHeight, i.naturalWidth / i.naturalHeight] as const)
+		expect(Math.abs(shown - real), "not stretched").toBeLessThan(0.02)
+	}
+})
+
 for (const width of [360, 390, 768, 1280]) {
 	test(`the guide fits a ${width}px screen`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 800 })
