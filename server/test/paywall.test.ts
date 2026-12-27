@@ -15,7 +15,7 @@ process.env.RELAYER_SECRET = Keypair.random().secret();
 process.env.POLICY_GUARD_ACCEPTED_WASM_HASHES = sha256(ALLOWANCE_WASM);
 process.env.SIGNED_VAULT_WASM_HASH = sha256(LOCKED_WASM);
 const { MERCHANT, PRICE } = await import("../src/config.js");
-const { checkedOracleAge, OracleError, PaymentError, verifyPayment } = await import("../src/paywall.js");
+const { checkedOracleAge, checkedPaymentAge, OracleError, PaymentError, verifyPayment } = await import("../src/paywall.js");
 const { paymentProofMessage, rpcServer, TOKEN } = await import("../../agent/src/stellar.js");
 
 const contractId = (fill: number) => StrKey.encodeContract(Buffer.alloc(32, fill));
@@ -91,4 +91,14 @@ test("future oracle timestamps are rejected", () => {
 test("oracle freshness boundary is inclusive", () => {
   assert.equal(checkedOracleAge(1_000, 400, 600), 600);
   assert.throws(() => checkedOracleAge(1_000, 399, 600), OracleError);
+});
+
+
+test("future-dated payment transactions are rejected", () => {
+  assert.throws(() => checkedPaymentAge(1_000, 1_001, 300), PaymentError);
+});
+
+test("payment age accepts the exact maximum and rejects older receipts", () => {
+  assert.equal(checkedPaymentAge(1_000, 700, 300), 300);
+  assert.throws(() => checkedPaymentAge(1_000, 699, 300), PaymentError);
 });
