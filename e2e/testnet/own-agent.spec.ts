@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
-import { act, onChain, virtualPasskey } from "./support"
+import { act, copyVaultAddress, onChain, virtualPasskey } from "./support"
 
 /** The steps of docs/own-agent.md: the owner in the browser, the agent on the command line. */
 const ROOT = fileURLToPath(new URL("../..", import.meta.url))
@@ -23,7 +23,7 @@ test("an owner's own agent pays an approved wallet and is refused on any other",
 	await act(page, "Create passkey", "Passkey smart account deployed")
 	await act(page, "Create my own vault", "Your vault is live")
 	await act(page, "Deposit", "Deposited 10 XLM")
-	const vault = /C[A-Z2-7]{55}/.exec((await page.locator(".vault-picker a").getAttribute("href")) ?? "")![0]
+	const vault = await copyVaultAddress(page)
 
 	await page.getByRole("radio", { name: /My own agent/ }).check()
 	await page.getByLabel("Your agent’s address").fill(address)

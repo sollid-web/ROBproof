@@ -16,4 +16,4 @@ npm run check          # everything that must pass before a push
 | `e2e/`                   | Playwright tests (no network or keys needed)        |
 
 `npm run check` needs no secrets. `npm run demo` does: it sends real Testnet
-transactions and rewrites `testnet-proof.json`.
+transactions and rewrites `testnet-proof.json`; bring the README's **Proof** section up to date after it.

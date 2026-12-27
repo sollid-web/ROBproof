@@ -1,6 +1,5 @@
 /** Client for the server-bridged agent bench (NDJSON step stream). */
 import { SERVER_URL } from "./config"
-import type { LockedProof, Proof } from "./proof"
 
 export type StepStatus = "running" | "ok" | "fail" | "blocked" | "info"
 export type Step = {
@@ -13,16 +12,12 @@ export type Step = {
 	data?: unknown
 }
 export type RunResult = {
-	id: string
-	ts: string
 	action: string
 	vault: string
 	ok: boolean
 	/** The run proved nothing either way; this says why. */
 	inconclusive?: string
 	summary: string
-	txHashes: Record<string, string>
-	steps: Step[]
 	ms?: number
 }
 export type AttackMode = "hijack" | "inject"
@@ -41,20 +36,24 @@ export type BenchAction =
 	| "signed-buy"
 	| "signed-twice"
 
+/** The server wants to know that this vault is the caller's. */
+export class NotTheOwner extends Error {}
+
 export async function runBench(
 	action: BenchAction,
 	vault: string,
 	onStep: (s: Step) => void,
-	attack?: { prompt: string; mode: AttackMode },
+	/** `pass` shows the server that a personal vault's owner is asking. The demo vaults need none. */
+	{ attack, pass }: { attack?: { prompt: string; mode: AttackMode }; pass?: string },
 ): Promise<RunResult> {
 	const res = await fetch(`${SERVER_URL}/api/control/${action}`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers: { "Content-Type": "application/json", ...(pass && { Authorization: `Bearer ${pass}` }) },
 		body: JSON.stringify({ vault, ...attack }),
 	})
 	if (!res.ok || !res.body) {
 		const body = (await res.json().catch(() => ({}))) as { error?: string }
-		throw new Error(body.error ?? `HTTP ${res.status}`)
+		throw new (res.status === 401 ? NotTheOwner : Error)(body.error ?? `HTTP ${res.status}`)
 	}
 	const reader = res.body.getReader()
 	const decoder = new TextDecoder()
@@ -76,13 +75,4 @@ export async function runBench(
 	}
 	if (!result) throw new Error("Stream ended without a result")
 	return result
-}
-
-/** `locked` is missing on an older server. */
-export type Audit = { proof: Proof | null; locked?: LockedProof | null; live: RunResult[] }
-
-export async function loadAudit(): Promise<Audit> {
-	const res = await fetch(`${SERVER_URL}/api/audit`)
-	if (!res.ok) throw new Error(`HTTP ${res.status}`)
-	return (await res.json()) as Audit
 }

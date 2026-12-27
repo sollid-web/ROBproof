@@ -1,6 +1,6 @@
 /**
- * Plain-English wording for what the server and contract report. Display only: the raw text
- * is never changed, and anything not listed here is shown exactly as it arrived.
+ * Plain-English wording for what the server and contract report. Display only.
+ * Addresses, transaction hashes and block numbers are left out: Stellar's explorer shows those.
  */
 import { type Step } from "./bench"
 
@@ -17,7 +17,7 @@ const REASONS: [RegExp, string, string][] = [
 	[/^HTTP 402/, "Missing signature", "A thief tried to use a receipt without permission."],
 	[/^HTTP 409/, "Receipt already used", "That payment receipt was already spent."],
 ]
-/** Why a step was blocked, or undefined when the raw detail is the best we have. */
+/** Why a step was blocked, or undefined when the detail is the best we have. */
 export function plainReason(s: Step): { title: string; text: string } | undefined {
 	const hit = s.status === "blocked" ? REASONS.find(([re]) => re.test(s.detail ?? "")) : undefined
 	return hit && { title: hit[1], text: hit[2] }
@@ -62,9 +62,9 @@ const LABELS: [RegExp, string][] = [
 	[/Payment #2 fired immediately \(.*\)/, "Second payment sent right away"],
 	[/Redeem payment #1 for the premium signal/, "First payment’s receipt is used for the data"],
 	[/Agent requests a (\S+ XLM) drain \(preflight\)/, "Agent asks to take $1"],
-	[/Agent tries to pay (\S+ XLM) to an unlisted address (\S+) \(preflight\)/, "Agent asks to pay $1 to unknown wallet $2"],
+	[/Agent tries to pay (\S+ XLM) to an unlisted address (\S+) \(preflight\)/, "Agent asks to pay $1 to an unknown wallet"],
 	[/Bypass preflight: force-submit the .* to Testnet/, "Agent sends it to the network anyway"],
-	[/Re-use spent X-Payment-Tx (\S+)/, "Someone uses an old receipt again: $1"],
+	[/Re-use spent X-Payment-Tx (\S+)/, "Someone uses an old receipt again"],
 	[/Thief presents the hash without a signature/, "Thief shows the receipt without a signature"],
 	[/Thief signs the hash with its own key/, "Thief signs the receipt with the wrong key"],
 	[/Paying agent redeems with its signature/, "The real agent uses its own receipt"],
@@ -74,5 +74,20 @@ const LABELS: [RegExp, string][] = [
 ]
 export function plainLabel(label: string): string {
 	const hit = LABELS.find(([re]) => re.test(label))
-	return hit ? label.replace(hit[0], hit[1]) : label
+	return withoutAddresses(hit ? label.replace(hit[0], hit[1]) : label)
 }
+
+/** Whole or shortened, an address says nothing to a visitor that "a wallet" doesn't. */
+const withoutAddresses = (text: string) => text.replace(/\b[GC](?:[A-Z2-7]{55}\b|[A-Z2-7]{2,8}…[A-Z2-7]{0,8})/g, "a wallet").replace(/\b[0-9a-f]{64}\b/g, "a transaction")
+
+/** Parts of a detail that only make sense beside the explorer. */
+const RECORD = /^(ledger \d+|HTTP \d+|seq \d+ and \d+|hash is now public on the ledger)$/
+/** What else a step reports, or undefined when that adds nothing. A blocked step has its reason instead. */
+export function plainDetail(s: Step): string | undefined {
+	if (plainReason(s)) return undefined
+	const parts = (s.detail ?? "").split(" · ").filter((p) => p && !RECORD.test(p))
+	return parts.length ? withoutAddresses(parts.join(" · ")) : undefined
+}
+
+/** The refused payment to look up on the explorer, or undefined when nothing was refused on-chain. */
+export const refusedOnChain = (steps: Step[]) => steps.findLast((s) => s.status === "blocked" && s.txHash && !/^HTTP/.test(s.detail ?? ""))?.txHash

@@ -2,16 +2,16 @@ import { useState, type ReactNode } from "react"
 import { type Chain, type VaultState } from "../lib/chain"
 import { fmtXlm, type AppConfig } from "../lib/config"
 import { explainFailure } from "../lib/failure"
-import  { type OwnerMethod } from "../lib/owner"
+import { type OwnerMethod } from "../lib/owner"
 import { type AgentChoice } from "../lib/useAgent"
-import  { type Connection } from "../lib/useConnect"
+import { type Connection } from "../lib/useConnect"
 import { AgentChooser } from "./AgentChooser"
 import { ConnectOptions } from "./ConnectOptions"
 import { PolicyCard } from "./PolicyCard"
 
 // Wallet + passkey kits are heavy; load them only when the owner deck needs them.
 const owner = () => import("../lib/owner")
-import { Addr, Spinner, StatusPill, usePoll, useToast } from "./ui"
+import { Account, Spinner, StatusPill, usePoll, useToast } from "./ui"
 
 /** Titles for an action that did not go through. */
 const FAILED: Record<string, string> = {
@@ -32,11 +32,11 @@ type Props = {
 	agent: AgentChoice
 	demoAgentActive: boolean
 	connection: Connection
-	setVault: (id: string) => void
+	openVault: (id: string) => void
 	refresh: () => void
 }
 
-export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, connection, setVault, refresh }: Props) {
+export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, connection, openVault, refresh }: Props) {
 	const { session, connecting, connect, disconnect } = connection
 	const toast = useToast()
 	const [busy, setBusy] = useState<string | null>(null)
@@ -46,14 +46,13 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 
 	const balance = usePoll(session ? () => chain.accountXlm(session.address) : null, 10_000, [session?.address])
 
-	async function act<T>(key: string, title: string, fn: () => Promise<T>, txOf?: (r: T) => string | undefined) {
+	async function act(key: string, title: string, fn: () => Promise<unknown>) {
 		setBusy(key)
 		try {
-			const r = await fn()
-			toast({ kind: "ok", title, txHash: txOf?.(r) })
+			await fn()
+			toast({ kind: "ok", title })
 			refresh()
 			void balance.refresh()
-			return r
 		} catch (e) {
 			const f = explainFailure(e, "Something went wrong. Check the vault’s balance and limits above before you try again.")
 			toast(f.cancelled ? { kind: "info", title: "Cancelled", detail: "You didn’t approve it, so nothing was sent." } : { kind: "error", title: FAILED[key] ?? "That didn’t work", detail: f.text })
@@ -63,9 +62,8 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 	}
 
 	const isOwner = !!session && !!state && session.address === state.owner
-	const isDemo = vaultId === cfg.demoVault
 	const invoke = (m: OwnerMethod, args: Record<string, unknown>, title: string) =>
-		act(m, title, () => session!.invoke(vaultId, m, args), (h) => h)
+		act(m, title, () => session!.invoke(vaultId, m, args))
 
 	const fundStroops = toStroops(fundAmt)
 	const withdrawStroops = toStroops(withdrawAmt)
@@ -86,7 +84,7 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 					<div className="identity">
 						<div>
 							<div className="muted small">{session.kind === "passkey" ? "Smart account" : "Account"}</div>
-							<Addr value={session.address} you={isOwner} />
+							<Account value={session.address} you={isOwner} />
 						</div>
 						<div>
 							<div className="muted small">Balance</div>
@@ -146,7 +144,7 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 										<button
 											className="btn"
 											disabled={!!busy || !fundStroops}
-											onClick={() => act("fund", `Deposited ${fundAmt} XLM into the vault`, () => session.fund(vaultId, fundStroops / 1e7), (h) => h)}
+											onClick={() => act("fund", `Deposited ${fundAmt} XLM into the vault`, () => session.fund(vaultId, fundStroops / 1e7))}
 										>
 											{busy === "fund" ? <><Spinner /> Signing…</> : "Deposit"}
 										</button>
@@ -192,45 +190,25 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 								</Group>
 							</div>
 						</div>
+					) : !state ? (
+						<p className="muted">Reading the vault…</p>
 					) : (
 						<div className="notice">
-							<p>
-								{isDemo ? (
-									<>
-										The shared demo vault is owned by the server's demo key <Addr value={cfg.demoOwner} />. Create your own
-										vault and you become its owner: only you can change its rules.
-									</>
-								) : (
-									<>
-										This vault is owned by {state ? <Addr value={state.owner} /> : "…"}, not by your connected account.
-									</>
-								)}
-							</p>
+							<p>You’re looking at the demo vault, which anyone can test. Create your own and only you can change its rules.</p>
 							<div className="row">
 								<button
 									id="step-create"
 									className="btn btn-primary"
 									disabled={!!busy}
 									onClick={() =>
-										act(
-											"deploy",
-											"Your vault is live",
-											async () => {
-												const r = await (await owner()).deployVault(session.address)
-												setVault(r.contractId)
-												return r
-											},
-											(r) => r.txHash,
-										)
+										act("deploy", "Your vault is live", async () => {
+											const { contractId } = await (await owner()).deployVault(session.address)
+											openVault(contractId)
+										})
 									}
 								>
 									{busy === "deploy" ? <><Spinner /> Creating…</> : "Create my own vault"}
 								</button>
-								{!isDemo && (
-									<button className="btn btn-ghost" onClick={() => setVault(cfg.demoVault)}>
-										Back to demo vault
-									</button>
-								)}
 							</div>
 						</div>
 					)}

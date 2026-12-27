@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { config, connect, open, openWithWallet, OWN_VAULT, OWNER, POLICY, THIEF, TX, VAULT, xlm } from "./support"
+import { config, connect, open, openWithWallet, OWN_VAULT, OWNER, POLICY, THIEF, VAULT, xlm } from "./support"
 
 /** Every owner button and field, with a fake wallet and a fake chain. */
 const okToast = (page: Page) => page.locator(".toast-ok").last()
@@ -99,7 +99,7 @@ test("while one connection is open, no other can be started", async ({ page }) =
 })
 
 test("a visitor creates their own vault, and a failure leaves them on the demo", async ({ page }) => {
-	const wallet = await openWithWallet(page, { owner: THIEF })
+	const wallet = await openWithWallet(page, { owner: THIEF, owners: { [OWN_VAULT]: OWNER } })
 	await connect(page)
 	await wallet.set({ fail: { deployVault: "Rate limited, try again shortly" } })
 	await button(page, "Create my own vault").click()
@@ -112,7 +112,8 @@ test("a visitor creates their own vault, and a failure leaves them on the demo",
 	expect(await wallet.calls("deployVault")).toEqual([[OWNER, "vaults"], [OWNER, "vaults"]]) // one failed, one from the double click
 	expect(await page.evaluate(() => localStorage.getItem("orbitguard.vault"))).toBe(OWN_VAULT)
 	await button(page, "Back to demo vault").click()
-	expect(await page.evaluate(() => localStorage.getItem("orbitguard.vault"))).toBe(VAULT)
+	expect(await page.evaluate(() => localStorage.getItem("orbitguard.vault"))).toBe("demo")
+	await expect(page.locator(".vault-picker")).toContainText("Demo vault")
 })
 
 test("Deposit sends the typed amount once, even when double-clicked", async ({ page }) => {
@@ -122,7 +123,6 @@ test("Deposit sends the typed amount once, even when double-clicked", async ({ p
 	await page.getByLabel("Fund vault (XLM)").fill("2.5")
 	await button(page, "Deposit").dblclick()
 	await expect(okToast(page)).toContainText("Deposited 2.5 XLM into the vault")
-	await expect(okToast(page).getByRole("link")).toHaveAttribute("href", new RegExp(TX))
 	expect(await wallet.calls("fund")).toEqual([[VAULT, 2.5]])
 })
 
@@ -267,21 +267,16 @@ test("on a phone, the owner's controls fit the screen", async ({ page }) => {
 })
 
 test("signing in on a browser that has no vault yet opens the owner's own vault", async ({ page }) => {
-	const asked: string[] = []
-	await page.route("**/api/vaults?owner=*", (r) => {
-		asked.push(new URL(r.request().url()).searchParams.get("owner") ?? "")
-		return r.fulfill({ json: { vaults: [OWN_VAULT, VAULT] } })
-	})
-	await openWithWallet(page)
+	await openWithWallet(page, { owner: THIEF, owners: { [OWN_VAULT]: OWNER }, mine: [OWN_VAULT] })
+	await expect(page.locator(".vault-picker")).toContainText("Demo vault")
 	await connect(page, "Sign in")
-	await expect(page.locator(".vault-picker a")).toHaveAttribute("href", new RegExp(OWN_VAULT))
-	expect(new Set(asked)).toEqual(new Set([OWNER]))
+	await expect(page.locator(".vault-picker")).toContainText("Your vault")
+	await expect(button(page, "Deposit")).toBeEnabled()
 })
 
 test("a vault lookup that fails leaves the demo vault open and shows no error", async ({ page }) => {
-	await page.route("**/api/vaults?owner=*", (r) => r.fulfill({ status: 502, json: { error: "Could not read the ledger" } }))
-	await openWithWallet(page)
+	await openWithWallet(page, { mine: "down" })
 	await connect(page, "Sign in")
-	await expect(page.locator(".vault-picker a")).toHaveAttribute("href", new RegExp(VAULT))
+	await expect(page.locator(".vault-picker")).toContainText("Demo vault")
 	await expect(page.locator(".toast-error")).toHaveCount(0)
 })

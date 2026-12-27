@@ -1,11 +1,25 @@
 import { useRef, useState } from "react"
 import { useToast } from "../components/ui"
-import { runBench, type AttackMode, type BenchAction, type RunResult, type Step } from "./bench"
+import { NotTheOwner, runBench, type AttackMode, type BenchAction, type RunResult, type Step } from "./bench"
+import { explainFailure } from "./failure"
 import { plainSummary } from "./plain"
-import { emitSignal } from "./signals"
+import { type Connection } from "./useConnect"
+
+const APPROVE = { id: "owner", label: "Approve that this vault is yours. It moves no money, and you’re asked once per visit" }
 
 /** One agent run at a time, shared by every view: start it in one tab, follow it in another. */
-export function useBench({ vaultId, traceVisible, onFinished }: { vaultId: string; traceVisible: boolean; onFinished: () => void }) {
+export function useBench({
+	vaultId,
+	ownerPass,
+	traceVisible,
+	onFinished,
+}: {
+	vaultId: string
+	/** For a personal vault: the server runs the agent there only for its owner. */
+	ownerPass?: Connection["ownerPass"]
+	traceVisible: boolean
+	onFinished: () => void
+}) {
 	const toast = useToast()
 	const [running, setRunning] = useState<BenchAction | null>(null)
 	const [steps, setSteps] = useState<Step[]>([])
@@ -19,28 +33,31 @@ export function useBench({ vaultId, traceVisible, onFinished }: { vaultId: strin
 		setSteps([])
 		setResult(null)
 		setTitle(label)
-		const order: string[] = []
+		// A step that changes keeps its place in the list.
+		const show = (s: Step) => setSteps((prev) => (prev.some((p) => p.id === s.id) ? prev.map((p) => (p.id === s.id ? s : p)) : [...prev, s]))
+		const start = async (renew: boolean) => {
+			let asked = false
+			const pass = await ownerPass?.(() => {
+				asked = true
+				show({ ...APPROVE, status: "running" })
+			}, renew)
+			if (asked) show({ ...APPROVE, status: "ok" })
+			return runBench(action, vaultId, show, { attack, pass })
+		}
 		try {
-			const r = await runBench(
-				action,
-				vaultId,
-				(s) => {
-					emitSignal({ type: "step", step: s })
-					setSteps((prev) => {
-						if (!order.includes(s.id)) order.push(s.id)
-						const next = prev.filter((p) => p.id !== s.id)
-						next.push(s)
-						return next.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-					})
-				},
-				attack,
-			)
+			// The server forgets its passes when it restarts, so ask the owner again, once.
+			const r = await start(false).catch((e: unknown) => {
+				if (ownerPass && e instanceof NotTheOwner) return start(true)
+				throw e
+			})
 			setResult(r)
 			onFinished()
 			// The trace already ends with this summary; do not cover it with a toast.
-			if (!traceVisibleRef.current) toast({ kind: r.ok ? "ok" : r.inconclusive ? "info" : "error", title: r.inconclusive ? `Inconclusive: ${r.inconclusive}` : plainSummary(r), txHash: Object.values(r.txHashes)[0] })
+			if (!traceVisibleRef.current) toast({ kind: r.ok ? "ok" : r.inconclusive ? "info" : "error", title: r.inconclusive ? `Inconclusive: ${r.inconclusive}` : plainSummary(r) })
 		} catch (e) {
-			toast({ kind: "error", title: `${label} failed`, detail: e instanceof Error ? e.message : String(e) })
+			setSteps((prev) => prev.filter((s) => s.status !== "running"))
+			const f = explainFailure(e, e instanceof Error ? e.message : String(e))
+			toast(f.cancelled ? { kind: "info", title: "Nothing was run", detail: "You didn’t approve that this vault is yours." } : { kind: "error", title: `${label} failed`, detail: f.text })
 		} finally {
 			setRunning(null)
 		}

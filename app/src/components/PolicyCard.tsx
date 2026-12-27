@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { type VaultState } from "../lib/chain"
 import { type AppConfig } from "../lib/config"
 import { PayeeList } from "./PayeeList"
-import { Addr, Spinner } from "./ui"
+import { Account, Spinner } from "./ui"
 
 type Limits = { max_spend: bigint; cooldown_ms: bigint; payees: string[] }
 
@@ -85,7 +85,7 @@ export function PolicyCard({
 				</div>
 			</fieldset>
 			<p className="muted small">
-				These rules are for {agent === cfg.agent ? "the RobProof agent" : "your own agent"} <Addr value={agent} />. Saving also resets what it has spent to zero. Signing with {signer}.
+				These rules are for {agent === cfg.agent ? "the RobProof agent" : <>your own agent <Account value={agent} /></>}. Saving also resets what it has spent to zero. Signing with {signer}.
 			</p>
 		</form>
 	)

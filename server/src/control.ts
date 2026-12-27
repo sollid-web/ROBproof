@@ -1,9 +1,9 @@
 /**
  * Server-bridged agent bench: runs agent workflows on Testnet and streams each
  * step to the browser as NDJSON. One run at a time (the agent has a single
- * sequence number); results are appended to a persistent audit log.
+ * sequence number). Anyone can run it on the two demo vaults; any other vault
+ * needs its owner. Results go only to whoever started the run.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Request, Response } from "express";
 import { Address, contract, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import {
@@ -17,7 +17,6 @@ import {
   stealAttack,
   type Emit,
   type Outcome,
-  type Step,
 } from "../../agent/src/core.js";
 import { llmConfigured, LlmUnavailable, MAX_PROMPT_CHARS, runAgent, type AgentJob, type AttackMode } from "../../agent/src/llm.js";
 import { robWithAi } from "../../agent/src/signed-llm.js";
@@ -37,37 +36,10 @@ import {
   warmProbe,
 } from "../../agent/src/stellar.js";
 import { nextVaultSalt } from "./accounts.js";
-import { DATA_DIR, DEFAULT_POLICY, LLM_DAILY_RUNS, MAX_QUEUE, MERCHANT, ownerKp, POLICY_GUARD_WASM_HASH, relayerKp, SIGNED_DEMO_VAULT, SIGNED_VAULT_WASM_HASH } from "./config.js";
+import { DEFAULT_POLICY, LLM_DAILY_RUNS, MAX_QUEUE, MERCHANT, ownerKp, POLICY_GUARD_WASM_HASH, relayerKp, SIGNED_DEMO_VAULT, SIGNED_VAULT_WASM_HASH } from "./config.js";
+import { signedInAs } from "./ownerProof.js";
 import { isPolicyGuard, lastUsedPayment } from "./paywall.js";
 import { prepareSignedDemo, SIGNED_ACTIONS } from "./signed.js";
-
-// ---------------------------------------------------------------- audit log
-export type AuditEntry = {
-  id: string;
-  ts: string;
-  action: string;
-  vault: string;
-  ok: boolean;
-  inconclusive?: string;
-  summary: string;
-  txHashes: Record<string, string>;
-  steps: Step[];
-};
-const AUDIT = `${DATA_DIR}/audit.json`;
-const audit: AuditEntry[] = (() => {
-  try {
-    return JSON.parse(readFileSync(AUDIT, "utf8")) as AuditEntry[];
-  } catch {
-    return [];
-  }
-})();
-export const auditLog = () => audit;
-function record(e: AuditEntry) {
-  audit.unshift(e);
-  audit.length = Math.min(audit.length, 200);
-  mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(AUDIT, JSON.stringify(audit, null, 2));
-}
 
 // ---------------------------------------------------------------- mutex
 let queue: Promise<unknown> = Promise.resolve();
@@ -167,12 +139,9 @@ const ACTIONS: Record<string, (vault: string, emit: Emit) => Promise<Outcome>> =
   payee: payeeAttack,
   steal: stealAttack,
   replay: async (vault, emit) => {
-    const h = lastUsedPayment();
-    if (!h) {
-      emit({ id: "replay", label: "Find a spent payment", status: "info", detail: "no redeemed payment yet, so the agent buys the signal once" });
-      await buySignal(vault, emit);
-    }
-    return replayAttack(vault, lastUsedPayment()!, emit);
+    const spent = lastUsedPayment(vault);
+    if (!spent) emit({ id: "replay", label: "Find a spent payment", status: "info", detail: "this vault has no redeemed payment yet, so the agent buys the signal once" });
+    return replayAttack(vault, spent ?? (await buySignal(vault, emit)), emit);
   },
   reset: async (vault, emit) => {
     if (vault !== DEMO_VAULT) throw new Error("Only the shared demo vault can be reset by the server; your vault's owner must sign set_policy in the UI");
@@ -209,17 +178,20 @@ export async function handleControl(req: Request, res: Response) {
     return res.status(400).json({ error: `vault is not a ${signed ? "SignedVault" : "PolicyGuard v3 contract"}` });
   }
 
+  // The demo vaults are for everyone. On any other, a run spends the owner's money within their rules.
+  if (vault !== (signed ? SIGNED_DEMO_VAULT : DEMO_VAULT)) {
+    const caller = signedInAs(req.header("Authorization"));
+    if (!caller) return res.status(401).json({ error: "Only the vault's owner can test it. Approve that it's yours first." });
+    if (caller !== (await read(vault, "owner", [], AGENT))) return res.status(403).json({ error: "This vault belongs to someone else. Only its owner can test it." });
+  }
+
   if (usesLlm && !takeLlmRun()) return res.status(429).json({ error: "Today's AI runs are used up. They reset at 00:00 UTC; the scripted guardrail tests below work any time." });
 
   res.setHeader("Content-Type", "application/x-ndjson");
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("X-Accel-Buffering", "no"); // keep proxies from holding back the stream
   res.flushHeaders();
-  const steps = new Map<string, Step>();
-  const emit: Emit = (s) => {
-    steps.set(s.id, s);
-    res.write(JSON.stringify({ type: "step", ...s }) + "\n");
-  };
+  const emit: Emit = (s) => void res.write(JSON.stringify({ type: "step", ...s }) + "\n");
   if (busy) emit({ id: "queue", label: "Waiting for the agent (another run in progress)", status: "info" });
 
   let gone = false;
@@ -238,20 +210,7 @@ export async function handleControl(req: Request, res: Response) {
     return { ok: false, summary: e instanceof Error ? e.message : String(e), txHashes: {} };
   });
   if (!outcome) return;
-  const entry: AuditEntry = {
-    id: `${t0}`,
-    ts: new Date(t0).toISOString(),
-    action,
-    vault,
-    ok: outcome.ok,
-    inconclusive: outcome.inconclusive,
-    summary: outcome.summary,
-    txHashes: outcome.txHashes,
-    // The audit log is public, so leave out whatever a visitor typed or made the model say.
-    steps: [...steps.values()].map((s) => (typed ? { id: s.id, label: s.label, status: s.status, ms: s.ms, txHash: s.txHash } : s)),
-  };
-  record(entry);
-  res.write(JSON.stringify({ type: "done", ...entry, ms: Date.now() - t0 }) + "\n");
+  res.write(JSON.stringify({ type: "done", action, vault, ...outcome, ms: Date.now() - t0 }) + "\n");
   res.end();
 }
 

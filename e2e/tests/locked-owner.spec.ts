@@ -115,43 +115,48 @@ test("someone who doesn't own the vault can only make their own", async ({ page 
 	expect(await wallet.calls("deployVault")).toEqual([[OWNER, "signed-vaults"]])
 })
 
-const shown = (page: Page) => page.locator(".locked-balance a")
-const openMine = (page: Page) => page.getByRole("button", { name: /^Open my locked vault/ })
+/** The page names vaults in words, so a deposit shows which one is really open. */
+async function opened(page: Page, wallet: Awaited<ReturnType<typeof openWithWallet>>) {
+	const before = (await wallet.calls("fund")).length
+	await button(page, "Deposit").click()
+	await expect.poll(async () => (await wallet.calls("fund")).length).toBe(before + 1)
+	return (await wallet.calls("fund")).at(-1)![0]
+}
+const vaultPill = (page: Page) => page.locator(".view:visible .bench .status-pill").first()
 
 test("on a device that remembers nothing, the owner's locked vault opens and can be emptied", async ({ page }) => {
 	const wallet = await openWithWallet(page, { locked: { owner: OWNER, payments: [signedPayment(1n)] }, found: [OWN_VAULT] })
 	await connect(page, "Sign in")
 	await page.goto("/#locked")
-	await expect(shown(page)).toHaveAttribute("href", new RegExp(OWN_VAULT))
-	await expect(page.getByText("Your vault", { exact: true })).toBeVisible()
+	await expect(vaultPill(page)).toHaveText("Your vault")
 	await button(page, "Withdraw").click()
 	await expect(ok(page)).toContainText("Withdrew 10 XLM")
 	expect((await wallet.calls("withdraw"))[0]![0]).toBe(OWN_VAULT)
 })
 
 test("an owner with several locked vaults can reach each one", async ({ page }) => {
-	await openWithWallet(page, { locked: { owner: OWNER, payments: [] }, found: [OWN_VAULT, VAULT] })
+	const wallet = await openWithWallet(page, { locked: { owner: OWNER, payments: [] }, found: [OWN_VAULT, VAULT] })
 	await connect(page, "Sign in")
 	await page.goto("/#locked")
-	await expect(shown(page)).toHaveAttribute("href", new RegExp(OWN_VAULT))
-	await expect(openMine(page)).toHaveCount(1)
-	await openMine(page).click()
-	await expect(shown(page)).toHaveAttribute("href", new RegExp(VAULT))
-	await expect(button(page, "Withdraw")).toBeEnabled()
+	await expect(vaultPill(page)).toHaveText("Your vault")
+	expect(await opened(page, wallet), "the newest opens by itself").toBe(OWN_VAULT)
+	await button(page, "Open my locked vault 1").click()
+	await expect(button(page, "Open my locked vault 2")).toBeVisible()
+	expect(await opened(page, wallet)).toBe(VAULT)
 })
 
 test("going back to the demo vault is remembered, and the way back stays open", async ({ page }) => {
-	await openWithWallet(page, { locked: { owner: OWNER, payments: [] }, found: [OWN_VAULT] })
+	const wallet = await openWithWallet(page, { locked: { owner: OWNER, payments: [] }, found: [OWN_VAULT] })
 	await connect(page, "Sign in")
 	await page.goto("/#locked")
 	await button(page, "Back to demo vault").click()
-	await expect(shown(page)).toHaveAttribute("href", new RegExp(LOCKED))
+	await expect(vaultPill(page)).toHaveText("Demo vault")
 	await page.goto("/#vault")
 	await page.goto("/#locked")
-	await expect(openMine(page)).toBeVisible()
-	await expect(shown(page)).toHaveAttribute("href", new RegExp(LOCKED))
-	await openMine(page).click()
-	await expect(shown(page)).toHaveAttribute("href", new RegExp(OWN_VAULT))
+	await expect(vaultPill(page)).toHaveText("Demo vault")
+	await button(page, "Open my locked vault").click()
+	await expect(vaultPill(page)).toHaveText("Your vault")
+	expect(await opened(page, wallet)).toBe(OWN_VAULT)
 })
 
 test("a lookup that fails says so and can be tried again", async ({ page }) => {
@@ -162,5 +167,5 @@ test("a lookup that fails says so and can be tried again", async ({ page }) => {
 	chain.found = [OWN_VAULT]
 	chain.locked!.owner = OWNER
 	await button(page, "Check again").click()
-	await expect(shown(page)).toHaveAttribute("href", new RegExp(OWN_VAULT))
+	await expect(vaultPill(page)).toHaveText("Your vault")
 })

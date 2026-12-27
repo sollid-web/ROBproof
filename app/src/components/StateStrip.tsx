@@ -1,17 +1,15 @@
 import type { VaultState } from "../lib/chain"
 import { fmtXlm } from "../lib/config"
-import { Addr, Countdown, StatusPill } from "./ui"
+import { Countdown, StatusPill } from "./ui"
 
 export function StateStrip({
 	state,
 	error,
-	ownerAddress,
 	priceStroops,
 	full = false,
 }: {
 	state?: VaultState
 	error?: string
-	ownerAddress?: string
 	priceStroops: bigint
 	/** All six readings (Vault tab) instead of the four that matter for the demo. */
 	full?: boolean
@@ -60,9 +58,6 @@ export function StateStrip({
 						<div className="tile-value tile-value-sm">
 							<StatusPill variant={!state ? "pending" : p ? "approved" : "neutral"}>{!state ? "Reading" : p ? "Active" : "Not active"}</StatusPill>
 						</div>
-						<div className="tile-sub">
-							owner {state ? <Addr value={state.owner} you={ownerAddress === state.owner} /> : "—"}
-						</div>
 					</div>
 				</>
 			)}
@@ -71,8 +66,7 @@ export function StateStrip({
 					<span className="bad-text">Can’t reach Stellar: {error}</span>
 				) : (
 					<span>
-						<span className="pulse" /> Live from Stellar Testnet · block{" "}
-						<span className="num">{state?.ledger ?? "…"}</span>
+						<span className="pulse" /> Live from Stellar Testnet
 					</span>
 				)}
 			</div>

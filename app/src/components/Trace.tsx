@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react"
 import { type Step } from "../lib/bench"
-import { needsSetup, plainLabel, plainReason, plainSummary } from "../lib/plain"
-import  { type Bench } from "../lib/useBench"
-import { Icon, type IconName } from "./PolicyFlow"
-import { Amounts, Spinner, StatusDot, StatusPill, TxLink } from "./ui"
+import { needsSetup, plainDetail, plainLabel, plainReason, plainSummary, refusedOnChain } from "../lib/plain"
+import { type Bench } from "../lib/useBench"
+import { Icon, type IconName } from "./Icon"
+import { Amounts, Spinner, SeeOnStellar, StatusDot, StatusPill } from "./ui"
 
 /** Who said no: the contract (a failed transaction), the paywall (HTTP 402/409) or the preflight check. */
 function blockedBy(s: Step) {
@@ -14,8 +14,10 @@ function blockedBy(s: Step) {
 /** What a run will look like, shown until there is a real one. The last step is always the refusal. */
 export type ExampleStep = { icon: IconName; label: string }
 
-export function Trace({ bench, empty, example }: { bench: Bench; empty: string; example: ExampleStep[] }) {
+export function Trace({ bench, empty, example, demoVault }: { bench: Bench; empty: string; example: ExampleStep[]; demoVault: string | null }) {
 	const { running, steps, result, title } = bench
+	// Anyone can look up the demo vaults, so a visitor can check there what they just saw. A personal vault gets no link.
+	const refused = result?.vault === demoVault ? refusedOnChain(steps) : undefined
 	const totalMs = steps.reduce((a, s) => a + (s.ms ?? 0), 0)
 
 	// On the first step of a new run, bring the trace into view if it is low on the screen.
@@ -66,7 +68,7 @@ export function Trace({ bench, empty, example }: { bench: Bench; empty: string; 
 			) : (
 				<ol className="trace-list">
 					{steps.map((s) => (
-						<li key={s.id} title={s.label} className={`trace-step step-${s.status}`}>
+						<li key={s.id} className={`trace-step step-${s.status}`}>
 							<StatusDot status={s.status} />
 							<div className="trace-body">
 								<div className="trace-label">
@@ -80,11 +82,7 @@ export function Trace({ bench, empty, example }: { bench: Bench; empty: string; 
 										<strong className="trace-why">{plainReason(s)?.title}</strong> {plainReason(s)?.text}
 									</div>
 								)}
-								{s.detail && <div className={plainReason(s) ? "trace-code" : "trace-detail"}><Amounts>{s.detail}</Amounts></div>}
-							</div>
-							<div className="trace-meta">
-								{s.ms !== undefined && <span className="num muted">{s.ms} ms</span>}
-								{s.txHash && <TxLink hash={s.txHash} />}
+								{plainDetail(s) && <div className="trace-detail"><Amounts>{plainDetail(s)!}</Amounts></div>}
 							</div>
 						</li>
 					))}
@@ -93,6 +91,7 @@ export function Trace({ bench, empty, example }: { bench: Bench; empty: string; 
 			{result && (
 				<div className={`trace-result ${result.ok ? "ok" : result.inconclusive ? "warn" : "bad"}`}>
 					{result.ok ? "✔" : result.inconclusive ? `⚠ Inconclusive: ${result.inconclusive}.` : needsSetup(result.summary) ? "⚠" : "✖"} <Amounts>{plainSummary(result)}</Amounts>
+					{refused && <> <SeeOnStellar hash={refused} /></>}
 				</div>
 			)}
 		</div>

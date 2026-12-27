@@ -16,7 +16,7 @@ export type SignedPayment = {
 	last_paid: bigint
 	cancelled: boolean
 }
-export type SignedVaultState = { owner: string; xlm: bigint; payments: SignedPayment[] }
+export type SignedVaultState = { id: string; owner: string; xlm: bigint; payments: SignedPayment[] }
 
 const u64 = (n: bigint) => nativeToScVal(n, { type: "u64" })
 
@@ -29,7 +29,7 @@ export async function readSignedVault(chain: Chain, vault: string): Promise<Sign
 	])) as [string, bigint, bigint]
 	const from = count > 20n ? count - 19n : 1n
 	const payments = (await chain.read(vault, "payments", [u64(from), u64(20n)])) as SignedPayment[]
-	return { owner, xlm, payments: payments.reverse() }
+	return { id: vault, owner, xlm, payments: payments.reverse() }
 }
 
 export type PaymentStatus = "Ready" | "Waiting" | "Used" | "Expired" | "Cancelled"

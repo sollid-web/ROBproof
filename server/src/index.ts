@@ -3,10 +3,12 @@
  *
  *   GET  /api/premium-signal          x402-style paywall (402 → X-Payment-Tx → data)
  *   GET  /api/config                  public deployment config for the app
- *   GET  /api/audit                   verified proof + live audit log
  *   POST /api/control/:action         agent bench (NDJSON stream):
  *                                     cycle | attack | cooldown | overspend | payee | steal | replay | reset | withdraw
  *                                     rob-ai | rob | signed-buy | signed-twice (on a SignedVault)
+ *                                     open to all on the demo vaults; `Authorization: Bearer` of the owner on any other
+ *   GET  /api/auth?account=           challenge for an owner to approve (SEP-10 wallets, SEP-45 passkeys)
+ *   POST /api/auth                    the approved challenge, for a one-hour session
  *   POST /api/signed-vaults           deploy a SignedVault for an owner
  *   POST /api/vaults                  deploy a PolicyGuard vault for an owner
  *   GET  /api/vaults?owner=           vaults an owner created here
@@ -14,7 +16,7 @@
  *   GET  /api/accounts/api/lookup/:id  a passkey's account (smart-account-kit indexer format)
  *   POST /api/relay                   fee-sponsoring relayer (smart-account-kit)
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { StrKey } from "@stellar/stellar-sdk";
 import { AGENT } from "../../agent/src/core.js";
@@ -46,7 +48,8 @@ import {
   WEBAUTHN_VERIFIER_ID,
 } from "./config.js";
 import { lookupAccount, vaultsOf } from "./accounts.js";
-import { auditLog, deployVault, handleControl } from "./control.js";
+import { deployVault, handleControl } from "./control.js";
+import { challenge, isAccount, NotProven, prove } from "./ownerProof.js";
 import { deploySignedVault } from "./signed.js";
 import {
   claim,
@@ -68,7 +71,7 @@ app.use(express.json({ limit: "256kb" }));
 app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Payment-Tx, X-Payment-Sig, X-Client-Name, X-Client-Version");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Payment-Tx, X-Payment-Sig, X-Client-Name, X-Client-Version");
   res.setHeader("Access-Control-Expose-Headers", "X-Payment-Required");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
@@ -124,17 +127,6 @@ app.get("/api/config", (_req, res) => {
   });
 });
 
-app.get("/api/audit", (_req, res) => {
-  const recorded = (file: string): unknown => {
-    try {
-      return JSON.parse(readFileSync(`${ROOT}/${file}`, "utf8"));
-    } catch {
-      return null;
-    }
-  };
-  res.json({ proof: recorded("testnet-proof.json"), locked: recorded("testnet-proof-locked.json"), live: auditLog() });
-});
-
 // ---------------------------------------------------------------- paywall
 function paymentRequired(res: Response, vault: string, error?: string) {
   const body = {
@@ -165,11 +157,11 @@ app.get("/api/premium-signal", async (req: Request, res: Response) => {
   if (isUsed(hash)) return res.status(409).json({ error: "Payment already used (replay rejected)", txHash: hash });
 
   claim(hash);
-  let consumed = false;
+  let paidBy: string | undefined;
   try {
     const payment = await verifyPayment(hash, req.header("X-Payment-Sig")?.trim());
     const data = await premiumSignal(); // before consuming: an oracle outage must not burn a payment
-    consumed = true;
+    paidBy = payment.vault;
     console.log(`[x402] ${payment.amount} stroops from vault ${payment.vault} tx=${hash}`);
     res.json({ data, payment: { ...payment, explorer: `https://stellar.expert/explorer/testnet/tx/${hash}` } });
   } catch (e) {
@@ -178,8 +170,29 @@ app.get("/api/premium-signal", async (req: Request, res: Response) => {
     console.error(e);
     res.status(500).json({ error: "Verification error" });
   } finally {
-    release(hash, consumed);
+    release(hash, paidBy);
   }
+});
+
+// ---------------------------------------------------------------- owner proof
+function proofFailed(res: Response, e: unknown) {
+  if (e instanceof NotProven) return res.status(401).json({ error: e.message });
+  console.error(e);
+  res.status(502).json({ error: "We couldn't check that with Stellar just now. Please try again shortly." });
+}
+app.get("/api/auth", limit(20, 60_000), (req: Request, res: Response) => {
+  const account = String(req.query.account ?? "");
+  if (!isAccount(account)) return res.status(400).json({ error: "account must be a G… account or C… smart account" });
+  res.setHeader("Cache-Control", "no-store");
+  challenge(account)
+    .then((c) => res.json({ ...c, network_passphrase: NETWORK_PASSPHRASE }))
+    .catch((e) => proofFailed(res, e));
+});
+app.post("/api/auth", limit(20, 60_000), (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store");
+  prove(req.body)
+    .then((session) => res.json(session))
+    .catch((e) => proofFailed(res, e));
 });
 
 // ---------------------------------------------------------------- agent bench
@@ -209,7 +222,7 @@ app.get("/api/accounts/api/lookup/:credential", limit(60, 60_000), async (req: R
 
 app.get(["/api/vaults", "/api/signed-vaults"], limit(60, 60_000), async (req: Request, res: Response) => {
   const owner = String(req.query.owner ?? "");
-  if (!StrKey.isValidEd25519PublicKey(owner) && !StrKey.isValidContract(owner)) {
+  if (!isAccount(owner)) {
     return res.status(400).json({ error: "owner must be a G… account or C… smart account" });
   }
   try {
@@ -223,7 +236,7 @@ app.get(["/api/vaults", "/api/signed-vaults"], limit(60, 60_000), async (req: Re
 // ---------------------------------------------------------------- vault factory
 app.post(["/api/vaults", "/api/signed-vaults"], limit(5, 3_600_000), async (req: Request, res: Response) => {
   const owner = String((req.body as { owner?: string } | undefined)?.owner ?? "");
-  if (!StrKey.isValidEd25519PublicKey(owner) && !StrKey.isValidContract(owner)) {
+  if (!isAccount(owner)) {
     return res.status(400).json({ error: "owner must be a G… account or C… smart account" });
   }
   // A vault owned by a server-held key could be controlled through the relayer.

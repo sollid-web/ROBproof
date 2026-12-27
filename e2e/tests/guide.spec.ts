@@ -19,7 +19,7 @@ test("every link and picture in the guide works", async ({ page }) => {
 	expect(links.length).toBeGreaterThan(12)
 	for (const href of links) {
 		if (href === "/") continue
-		if (href.startsWith("/#")) expect(["demo", "locked", "guards", "vault", "proof"], href).toContain(href.slice(2))
+		if (href.startsWith("/#")) expect(["demo", "locked", "guards", "vault"], href).toContain(href.slice(2))
 		else {
 			expect(href).toMatch(/^#./)
 			await expect(page.locator(href), href).toHaveCount(1)
@@ -38,7 +38,7 @@ test("on a phone the guide shows its phone pictures, at a size you can read", as
 	await page.setViewportSize({ width: 390, height: 800 })
 	await page.goto("/guide/")
 	const pictures = page.locator("main .g-shot img")
-	expect(await pictures.count()).toBe(5)
+	expect(await pictures.count()).toBe(4)
 	for (const img of await pictures.all()) {
 		await img.scrollIntoViewIfNeeded()
 		await expect.poll(() => img.evaluate((i: HTMLImageElement) => (i.complete && i.naturalWidth > 0 ? i.currentSrc : ""))).toMatch(/-phone\.jpg$/)

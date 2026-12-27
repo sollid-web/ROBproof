@@ -31,7 +31,7 @@ This prints the agent's public address. It starts with `G`.
 
 **4. Press Turn on rules** and sign.
 
-**5. Let it work.** Use your own vault's address, which starts with `C`:
+**5. Let it work.** Press **Copy vault address** in the **Vault** tab, and paste it in place of `C...`:
 
 ```bash
 npm run own-agent -- status --vault C...          # what it may spend, and on whom

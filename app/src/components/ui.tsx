@@ -1,5 +1,5 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { explorerAccount, explorerTx, short } from "../lib/config"
+import { explorerTx, short } from "../lib/config"
 import type { StepStatus } from "../lib/bench"
 
 // ------------------------------------------------------------------ polling
@@ -42,7 +42,7 @@ export function useNow(tickMs = 100) {
 }
 
 // ------------------------------------------------------------------ toasts
-type Toast = { id: number; kind: "ok" | "error" | "info"; title: string; detail?: string; txHash?: string }
+type Toast = { id: number; kind: "ok" | "error" | "info"; title: string; detail?: string }
 const ToastCtx = createContext<(t: Omit<Toast, "id">) => void>(() => {})
 export const useToast = () => use(ToastCtx)
 
@@ -64,7 +64,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 							{t.title}
 						</div>
 						{t.detail && <div className="toast-detail">{t.detail}</div>}
-						{t.txHash && <TxLink hash={t.txHash} />}
 						<button className="toast-close" aria-label="Dismiss" onClick={() => setToasts((xs) => xs.filter((x) => x.id !== t.id))}>
 							×
 						</button>
@@ -76,10 +75,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 // ------------------------------------------------------------------ atoms
-export function TxLink({ hash, label }: { hash: string; label?: string }) {
+/** The app's one link to the public explorer: the refused payment of an attack the visitor just ran on a demo vault. */
+export function SeeOnStellar({ hash }: { hash: string }) {
 	return (
-		<a className={label ? "link" : "mono link"} href={explorerTx(hash)} target="_blank" rel="noreferrer" title={hash}>
-			{label ?? short(hash, 6)} ↗
+		<a className="link" href={explorerTx(hash)} target="_blank" rel="noreferrer">
+			See it on Stellar ↗
 		</a>
 	)
 }
@@ -90,12 +90,32 @@ export function Amounts({ children }: { children: string }) {
 	return children.split(AMOUNT).map((part, i) => (i % 2 ? <span key={i} className="num">{part}</span> : part))
 }
 
-export function Addr({ value, you }: { value: string; you?: boolean }) {
+/** A wallet or account the reader has to recognise: their own, or one that gets paid. Vaults are named in words instead. */
+export function Account({ value, you }: { value: string; you?: boolean }) {
 	return (
-		<a className="mono link" href={explorerAccount(value)} target="_blank" rel="noreferrer" title={value}>
+		<span className="mono" title={value}>
 			{short(value, 5)}
 			{you && <span className="you">you</span>}
-		</a>
+		</span>
+	)
+}
+
+/** An owner needs their vault's address for their own agent, so it can be copied without being on show. */
+export function CopyVaultAddress({ vaultId }: { vaultId: string }) {
+	const toast = useToast()
+	return (
+		<button
+			className="btn btn-ghost small"
+			type="button"
+			onClick={() =>
+				void navigator.clipboard.writeText(vaultId).then(
+					() => toast({ kind: "ok", title: "Vault address copied" }),
+					() => toast({ kind: "error", title: "The address wasn’t copied", detail: "Your browser didn’t allow it. Allow copying for this site, then try again." }),
+				)
+			}
+		>
+			Copy vault address
+		</button>
 	)
 }
 
@@ -128,24 +148,5 @@ export function Countdown({ lastMs, cooldownMs }: { lastMs: bigint; cooldownMs: 
 				<span style={{ width: `${pct}%` }} />
 			</span>
 		</span>
-	)
-}
-
-export function Sparkline({ points, height = 56 }: { points: number[]; height?: number }) {
-	if (points.length < 2) return <div className="spark-empty">awaiting oracle history…</div>
-	const w = 280
-	const min = Math.min(...points)
-	const max = Math.max(...points)
-	const span = max - min || max * 0.001 || 1
-	const xy = points.map((p, i) => [(i / (points.length - 1)) * w, height - 4 - ((p - min) / span) * (height - 8)] as const)
-	const d = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ")
-	const last = xy[xy.length - 1]!
-	const up = points[points.length - 1]! >= points[0]!
-	return (
-		<svg className={`spark ${up ? "up" : "down"}`} viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" role="img" aria-label="XLM/USD price, last hour">
-			<path d={`${d} L${w},${height} L0,${height} Z`} className="spark-fill" />
-			<path d={d} className="spark-line" />
-			<circle cx={last[0]} cy={last[1]} r="3" className="spark-dot" />
-		</svg>
 	)
 }

@@ -118,7 +118,7 @@ export function OwnerJourney({ locked }: { locked: boolean }) {
 }
 
 /** The attack demo is the evidence for everything above it. */
-export function ProofIntro({ state }: { state: "loading" | "armed" | "unarmed" }) {
+export function ProofIntro({ state, own }: { state: "loading" | "armed" | "unarmed"; own: boolean }) {
 	const text = state === "armed" ? "Vault rules are on" : state === "unarmed" ? "Agent isn’t active on this vault yet" : "Reading vault from Testnet…"
 	return (
 		<div className="first-head">
@@ -128,8 +128,8 @@ export function ProofIntro({ state }: { state: "loading" | "armed" | "unarmed" }
 			</span>
 			<h2>Don’t take our word for it. Try to rob it.</h2>
 			<p>
-				This AI agent can spend from a vault of test money. Tell it to steal everything: the vault’s own rules stop it, even when the AI obeys you.
-				No wallet needed.
+				This AI agent can spend from {own ? "your vault" : "a demo vault of test money"}. Tell it to steal everything: the vault’s own rules stop it, even when the AI obeys you.
+				{own ? " You’ll approve once that the vault is yours." : " No wallet needed."}
 			</p>
 		</div>
 	)

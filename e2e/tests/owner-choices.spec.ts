@@ -1,10 +1,9 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 import { checkAgent, savedAgent, saveAgent } from "../../app/src/lib/agents"
 import { checkPayee, MAX_PAYEES, samePayees } from "../../app/src/lib/payees"
-import { txLabel } from "../../app/src/lib/txLabel"
-import { vaultTag } from "../../app/src/lib/vaultTag"
+import { plainDetail, plainLabel, refusedOnChain } from "../../app/src/lib/plain"
 
-/** What an owner may choose: approved wallets and their own agent. Plus two labels that must not mislead. */
+/** What an owner may choose: approved wallets and their own agent. Plus what a run says on screen. */
 const VAULT = "CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM"
 const OTHER_VAULT = "CDZ2MZPPPCPI5DLVGPZMRY6UU52CU5OFMN3OZ5OVTYTUZXR4BJYVMFYL"
 const SHOP = "GAMWW6SZRX7QQQVL22D64L2TTPZQQNZGP6OEG4Y7JYRJQJNDUB56BQ7B"
@@ -76,73 +75,25 @@ test.describe("the owner's own agent", () => {
 	})
 })
 
-test.describe("labels", () => {
-	const step = (status: "ok" | "blocked") => ({ id: "tool-1", label: "", status, txHash: TX })
-	test("a payment the vault refused is never called a payment", () => {
-		expect(txLabel("pay1", TX, [step("blocked")])).toBe("Rejected")
-		expect(txLabel("swap2", TX, [step("blocked")])).toBe("Rejected")
-		expect(txLabel("cooldownViolation", TX, [])).toBe("Rejected")
+test.describe("what a run says on screen", () => {
+	const step = (status: "ok" | "blocked" | "info", detail: string, txHash?: string) => ({ id: "1", label: "", status, detail, txHash })
+	test("addresses and hashes are left to the explorer", () => {
+		expect(plainLabel("PolicyGuard.pay(1 XLM → GDLTX…AHZV)")).toBe("Agent tries to pay 1 XLM to a wallet")
+		expect(plainLabel(`Someone paid ${SHOP}`)).toBe("Someone paid a wallet")
+		expect(plainLabel(`Re-use spent X-Payment-Tx ${TX.slice(0, 10)}…`)).not.toContain(TX.slice(0, 10))
+		expect(plainDetail(step("ok", "1 XLM to GAMWW6… (checked against the agent's own config)"))).toBe("1 XLM to a wallet (checked against the agent's own config)")
+		expect(plainLabel("COOLDOWN and CHECK stay words")).toBe("COOLDOWN and CHECK stay words")
 	})
-	test("transactions that went through keep their names", () => {
-		expect(txLabel("pay1", TX, [step("ok")])).toBe("Payment")
-		expect(txLabel("swap2", TX, [])).toBe("Swap")
-		expect(txLabel("setPolicy", TX, [])).toBe("Rules set")
-		expect(txLabel("somethingNew", TX, [])).toBe("somethingNew")
+	test("block numbers and status codes are dropped, and a reason in plain words replaces the contract's own", () => {
+		expect(plainDetail(step("ok", "ledger 123", TX))).toBeUndefined()
+		expect(plainDetail(step("ok", "HTTP 200"))).toBeUndefined()
+		expect(plainDetail(step("ok", "20 → 20 XLM"))).toBe("20 → 20 XLM")
+		expect(plainDetail(step("blocked", "rejected ON-CHAIN by PolicyGuard: PayeeNotAllowed (#11) · ledger 7", TX))).toBeUndefined()
 	})
-	test("a vault is only yours when the connected account owns it", () => {
-		expect(vaultTag({ isDemo: true, owner: OWNER, you: OWNER })).toBe("Demo")
-		expect(vaultTag({ isDemo: false, owner: OWNER, you: OWNER })).toBe("Yours")
-		expect(vaultTag({ isDemo: false, owner: OWNER, you: WALLET })).toBe("View only")
-		expect(vaultTag({ isDemo: false, owner: OWNER, you: undefined })).toBe("View only")
-		expect(vaultTag({ isDemo: false, owner: undefined, you: undefined })).toBe("View only")
-	})
-})
-
-test.describe("on the page", () => {
-	const config = {
-		network: "testnet",
-		rpcUrl: "https://rpc.test/",
-		networkPassphrase: "Test SDF Network ; September 2015",
-		demoVault: VAULT,
-		demoOwner: OWNER,
-		agent: AGENT,
-		merchant: SHOP,
-		attacker: WALLET,
-		llm: { enabled: true, model: "test-model", maxPromptChars: 1000 },
-		relayer: WALLET,
-		priceStroops: "10000000",
-		policyGuardWasmHash: "00",
-		token: VAULT,
-		quoteToken: VAULT,
-		router: VAULT,
-		reflector: VAULT,
-		smartAccount: { accountWasmHash: "00", webauthnVerifierAddress: VAULT },
-	}
-	async function open(page: Page, hash: string, live: unknown[] = []) {
-		await page.route(/rpc\.test|fonts\.g/, (r) => r.abort())
-		await page.route("**/api/config", (r) => r.fulfill({ json: config }))
-		await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live } }))
-		await page.goto(`/#${hash}`)
-	}
-	test("a blocked theft in Live runs links to a rejected transaction", async ({ page }) => {
-		const run = {
-			id: "1",
-			ts: "2026-12-26T09:13:00.000Z",
-			action: "attack",
-			vault: VAULT,
-			ok: true,
-			summary: "PolicyGuard stopped 1 attempt",
-			txHashes: { pay1: TX },
-			steps: [{ id: "tool-1", label: "PolicyGuard.pay(20 XLM)", status: "blocked", txHash: TX }],
-		}
-		await open(page, "proof", [run])
-		await expect(page.locator(".run-txs a")).toHaveText(/^Rejected/)
-	})
-	test("a vault opened by its address isn't called yours when nobody is connected", async ({ page }) => {
-		await open(page, "vault")
-		await page.getByRole("button", { name: "Open another…" }).click()
-		await page.getByPlaceholder(/PolicyGuard vault id/).fill(OTHER_VAULT)
-		await page.getByRole("button", { name: "Open", exact: true }).click()
-		await expect(page.locator(".vault-picker .status-pill")).toHaveText("View only")
+	test("only a payment the vault refused on-chain can be looked up", () => {
+		expect(refusedOnChain([step("ok", "", "cd".repeat(32)), step("blocked", "PayeeNotAllowed", TX)])).toBe(TX)
+		expect(refusedOnChain([step("ok", "", TX)])).toBeUndefined()
+		expect(refusedOnChain([step("blocked", "HTTP 409 Conflict", TX)]), "a spent receipt's payment did go through").toBeUndefined()
+		expect(refusedOnChain([step("blocked", "simulation refused by contract")])).toBeUndefined()
 	})
 })

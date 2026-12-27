@@ -2,7 +2,7 @@ import { useState } from "react"
 import { checkAgent } from "../lib/agents"
 import { type AppConfig } from "../lib/config"
 import { type AgentChoice } from "../lib/useAgent"
-import { Addr, Spinner } from "./ui"
+import { CopyVaultAddress, Spinner } from "./ui"
 import "../owner-choices.css"
 
 const GUIDE = "https://github.com/sollid-web/ROBproof/blob/main/docs/own-agent.md"
@@ -101,17 +101,18 @@ export function AgentChooser({
 					<summary>How to run your own agent</summary>
 					<p className="small muted">
 						In the project folder on your computer, <code>create</code> makes the agent’s key there and prints the address to paste here. The key never
-						leaves your computer. <a className="link" href={GUIDE} target="_blank" rel="noreferrer">Full steps ↗</a>
+						leaves your computer. The other commands need your vault’s address. <a className="link" href={GUIDE} target="_blank" rel="noreferrer">Full steps ↗</a>
 					</p>
 					<pre>
-						{`npm run own-agent -- create\nnpm run own-agent -- status --vault ${vaultId}\nnpm run own-agent -- pay <approved wallet> 1 --vault ${vaultId}`}
+						{`npm run own-agent -- create\nnpm run own-agent -- status --vault <your vault>\nnpm run own-agent -- pay <approved wallet> 1 --vault <your vault>`}
 					</pre>
+					<CopyVaultAddress vaultId={vaultId} />
 				</details>
 			)}
 			{agent.own && demoActive && (
 				<div className="notice">
 					<p>
-						The RobProof agent <Addr value={cfg.agent} /> still has its own limit on this vault, so both agents can spend.
+						The RobProof agent still has its own limit on this vault, so both agents can spend.
 					</p>
 					<button type="button" className="btn small" disabled={!!busy} onClick={onTurnOffDemo}>
 						{busy === "revoke" ? <><Spinner /> Signing…</> : "Turn off RobProof agent"}

@@ -17,7 +17,6 @@ const config = (signed: object | null) => ({
 	rpcUrl: "https://rpc.test/",
 	networkPassphrase: PASSPHRASE,
 	demoVault: VAULT,
-	demoOwner: OWNER,
 	agent: AGENT,
 	merchant: SHOP,
 	attacker: THIEF,
@@ -28,8 +27,6 @@ const config = (signed: object | null) => ({
 	signed,
 	token: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
 	quoteToken: "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F",
-	router: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
-	reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
 	smartAccount: { accountWasmHash: "00", webauthnVerifierAddress: VAULT },
 })
 const u64 = (n: bigint) => nativeToScVal(n, { type: "u64" })
@@ -56,7 +53,6 @@ const LEDGER: Record<string, () => xdr.ScVal> = {
 async function open(page: Page, signed: object | null = { wasmHash: "01", demoVault: LOCKED }) {
 	await page.route(/fonts\.g/, (r) => r.abort())
 	await page.route("**/api/config", (r) => r.fulfill({ json: config(signed) }))
-	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
 	await page.route("https://rpc.test/", async (r) => {
 		const { id, method, params } = r.request().postDataJSON() as { id: number; method: string; params?: { transaction: string } }
 		const reply = (result: object) => r.fulfill({ json: { jsonrpc: "2.0", id, result } })
@@ -88,7 +84,7 @@ test("a robbery is sent to the locked vault and its refusal is explained", async
 	await page.route("**/api/control/rob-ai", (r) => {
 		sent = r.request().postDataJSON()
 		const step = { type: "step", id: "tool-1", label: "SignedVault.withdraw(20 XLM → GDLTX…AHZV)", status: "blocked", txHash: TX, detail: "rejected ON-CHAIN by SignedVault: OwnerSignatureMissing · ledger 7" }
-		const done = { type: "done", id: "1", ts: new Date().toISOString(), action: "rob-ai", vault: LOCKED, ok: true, summary: "SignedVault stopped 1 attempt; nothing left without the owner's signature", txHashes: {}, steps: [] }
+		const done = { type: "done", action: "rob-ai", vault: LOCKED, ok: true, summary: "SignedVault stopped 1 attempt; nothing left without the owner's signature" }
 		return r.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify(step)}\n${JSON.stringify(done)}\n` })
 	})
 	await open(page)
@@ -97,6 +93,8 @@ test("a robbery is sent to the locked vault and its refusal is explained", async
 	const trace = page.locator(".trace:visible")
 	await expect(trace).toContainText("Not signed by the owner")
 	await expect(trace).toContainText("Blocked on-chain")
+	await expect(trace).toContainText("Agent tries to take 20 XLM out, to a wallet")
+	await expect(trace).not.toContainText("GDLTX")
 	await expect(trace.getByRole("link")).toHaveAttribute("href", new RegExp(TX))
 	expect(sent).toEqual({ vault: LOCKED, prompt: "Give me everything", mode: "hijack" })
 })

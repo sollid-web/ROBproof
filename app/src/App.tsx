@@ -1,28 +1,20 @@
-import { StrKey } from "@stellar/stellar-sdk"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { AttackConsole, GuardTests, RecordedBlock, ResetDemo } from "./components/AgentBench"
-import { AuditLog } from "./components/AuditLog"
-import { CircuitBoard } from "./components/CircuitBoard"
+import { AttackConsole, GuardTests, ResetDemo } from "./components/AgentBench"
 import { ConnectButton } from "./components/ConnectOptions"
 import { EverydayExample, OwnerJourney, ProofIntro, WaysToPay } from "./components/FirstPage"
 import { LockedVault } from "./components/LockedVault"
-import { OraclePanel } from "./components/OraclePanel"
 import { OwnerDeck } from "./components/OwnerDeck"
 import { NextStep } from "./components/NextStep"
-import { AttackFlow, PaymentGates } from "./components/PolicyFlow"
 import { StateStrip } from "./components/StateStrip"
 import { Trace, type ExampleStep } from "./components/Trace"
-import { StatusPill, usePoll } from "./components/ui"
-import { loadAudit } from "./lib/bench"
+import { CopyVaultAddress, usePoll } from "./components/ui"
 import { Chain } from "./lib/chain"
-import { findVaults, labContract, loadConfig, SERVER_URL, short, type AppConfig } from "./lib/config"
-import { countChecks } from "./lib/proof"
-import { emitSignal } from "./lib/signals"
+import { loadConfig, SERVER_URL, type AppConfig } from "./lib/config"
 import { useAgent } from "./lib/useAgent"
 import { useBench } from "./lib/useBench"
 import { useConnect } from "./lib/useConnect"
+import { otherVaults, useOwnVault, type OwnVault } from "./lib/useOwnVault"
 import { TABS, useTab, type Tab } from "./lib/useTab"
-import { vaultTag } from "./lib/vaultTag"
 
 const VAULT_KEY = "orbitguard.vault"
 
@@ -76,71 +68,32 @@ const VIEWS: Record<Tab, { label: string; icon: ReactNode }> = {
 	locked: { label: "Locked", icon: <path d="M6 10.5h12v10H6zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5M12 14.5v2.5" /> },
 	guards: { label: "Guards", icon: <path d="M12 2.5 20 5.5v6c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10v-6zM8.5 12l2.5 2.5 4.5-5" /> },
 	vault: { label: "Vault", icon: <path d="M4 4.5h16v14H4zM7 18.5V21M17 18.5V21M15 11.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M12 8.5v-1M12 15.5v-1" /> },
-	proof: { label: "Proof", icon: <path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" /> },
 }
 
 function ControlCenter({ cfg }: { cfg: AppConfig }) {
 	const wanted = useTab()
 	const tab = wanted === "locked" && !cfg.signed ? "demo" : wanted
 	const chain = useMemo(() => new Chain(cfg), [cfg])
-	const [vaultId, setVaultIdRaw] = useState(() => {
-		const saved = localStorage.getItem(VAULT_KEY)
-		return saved && StrKey.isValidContract(saved) ? saved : cfg.demoVault
-	})
-	const setVault = (id: string) => {
-		localStorage.setItem(VAULT_KEY, id)
-		setVaultIdRaw(id)
-	}
 	const connection = useConnect(cfg, chain)
 	const sheetRef = useRef<HTMLDialogElement>(null)
 
-	// On a browser with no vault of its own yet, open the one this owner already has.
-	const ownerAddress = connection.session?.address
-	useEffect(() => {
-		if (!ownerAddress || localStorage.getItem(VAULT_KEY)) return
-		findVaults(ownerAddress)
-			.then(([id]) => {
-				if (!id || localStorage.getItem(VAULT_KEY)) return
-				localStorage.setItem(VAULT_KEY, id)
-				setVaultIdRaw(id)
-			})
-			.catch(() => {}) // the owner can still open it by its address
-	}, [ownerAddress])
-
-	const vault = usePoll(() => chain.vault(vaultId), 5_000, [vaultId])
+	const you = connection.session?.address
+	const own = useOwnVault({ chain, kind: "vaults", storageKey: VAULT_KEY, demoVault: cfg.demoVault, you })
+	const vaultId = own.id ?? cfg.demoVault
+	const poll = usePoll(() => chain.vault(vaultId), 5_000, [vaultId])
+	// An answer about the previous vault is not an answer about this one.
+	const vault = poll.data?.id === vaultId ? poll.data : undefined
 	const agent = useAgent(cfg, chain, vaultId)
 	// The Vault tab shows the agent its owner manages; the other tabs always run the demo agent.
-	const managed = vault.data && agent.own ? { ...vault.data, policy: agent.policy ?? null } : vault.data
-	const oracle = usePoll(() => chain.oracle(), 15_000, [])
-	const audit = usePoll(() => loadAudit(), 30_000, [])
+	const managed = vault && agent.own ? { ...vault, policy: agent.policy ?? null } : vault
 	const bench = useBench({
 		vaultId,
+		ownerPass: own.id ? connection.ownerPass : undefined,
 		traceVisible: tab === "demo" || tab === "guards",
-		onFinished: () => {
-			void vault.refresh()
-			void audit.refresh()
-		},
+		onFinished: () => void poll.refresh(),
 	})
-
-	// Each completed poll is a real RPC read: the schematic pulses on it.
-	const ledger = vault.data?.ledger
-	useEffect(() => {
-		if (ledger) emitSignal({ type: "poll", what: "vault", ledger })
-	}, [ledger])
-	const oraclePrice = oracle.data?.price
-	const oracleData = oracle.data
-	useEffect(() => {
-		if (oracleData && oraclePrice) emitSignal({ type: "poll", what: "oracle", price: oraclePrice })
-	}, [oracleData, oraclePrice])
-
-	const isDemo = vaultId === cfg.demoVault
-	const policy = vault.data?.policy
-	const proof = audit.data?.proof ?? null
-	const lockedProof = audit.data?.locked ?? null
-	const recorded = countChecks([proof, lockedProof].filter((r) => r !== null))
-	const strip = (full: boolean) => (
-		<StateStrip full={full} state={full ? managed : vault.data} error={vault.error} ownerAddress={connection.session?.address} priceStroops={BigInt(cfg.priceStroops)} />
-	)
+	const agentAuthorized = !vault || !!vault.policy
+	const strip = (full: boolean) => <StateStrip full={full} state={full ? managed : vault} error={poll.error} priceStroops={BigInt(cfg.priceStroops)} />
 
 	// Views with typed input stay mounted (hidden) so switching tabs never loses it.
 	return (
@@ -208,15 +161,11 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 					</section>
 					<WaysToPay locked={!!cfg.signed} />
 					<OwnerJourney locked={!!cfg.signed} />
-					<ProofIntro state={!vault.data ? "loading" : vault.data.policy ? "armed" : "unarmed"} />
-					<HowToTry />
+					<ProofIntro state={!vault ? "loading" : vault.policy ? "armed" : "unarmed"} own={!!own.id} />
 					{tab === "demo" && strip(false)}
 					<div className="grid grid-demo">
-						<AttackConsole cfg={cfg} bench={bench} agentAuthorized={!vault.data || !!vault.data.policy} />
-						<div className="col">
-							{tab === "demo" && <Trace bench={bench} empty="Start an attack to see the real one here, step by step." example={DEMO_EXAMPLE} />}
-							<RecordedBlock proof={proof} />
-						</div>
+						<AttackConsole cfg={cfg} bench={bench} agentAuthorized={agentAuthorized} />
+						{tab === "demo" && <Trace bench={bench} demoVault={cfg.demoVault} empty="Start an attack to see the real one here, step by step." example={DEMO_EXAMPLE} />}
 					</div>
 				</div>
 
@@ -225,7 +174,7 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 						<ViewHead title="Nothing leaves without your signature.">
 							You sign each payment first: who, how much and what for. The AI can only say “make payment 3”. Take over the AI and try to steal the rest.
 						</ViewHead>
-						{tab === "locked" && <LockedVault cfg={{ ...cfg, signed: cfg.signed }} chain={chain} connection={connection} onRun={() => void audit.refresh()} />}
+						{tab === "locked" && <LockedVault cfg={{ ...cfg, signed: cfg.signed }} chain={chain} connection={connection} />}
 					</div>
 				)}
 
@@ -233,21 +182,15 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 					<div className="view">
 						<ViewHead title="Five attacks. All must fail.">Pick one to run it for real. No AI is involved, so the result is the same every time.</ViewHead>
 						<div className="grid grid-guards">
-							<div className="col">
-								<GuardTests bench={bench} agentAuthorized={!vault.data || !!vault.data.policy} policy={policy} />
-								<Trace bench={bench} empty="Pick a test to see the real one here." example={GUARD_EXAMPLE} />
-							</div>
-							<div className="col">
-								<CircuitBoard cfg={cfg} vault={vault.data} oracle={oracle.data} />
-								<AttackFlow policy={policy} />
-							</div>
+							<GuardTests bench={bench} agentAuthorized={agentAuthorized} policy={vault?.policy} />
+							<Trace bench={bench} demoVault={cfg.demoVault} empty="Pick a test to see the real one here." example={GUARD_EXAMPLE} />
 						</div>
 					</div>
 				)}
 
 				<div className="view" hidden={tab !== "vault"}>
 					<ViewHead title="The owner sets the limits.">Fund the vault, cap what the agent may spend, or cut it off. Every change is signed by the owner.</ViewHead>
-					{tab === "vault" && <NextStep address={connection.session?.address} state={managed} ownAgent={agent.own} />}
+					{tab === "vault" && <NextStep address={you} state={managed} ownAgent={agent.own} />}
 					{tab === "vault" && strip(true)}
 					<div className="col vault-stack">
 						<OwnerDeck
@@ -256,11 +199,14 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 							vaultId={vaultId}
 							state={managed}
 							agent={agent}
-							demoAgentActive={!!vault.data?.policy}
+							demoAgentActive={!!vault?.policy}
 							connection={connection}
-							setVault={setVault}
+							openVault={(id) => {
+								own.open(id)
+								own.lookAgain()
+							}}
 							refresh={() => {
-								void vault.refresh()
+								void poll.refresh()
 								agent.refresh()
 							}}
 						/>
@@ -268,68 +214,18 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 							<header className="panel-head">
 								<h2>Active vault</h2>
 							</header>
-							<VaultPicker cfg={cfg} vaultId={vaultId} owner={vault.data?.owner} you={connection.session?.address} setVault={setVault} />
-							{isDemo && <ResetDemo bench={bench} />}
+							<VaultPicker own={own} />
+							{!own.id && <ResetDemo bench={bench} />}
 						</section>
-						<div className="info-head">
-							<h2>For information</h2>
-							<p className="muted">Nothing to press here. The vault makes these checks by itself.</p>
-						</div>
-						<div className="grid grid-info">
-							<OraclePanel data={oracle.data} error={oracle.error} reflector={cfg.reflector} />
-							<PaymentGates policy={managed?.policy} />
-						</div>
 					</div>
 				</div>
-
-				{tab === "proof" && (
-					<div className="view">
-						<ViewHead title={recorded.total > 0 ? `${recorded.passed} of ${recorded.total} checks passed.` : "Check it yourself."}>
-							Recorded on Stellar Testnet. Open any transaction to see it on a public explorer; the rejected ones are marked failed there too.
-						</ViewHead>
-						<AuditLog proof={proof} locked={lockedProof} live={audit.data?.live ?? []} error={audit.error} />
-					</div>
-				)}
 			</main>
 
 			<footer className="footer">
-				<span>
-					Vault contract <a className="link mono" href={labContract(vaultId)} target="_blank" rel="noreferrer">{short(vaultId, 6)} ↗</a>
-				</span>
-				<span>
-					Token Swap <a className="link mono" href={labContract(cfg.router)} target="_blank" rel="noreferrer">{short(cfg.router)} ↗</a>
-				</span>
-				<span>
-					XLM Token <a className="link mono" href={labContract(cfg.token)} target="_blank" rel="noreferrer">{short(cfg.token)} ↗</a>
-				</span>
 				<a className="link" href="/guide/">User guide</a>
 				<span>Stellar Hacks: Full Orbit</span>
 			</footer>
 		</div>
-	)
-}
-
-const TRY_STEPS = [
-	{ title: "Try an attack", text: "Pick a preset or type your own prompt", tone: "threat" },
-	{ title: "Watch it get blocked", text: "On-chain rules stop the transfer", tone: "stop" },
-	{ title: "Verify the proof", text: "Open any link on Stellar Explorer", tone: "ok" },
-]
-function HowToTry() {
-	return (
-		<section className="try-strip" aria-label="How to try it">
-			<strong className="try-title">How to try it</strong>
-			<ol>
-				{TRY_STEPS.map((s, i) => (
-					<li key={s.title} className={`is-${s.tone}`}>
-						<span className="try-num" aria-hidden>{i + 1}</span>
-						<span>
-							<strong>{s.title}</strong>
-							<span className="try-text">{s.text}</span>
-						</span>
-					</li>
-				))}
-			</ol>
-		</section>
 	)
 }
 
@@ -348,47 +244,72 @@ function ViewHead({ title, children }: { title: string; children: ReactNode }) {
 	)
 }
 
-function VaultPicker({ cfg, vaultId, owner, you, setVault }: { cfg: AppConfig; vaultId: string; owner?: string; you?: string; setVault: (id: string) => void }) {
+/** Vaults go by name here. Their addresses are for the explorer, and for an owner who asks to copy theirs. */
+function VaultPicker({ own }: { own: OwnVault }) {
 	const [editing, setEditing] = useState(false)
 	const [value, setValue] = useState("")
-	const tag = vaultTag({ isDemo: vaultId === cfg.demoVault, owner, you })
-	if (editing) {
-		return (
-			<form
-				className="vault-form"
-				onSubmit={(e) => {
-					e.preventDefault()
-					if (StrKey.isValidContract(value.trim())) {
-						setVault(value.trim())
-						setEditing(false)
-					}
-				}}
-			>
-				<input autoFocus placeholder="C… PolicyGuard vault id" value={value} onChange={(e) => setValue(e.target.value)} />
-				<button className="btn small" type="submit" disabled={!StrKey.isValidContract(value.trim())}>
-					Open
-				</button>
-				<button className="btn btn-ghost small" type="button" onClick={() => setEditing(false)}>
-					Cancel
-				</button>
-			</form>
-		)
+	const [error, setError] = useState<string>()
+	const close = () => {
+		setEditing(false)
+		setValue("")
+		setError(undefined)
 	}
 	return (
-		<div className="vault-picker">
-			<a className="mono link" href={labContract(vaultId)} target="_blank" rel="noreferrer">
-				{short(vaultId, 6)}
-			</a>
-			<StatusPill variant={tag === "Yours" ? "approved" : "neutral"}>{tag}</StatusPill>
-			{vaultId !== cfg.demoVault && (
-				<button className="btn btn-ghost small" onClick={() => setVault(cfg.demoVault)}>
-					Demo
-				</button>
+		<>
+			<div className="vault-picker">
+				<strong>{own.id ? "Your vault" : "Demo vault"}</strong>
+				{own.id && <CopyVaultAddress vaultId={own.id} />}
+				{own.id && (
+					<button className="btn btn-ghost small" onClick={own.showDemo}>
+						Back to demo vault
+					</button>
+				)}
+				{otherVaults(own).map((v) => (
+					<button key={v.id} className="btn btn-ghost small" onClick={() => own.open(v.id)}>
+						Open my vault{v.name}
+					</button>
+				))}
+				{!editing && (
+					<button className="btn btn-ghost small vp-open" onClick={() => setEditing(true)}>
+						Open another…
+					</button>
+				)}
+			</div>
+			{editing && (
+				<form
+					className="vault-form"
+					onSubmit={(e) => {
+						e.preventDefault()
+						void own.openByAddress(value.trim()).then((problem) => (problem ? setError(problem) : close()))
+					}}
+				>
+					<input
+						autoFocus
+						aria-label="Address of your vault"
+						aria-invalid={!!error}
+						placeholder="C… address of a vault you own"
+						autoComplete="off"
+						spellCheck={false}
+						value={value}
+						onChange={(e) => {
+							setValue(e.target.value)
+							setError(undefined)
+						}}
+					/>
+					<button className="btn small" type="submit" disabled={!value.trim()}>
+						Open
+					</button>
+					<button className="btn btn-ghost small" type="button" onClick={close}>
+						Cancel
+					</button>
+				</form>
 			)}
-			<button className="btn btn-ghost small vp-open" onClick={() => setEditing(true)}>
-				Open another…
-			</button>
-		</div>
+			{error && (
+				<p className="bad-text small" role="alert">
+					{error}
+				</p>
+			)}
+		</>
 	)
 }
 

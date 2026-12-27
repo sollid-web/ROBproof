@@ -5,7 +5,7 @@ import { env } from "../../agent/src/stellar.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(here, "../..");
-/** Spent payments and the audit log. Tests point this elsewhere so they never touch real history. */
+/** Spent payments. Tests point this elsewhere so they never touch real history. */
 export const DATA_DIR = process.env.DATA_DIR ? resolve(process.env.DATA_DIR) : resolve(here, "../.data");
 
 /** Hosting platforms assign PORT; SERVER_PORT is the local setting. */
@@ -33,6 +33,13 @@ export const WEBAUTHN_VERIFIER_ID = env("WEBAUTHN_VERIFIER_ID");
 
 export const ownerKp = Keypair.fromSecret(env("DEPLOYER_SECRET"));
 export const relayerKp = Keypair.fromSecret(env("RELAYER_SECRET"));
+
+// --- owners proving a vault is theirs
+/** The address people see in their browser. A proof made for another site is refused. */
+export const AUTH_DOMAIN = process.env.AUTH_DOMAIN ?? process.env.RAILWAY_PUBLIC_DOMAIN ?? `localhost:${PORT}`;
+/** Stellar's web-auth contract on Testnet (SEP-45), and the only build of it that is trusted: its admin could replace the code. */
+export const WEB_AUTH_CONTRACT = process.env.WEB_AUTH_CONTRACT_ID ?? "CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX";
+export const WEB_AUTH_WASM_HASH = process.env.WEB_AUTH_WASM_HASH ?? "edda1959f82a268a518d7a274da6499dc75efadd4033de308b80a5a4c8aa0323";
 
 export const DEFAULT_POLICY = { maxSpend: 5n * 10_000_000n, cooldownMs: 10_000n };
 

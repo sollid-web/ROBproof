@@ -9,7 +9,6 @@ export type AppConfig = {
 	rpcUrl: string
 	networkPassphrase: string
 	demoVault: string
-	demoOwner: string
 	agent: string
 	merchant: string
 	/** Stand-in thief wallet used by the attack presets. */
@@ -22,8 +21,6 @@ export type AppConfig = {
 	signed?: { wasmHash: string; demoVault: string | null } | null
 	token: string
 	quoteToken: string
-	router: string
-	reflector: string
 	smartAccount: { accountWasmHash: string; webauthnVerifierAddress: string }
 }
 
@@ -42,12 +39,6 @@ export async function findVaults(owner: string, kind: "vaults" | "signed-vaults"
 
 export const explorerTx = (h: string) =>
 	`https://stellar.expert/explorer/testnet/tx/${h}`
-export const explorerAccount = (a: string) =>
-	a.startsWith("C")
-		? `https://stellar.expert/explorer/testnet/contract/${a}`
-		: `https://stellar.expert/explorer/testnet/account/${a}`
-export const labContract = (id: string) =>
-	`https://lab.stellar.org/r/testnet/contract/${id}`
 export const short = (s: string, n = 4) =>
 	s.length > 2 * n + 1 ? `${s.slice(0, n)}…${s.slice(-n)}` : s
 export const fmtXlm = (stroops: bigint | number | undefined, digits = 2) =>

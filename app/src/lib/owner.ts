@@ -5,12 +5,15 @@
  */
 import { Networks, StellarWalletsKit, SwkAppDarkTheme } from "@creit.tech/stellar-wallets-kit"
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils"
-import { Address, BASE_FEE, Contract, contract, nativeToScVal, rpc, TransactionBuilder } from "@stellar/stellar-sdk"
+import { Address, BASE_FEE, Contract, contract, inspectAuthEntry, nativeToScVal, rpc, scValToNative, TransactionBuilder, WebAuth, xdr as XDR } from "@stellar/stellar-sdk"
 import { IndexedDBStorage, SmartAccountKit } from "smart-account-kit"
 import type { Chain } from "./chain"
 import { SERVER_URL, type AppConfig } from "./config"
 
 export type OwnerMethod = "set_policy" | "revoke" | "transfer_ownership" | "withdraw" | "sign_payment" | "cancel" | "cancel_all"
+
+/** What the server gives an owner who has shown that their account is theirs. */
+export type OwnerPass = { token: string; until: number }
 
 export interface OwnerSession {
 	kind: "wallet" | "passkey"
@@ -19,6 +22,8 @@ export interface OwnerSession {
 	/** `wasmHash` says which kind of vault it is; PolicyGuard when left out. */
 	invoke(vault: string, method: OwnerMethod, args: Record<string, unknown>, wasmHash?: string): Promise<string>
 	fund(vault: string, amountXlm: number): Promise<string>
+	/** Opens the wallet or passkey prompt once. Nothing is sent to the network and no money moves. */
+	prove(): Promise<OwnerPass>
 	disconnect(): Promise<void>
 }
 
@@ -38,6 +43,27 @@ function policyGuardClient(cfg: AppConfig, vault: string, publicKey: string, sig
 		)
 	}
 	return clients.get(key)!
+}
+
+// ------------------------------------------------------------------ showing that an account is yours
+type Challenge = { transaction?: string; authorization_entries?: string[] }
+/** A challenge names the site it is for. One made for any other site is not signed. */
+const HOST = new URL(SERVER_URL).host
+
+/** Stellar's own web sign-in: SEP-10 for wallets, SEP-45 for passkey accounts. `approve` signs the server's challenge. */
+async function prove(address: string, approve: (c: Challenge) => Promise<Challenge>): Promise<OwnerPass> {
+	const url = `${SERVER_URL}/api/auth`
+	const answer = async <T>(res: Response) => {
+		const body = (await res.json()) as T & { error?: string }
+		if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`)
+		return body
+	}
+	const asked = await answer<Challenge>(await fetch(`${url}?account=${address}`))
+	const signed = await approve(asked)
+	const pass = await answer<{ token: string; expires_in: number }>(
+		await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(signed) }),
+	)
+	return { token: pass.token, until: Date.now() + (pass.expires_in - 30) * 1000 }
 }
 
 // ------------------------------------------------------------------ wallet
@@ -96,6 +122,14 @@ export async function connectWallet(cfg: AppConfig, chain: Chain): Promise<Owner
 			})
 			return sendAndWait(chain.server, signedTxXdr, cfg.networkPassphrase)
 		},
+		prove: () =>
+			prove(address, async ({ transaction }) => {
+				// Throws unless this is a sign-in for this site and this account that no network would accept as a payment.
+				const { clientAccountID } = WebAuth.readChallengeTx(transaction ?? "", cfg.relayer, cfg.networkPassphrase, HOST, HOST)
+				if (clientAccountID !== address) throw new Error("This sign-in is for another account")
+				const { signedTxXdr } = await StellarWalletsKit.signTransaction(transaction!, { networkPassphrase: cfg.networkPassphrase, address })
+				return { transaction: signedTxXdr }
+			}),
 		async disconnect() {
 			await StellarWalletsKit.disconnect()
 		},
@@ -139,6 +173,20 @@ function passkeySession(cfg: AppConfig, k: SmartAccountKit, contractId: string):
 			if (!res.success) throw new Error(res.error.message)
 			return res.hash
 		},
+		prove: () =>
+			prove(contractId, async ({ authorization_entries = [] }) => ({
+				authorization_entries: await Promise.all(
+					authorization_entries.map((entry) => {
+						const info = inspectAuthEntry(XDR.SorobanAuthorizationEntry.fromXDR(entry, "base64"))
+						if (info.address !== contractId) return entry // the server's own half
+						const { function: call, subInvocations } = info.invocation
+						const args = call.type === "sorobanAuthorizedFunctionTypeContractFn" && call.contractFn.functionName.toString() === "web_auth_verify" ? call.contractFn.args[0] : undefined
+						if (!args || subInvocations.length > 0 || (scValToNative(args) as { home_domain?: string }).home_domain !== HOST) throw new Error("This is not a sign-in for this site")
+						// Rule 0 is the only one a RobProof account has: its passkey may approve anything.
+						return k.signAuthEntry(entry, { contextRuleIds: [0] })
+					}),
+				),
+			})),
 		async disconnect() {
 			await k.disconnect()
 		},

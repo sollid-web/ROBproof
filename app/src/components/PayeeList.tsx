@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { type AppConfig } from "../lib/config"
 import { checkPayee, MAX_PAYEES } from "../lib/payees"
-import { Addr } from "./ui"
+import { Account } from "./ui"
 import "../owner-choices.css"
 
 /** The wallets the agent may pay. Nothing changes on the vault until the owner saves the rules. */
@@ -45,7 +45,7 @@ export function PayeeList({
 			<ul>
 				{payees.map((p) => (
 					<li key={p}>
-						<Addr value={p} />
+						<Account value={p} />
 						{p === cfg.merchant && <span className="muted small">demo shop</span>}
 						{p === cfg.attacker && <span className="bad-text small">the demo thief: attacks on your vault will get through</span>}
 						{saved && !saved.includes(p) && <span className="live-text small">not saved yet</span>}

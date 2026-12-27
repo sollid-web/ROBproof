@@ -1,5 +1,5 @@
 /** Browser-side, read-only Stellar RPC access (no keys, no server in the path). */
-import { Account, Address, BASE_FEE, Contract, nativeToScVal, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk"
+import { Account, Address, BASE_FEE, Contract, rpc, scValToNative, TransactionBuilder, type xdr } from "@stellar/stellar-sdk"
 import type { AppConfig } from "./config"
 
 export type Policy = {
@@ -12,21 +12,12 @@ export type Policy = {
 }
 
 export type VaultState = {
+	id: string
 	owner: string
 	policy: Policy | null
 	xlm: bigint
 	usdc: bigint
 	ledger: number
-	fetchedAt: number
-}
-
-export type OracleState = {
-	price: number
-	ageSeconds: number
-	series: { t: number; p: number }[]
-	changePct: number | null
-	volatility1hPct: number | null
-	poolPrice: number | null
 	fetchedAt: number
 }
 
@@ -59,44 +50,12 @@ export class Chain {
 			this.server.getLatestLedger(),
 		])
 		return {
+			id: vaultId,
 			owner: owner as string,
 			policy: (policy as Policy | undefined) ?? null,
 			xlm: xlm as bigint,
 			usdc: usdc as bigint,
 			ledger: latest.sequence,
-			fetchedAt: Date.now(),
-		}
-	}
-
-	async oracle(): Promise<OracleState> {
-		const xlmAsset = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol("XLM")])
-		const [decimals, history, amounts] = await Promise.all([
-			this.read(this.cfg.reflector, "decimals"),
-			this.read(this.cfg.reflector, "prices", [xlmAsset, xdr.ScVal.scvU32(13)]),
-			this.read(this.cfg.router, "router_get_amounts_out", [
-				nativeToScVal(10_000_000n, { type: "i128" }),
-				xdr.ScVal.scvVec([new Address(this.cfg.token).toScVal(), new Address(this.cfg.quoteToken).toScVal()]),
-			]).catch(() => null),
-		])
-		const scale = 10 ** Number(decimals)
-		const toS = (t: bigint) => Number(t > 10_000_000_000n ? t / 1000n : t)
-		const series = ((history as { price: bigint; timestamp: bigint }[] | undefined) ?? [])
-			.map((p) => ({ t: toS(p.timestamp), p: Number(p.price) / scale }))
-			.sort((a, b) => a.t - b.t)
-		const last = series[series.length - 1]
-		const prev = series[series.length - 2]
-		if (!last) throw new Error("Reflector returned no XLM history")
-		const rets = series.slice(1).map((x, i) => Math.log(x.p / (series[i]?.p ?? x.p)))
-		const mean = rets.reduce((a, b) => a + b, 0) / (rets.length || 1)
-		const sd = Math.sqrt(rets.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, rets.length - 1))
-		const out = Array.isArray(amounts) ? (amounts as bigint[])[1] : undefined
-		return {
-			price: last.p,
-			ageSeconds: Math.floor(Date.now() / 1000) - last.t,
-			series,
-			changePct: prev ? ((last.p - prev.p) / prev.p) * 100 : null,
-			volatility1hPct: rets.length ? sd * Math.sqrt(12) * 100 : null,
-			poolPrice: out !== undefined ? Number(out) / 1e7 : null,
 			fetchedAt: Date.now(),
 		}
 	}

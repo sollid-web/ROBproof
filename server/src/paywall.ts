@@ -49,13 +49,16 @@ const usedSet = new Set(used);
 const inFlight = new Set<string>();
 
 export const isUsed = (h: string) => usedSet.has(h) || inFlight.has(h);
-export const lastUsedPayment = () => used[used.length - 1];
+const lastFrom = new Map<string, string>();
+/** The newest receipt this vault has spent since the server started. */
+export const lastUsedPayment = (vault: string) => lastFrom.get(vault);
 export function claim(h: string) {
   inFlight.add(h);
 }
-export function release(h: string, consumed: boolean) {
+export function release(h: string, paidBy?: string) {
   inFlight.delete(h);
-  if (!consumed) return;
+  if (!paidBy) return;
+  lastFrom.set(paidBy, h);
   usedSet.add(h);
   used.push(h);
   mkdirSync(dirname(STORE), { recursive: true });

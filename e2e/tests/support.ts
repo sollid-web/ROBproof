@@ -18,7 +18,6 @@ export const config = (llmEnabled: boolean, signed = false) => ({
 	rpcUrl: "https://rpc.test/",
 	networkPassphrase: PASSPHRASE,
 	demoVault: VAULT,
-	demoOwner: THIEF,
 	agent: "GBEM4UWBC527KWYIPXFGOT76MADWEOGXXKJQSW26T5WHV7UBQXTCBKX7",
 	merchant: "GAMWW6SZRX7QQQVL22D64L2TTPZQQNZGP6OEG4Y7JYRJQJNDUB56BQ7B",
 	attacker: THIEF,
@@ -29,15 +28,12 @@ export const config = (llmEnabled: boolean, signed = false) => ({
 	signed: signed ? { wasmHash: "01", demoVault: LOCKED } : null,
 	token: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
 	quoteToken: "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F",
-	router: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
-	reflector: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
 	smartAccount: { accountWasmHash: "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1", webauthnVerifierAddress: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F" },
 })
 
 export async function open(page: Page, llmEnabled = true) {
 	await page.route(/rpc\.test|fonts\.g/, (r) => r.abort())
 	await page.route("**/api/config", (r) => r.fulfill({ json: config(llmEnabled) }))
-	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
 	await page.goto("/")
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(FIRST_HEADING)
 }
@@ -50,6 +46,8 @@ export const POLICY = { max_spend: xlm(5), cooldown_ms: 10_000n, spent: 0n, last
 /** What the fake Testnet answers. Tests change it to put the vault in another state. */
 export type FakeChain = {
 	owner: string
+	/** Owners of single vaults, by address. */
+	owners?: Record<string, string>
 	policy: typeof POLICY | null
 	/** Rules of agents other than the demo one, by address. */
 	others?: Record<string, typeof POLICY>
@@ -58,6 +56,10 @@ export type FakeChain = {
 	xlm: bigint
 	usdc: bigint
 	down?: boolean
+	/** Every read the page made, as "function address": a balance names whose it is. */
+	reads?: string[]
+	/** Allowance vaults the server finds for the connected owner, newest first. "down" when it can't look. */
+	mine?: string[] | "down"
 	/** Switches the Locked tab on. */
 	locked?: { owner: string; payments: ReturnType<typeof signedPayment>[] }
 	/** Locked vaults the server finds for the connected owner, newest first. "down" when it can't look. */
@@ -94,10 +96,11 @@ async function stubChain(page: Page, chain: FakeChain) {
 		if (op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") return r.abort()
 		const { contractAddress, args } = op.func.invokeContract
 		const target = Address.fromScAddress(contractAddress).toString()
-		const now = BigInt(Math.floor(Date.now() / 1000))
 		const usdcToken = Buffer.from(op.func.toXDR()).includes(contractBytes(config(true).quoteToken))
+		const fn = op.func.invokeContract.functionName.toString()
+		chain.reads?.push(`${fn} ${fn === "balance" ? (scValToNative(args[0]!) as string) : target}`)
 		const answers: Record<string, () => xdr.ScVal> = {
-			owner: () => nativeToScVal((target === LOCKED || chain.found?.includes(target)) && chain.locked ? chain.locked.owner : chain.owner, { type: "address" }),
+			owner: () => nativeToScVal(chain.owners?.[target] ? chain.owners[target] : (target === LOCKED || chain.found?.includes(target)) && chain.locked ? chain.locked.owner : chain.owner, { type: "address" }),
 			get_policy: () => {
 				const agent = scValToNative(args[0]!) as string
 				return nativeToScVal(agent === config(true).agent ? chain.policy : (chain.others?.[agent] ?? null))
@@ -105,13 +108,10 @@ async function stubChain(page: Page, chain: FakeChain) {
 			count: () => nativeToScVal(BigInt(chain.locked?.payments.length ?? 0), { type: "u64" }),
 			payments: () => paymentsVal(chain.locked?.payments ?? []),
 			balance: () => nativeToScVal(usdcToken ? chain.usdc : chain.xlm, { type: "i128" }),
-			decimals: () => nativeToScVal(14, { type: "u32" }),
-			prices: () => nativeToScVal([0n, 300n, 600n].map((ago) => ({ price: 40_000_000_000_000n - ago, timestamp: now - ago }))),
-			router_get_amounts_out: () => nativeToScVal([xlm(1), 4_000_000n]),
 		}
-		const retval = answers[op.func.invokeContract.functionName.toString()]
+		const retval = answers[fn]
 		if (!retval) return r.abort()
-		if (chain.slow && op.func.invokeContract.functionName.toString() === "get_policy") await new Promise((done) => setTimeout(done, chain.slow))
+		if (chain.slow && fn === "get_policy") await new Promise((done) => setTimeout(done, chain.slow))
 		return reply({
 			latestLedger: 1234,
 			minResourceFee: "100",
@@ -141,6 +141,7 @@ const session = (kind) => ({
 	kind, address: "${OWNER}", label: kind === "passkey" ? "Passkey smart account" : "Browser wallet",
 	invoke: (...a) => did(a[1], a, "${TX}"),
 	fund: (...a) => did("fund", a, "${TX}"),
+	prove: () => did("prove", [], { token: "pass-" + (w.calls.filter((c) => c.name === "prove").length), until: Date.now() + 3_000_000 }),
 	disconnect: () => did("disconnect", []),
 })
 export const connectWallet = () => did("connectWallet", [], session("wallet"))
@@ -154,10 +155,13 @@ export async function openWithWallet(page: Page, state: Partial<FakeChain> = {},
 	const chain: FakeChain = { owner: OWNER, policy: POLICY, xlm: xlm(20), usdc: 0n, ...state }
 	await page.route(/fonts\.g/, (r) => r.abort())
 	await page.route("**/api/config", (r) => r.fulfill({ json: config(llmEnabled, !!chain.locked) }))
-	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
-	await page.route("**/api/signed-vaults?owner=*", (r) =>
-		chain.found === "down" ? r.fulfill({ status: 502, json: { error: "Could not read the ledger" } }) : r.fulfill({ json: { vaults: new URL(r.request().url()).searchParams.get("owner") === OWNER ? (chain.found ?? []) : [] } }),
-	)
+	for (const kind of ["vaults", "signed-vaults"]) {
+		await page.route(`**/api/${kind}?owner=*`, (r) => {
+			const found = kind === "vaults" ? chain.mine : chain.found
+			if (found === "down") return r.fulfill({ status: 502, json: { error: "Could not read the ledger" } })
+			return r.fulfill({ json: { vaults: new URL(r.request().url()).searchParams.get("owner") === OWNER ? (found ?? []) : [] } })
+		})
+	}
 	await page.route("**/assets/owner-*.js", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE_OWNER }))
 	await stubChain(page, chain)
 	await page.goto("/")

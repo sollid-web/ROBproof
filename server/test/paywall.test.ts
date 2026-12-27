@@ -55,7 +55,7 @@ function redeem(...events: xdr.ContractEvent[]) {
     ledger: 7,
     events: { contractEventsXdr: [events] },
   }));
-  return verifyPayment(HASH, agent.sign(Buffer.from(paymentProofMessage(HASH))).toString("base64"));
+  return verifyPayment(HASH, Buffer.from(agent.sign(Buffer.from(paymentProofMessage(HASH)))).toString("base64"));
 }
 afterEach(() => mock.restoreAll());
 

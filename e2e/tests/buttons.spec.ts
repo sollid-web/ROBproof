@@ -1,8 +1,8 @@
-import { expect, test, type Page, type Route } from "@playwright/test"
-import { config, connect, FIRST_HEADING, open, openWithWallet, OWN_VAULT, OWNER, signedPayment, THIEF, TX, VAULT } from "./support"
+import { expect, test, type Route } from "@playwright/test"
+import { config, connect, FIRST_HEADING, open, openWithWallet, OWNER, LOCKED, signedPayment, THIEF, VAULT } from "./support"
 
 /** Every button and link outside the owner's controls. */
-const done = (action: string, extra: object = {}) => ({ type: "done", id: "1", ts: new Date().toISOString(), action, vault: VAULT, ok: true, summary: `${action} finished`, txHashes: { a: TX }, steps: [], ...extra })
+const done = (action: string, extra: object = {}) => ({ type: "done", action, vault: VAULT, ok: true, summary: `${action} finished`, ...extra })
 const stream = (r: Route, ...lines: object[]) => r.fulfill({ contentType: "application/x-ndjson", body: lines.map((l) => `${JSON.stringify(l)}\n`).join("") })
 const TESTS = { cooldown: "Test cooldown guardrail", overspend: "Test overspend guardrail", payee: "Test payee allowlist", steal: "Test stolen payment hash", replay: "Test replay protection" }
 
@@ -85,53 +85,6 @@ test("the hero buttons lead to the prompt and to the connect choices", async ({ 
 	await expect(page.getByRole("dialog")).toBeHidden()
 })
 
-test("another vault can be opened, survives a reload, and leads back to the demo", async ({ page }) => {
-	await open(page)
-	await page.goto("/#vault")
-	await page.getByRole("button", { name: "Open another…" }).click()
-	const id = page.getByPlaceholder("C… PolicyGuard vault id")
-	const go = page.getByRole("button", { name: "Open", exact: true })
-	for (const bad of ["", "hello", THIEF, OWN_VAULT.slice(0, -1)]) {
-		await id.fill(bad)
-		await expect(go).toBeDisabled()
-	}
-	await page.getByRole("button", { name: "Cancel" }).click()
-	await expect(id).toHaveCount(0)
-
-	await page.getByRole("button", { name: "Open another…" }).click()
-	await id.fill(` ${OWN_VAULT} `)
-	await go.click()
-	await page.reload()
-	await expect(page.locator(".vault-picker").getByRole("link")).toHaveAttribute("href", new RegExp(OWN_VAULT))
-	await expect(page.getByRole("button", { name: "Reset demo" })).toHaveCount(0)
-	await page.getByRole("button", { name: "Demo", exact: true }).click()
-	await expect(page.locator(".vault-picker").getByRole("link")).toHaveAttribute("href", new RegExp(VAULT))
-})
-
-test("the diagram's signal filters switch on and off", async ({ page }) => {
-	await open(page)
-	await page.goto("/#guards")
-	const all = page.getByRole("button", { name: "Show all signals" })
-	await all.click()
-	const layers = page.getByRole("group", { name: "Routing layers" }).getByRole("button")
-	expect(await layers.count()).toBeGreaterThan(1)
-	for (const l of await layers.all()) {
-		const before = await l.getAttribute("aria-pressed")
-		await l.click()
-		await expect(l).toHaveAttribute("aria-pressed", before === "true" ? "false" : "true")
-	}
-	await all.click()
-	await expect(layers).toHaveCount(0)
-})
-
-test("the live price and its details are shown", async ({ page }) => {
-	await openWithWallet(page)
-	await page.goto("/#vault")
-	await expect(page.locator(".oracle-price")).toContainText("$0.40000")
-	await page.getByText("Details", { exact: true }).click()
-	await expect(page.getByRole("link", { name: /Reflector price feed/ })).toBeVisible()
-})
-
 test("when Stellar cannot be reached the app says so, then recovers by itself", async ({ page }) => {
 	const { chain } = await openWithWallet(page, { down: true })
 	await page.goto("/#vault")
@@ -152,18 +105,19 @@ test("Retry brings the app back once the server is up", async ({ page }) => {
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(FIRST_HEADING)
 })
 
-test("every link points somewhere real, and outside links open safely in a new tab", async ({ page }) => {
+test("the app links only to its own pages, and names vaults instead of printing their addresses", async ({ page }) => {
 	await openWithWallet(page, { locked: { owner: OWNER, payments: [signedPayment(1n)] } })
 	await connect(page)
-	for (const tab of ["demo", "locked", "guards", "vault", "proof"]) {
+	for (const tab of ["demo", "locked", "guards", "vault"]) {
 		await page.goto(`/#${tab}`)
-		const links = await page.locator("a").evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href") ?? "", target: a.getAttribute("target"), rel: a.getAttribute("rel") ?? "" })))
+		const links = await page.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""))
 		expect(links.length).toBeGreaterThan(5)
 		for (const l of links) {
-			if (l.href.startsWith("/guide/")) continue // covered by guide.spec.ts
-			if (l.href.startsWith("#")) expect(l.href).toMatch(/^#(demo|locked|guards|vault|proof)$/)
-			else expect(l).toEqual({ href: expect.stringMatching(/^https:\/\/(stellar\.expert\/explorer\/testnet|lab\.stellar\.org\/r\/testnet)\/(tx|contract|account)\/\w+$/) as string, target: "_blank", rel: "noreferrer" })
+			expect(l).toMatch(/^(#(demo|locked|guards|vault)|\/guide\/.*)$/) // the guide's own links are covered by guide.spec.ts
 		}
+		const seen = await page.locator("body").innerText()
+		for (const vault of [VAULT, LOCKED]) expect(seen).not.toContain(vault.slice(0, 5))
+		expect(seen).not.toMatch(/\b[GC][A-Z2-7]{55}\b/)
 	}
 })
 
@@ -171,7 +125,7 @@ test("every link points somewhere real, and outside links open safely in a new t
 test("there is no button these tests do not know about", async ({ page }) => {
 	const known = [
 		/^Connect$/, /^Try Demo Attack →$/, /^Set up your vault$/, /^(Steal everything|Small, quiet theft|Drain by rapid fire|Dump the treasury)$/,
-		/^Attack the vault$/, /^Or watch it do its real job/, new RegExp(`(${Object.values(TESTS).join("|")}): `), /^Show all signals$/,
+		/^Attack the vault$/, /^Or watch it do its real job/, new RegExp(`(${Object.values(TESTS).join("|")}): `),
 		/^Connect wallet$/, /^Create passkey$/, /^Sign in$/, /^Close$/, /^Open another…$/, /^Reset demo$/,
 		/^Friendbot$/, /^Disconnect$/, /^Save limits$/, /^Turn off agent$/, /^Deposit$/, /^Withdraw$/, /^Create my own vault$/, /^Show me where →$/, /^×$/,
 		/^Add$/, /^Remove$/, /^Rob the vault$/, /^Try four ways to steal$/, /^Use one payment twice$/, /^Make a signed payment$/,
@@ -179,7 +133,7 @@ test("there is no button these tests do not know about", async ({ page }) => {
 	]
 	const unknown = new Set<string>()
 	const sweep = async () => {
-		for (const tab of ["demo", "locked", "guards", "vault", "proof"]) {
+		for (const tab of ["demo", "locked", "guards", "vault"]) {
 			await page.goto(`/#${tab}`)
 			await expect(page.locator(".view:visible h1")).toBeVisible()
 			for (const t of await page.locator("button").allTextContents()) if (!known.some((k) => k.test(t.trim()))) unknown.add(t.trim())
@@ -212,7 +166,6 @@ test("a tab tapped before the page is listening still opens", async ({ page }) =
 	})
 	await page.route(/rpc\.test|fonts\.g/, (r) => r.abort())
 	await page.route("**/api/config", (r) => r.fulfill({ json: config(true) }))
-	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
 	await page.goto("/")
 	await expect(page.getByRole("button", { name: /Test cooldown guardrail/ })).toBeVisible()
 })
