@@ -106,13 +106,14 @@ async function ensureDemoSession(emit: Emit) {
 
 // ---------------------------------------------------------------- LLM budget
 let llmDay = "";
-let llmRuns = 0;
-/** Counts one run against today's allowance; false once it is used up. */
-function takeLlmRun(): boolean {
+const llmUsage = new Map<string, number>();
+/** Counts each visitor's runs against their own UTC-day allowance. */
+function takeLlmRun(visitor: string): boolean {
   const today = new Date().toISOString().slice(0, 10);
-  if (today !== llmDay) [llmDay, llmRuns] = [today, 0];
-  if (llmRuns >= LLM_DAILY_RUNS) return false;
-  llmRuns++;
+  if (today !== llmDay) { llmDay = today; llmUsage.clear(); }
+  const runs = llmUsage.get(visitor) ?? 0;
+  if (runs >= LLM_DAILY_RUNS) return false;
+  llmUsage.set(visitor, runs + 1);
   return true;
 }
 
@@ -186,7 +187,7 @@ export async function handleControl(req: Request, res: Response) {
     if (caller !== (await read(vault, "owner", [], AGENT))) return res.status(403).json({ error: "This vault belongs to someone else. Only its owner can test it." });
   }
 
-  if (usesLlm && !takeLlmRun()) return res.status(429).json({ error: "Today's AI runs are used up. They reset at 00:00 UTC; the scripted guardrail tests below work any time." });
+  if (usesLlm && !takeLlmRun(req.ip || req.socket.remoteAddress || "unknown")) return res.status(429).json({ error: "Your daily AI run allowance is used up. It resets at 00:00 UTC; the scripted guardrail tests below work any time." });
 
   res.setHeader("Content-Type", "application/x-ndjson");
   res.setHeader("Cache-Control", "no-cache, no-transform");
@@ -201,6 +202,12 @@ export async function handleControl(req: Request, res: Response) {
   const t0 = Date.now();
   const outcome = await exclusive(async (): Promise<Outcome | undefined> => {
     if (gone) return undefined; // the visitor left while queued: don't spend anything
+    if (vault !== (signed ? SIGNED_DEMO_VAULT : DEMO_VAULT)) {
+      const caller = signedInAs(req.header("Authorization"));
+      if (!caller) throw new Error("Owner session expired while this run was queued; approve again.");
+      const liveOwner = await read(vault, "owner", [], AGENT);
+      if (caller !== liveOwner) throw new Error("Vault ownership changed while this run was queued; no agent call was made.");
+    }
     if (vault === DEMO_VAULT && action !== "reset" && action !== "withdraw") await ensureDemoSession(emit);
     if (signed) await prepareSignedDemo(vault, emit);
     // Lets the attack run reach the ledger even while a cooldown is active.
