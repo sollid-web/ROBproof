@@ -232,10 +232,17 @@ fn current_generation(env: &Env) -> u32 {
 
 fn load_policy(env: &Env, agent: &Address) -> Result<AgentPolicy, Error> {
     let generation = current_generation(env);
-    let policy_generation: u32 = env.storage().persistent()
-        .get(&DataKey::PolicyGeneration(agent.clone())).unwrap_or(0);
-    if policy_generation != generation { return Err(Error::AgentNotAuthorized); }
-    env.storage().persistent().get(&DataKey::Policy(agent.clone()))
+    let policy_generation: u32 = env
+        .storage()
+        .persistent()
+        .get(&DataKey::PolicyGeneration(agent.clone()))
+        .unwrap_or(0);
+    if policy_generation != generation {
+        return Err(Error::AgentNotAuthorized);
+    }
+    env.storage()
+        .persistent()
+        .get(&DataKey::Policy(agent.clone()))
         .ok_or(Error::AgentNotAuthorized)
 }
 
@@ -243,7 +250,9 @@ fn save_policy(env: &Env, agent: &Address, policy: &AgentPolicy) {
     let key = DataKey::Policy(agent.clone());
     env.storage().persistent().set(&key, policy);
     let generation_key = DataKey::PolicyGeneration(agent.clone());
-    env.storage().persistent().set(&generation_key, &current_generation(env));
+    env.storage()
+        .persistent()
+        .set(&generation_key, &current_generation(env));
     env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
     env.storage().persistent().extend_ttl(&generation_key, TTL_THRESHOLD, TTL_EXTEND_TO);
     bump_instance(env);
@@ -346,7 +355,9 @@ impl PolicyGuard {
         let previous = owner(&env);
         previous.require_auth();
         env.storage().instance().set(&DataKey::Owner, &new_owner);
-        let next_generation = current_generation(&env).checked_add(1).expect("policy generation overflow");
+        let next_generation = current_generation(&env)
+            .checked_add(1)
+            .expect("policy generation overflow");
         env.storage().instance().set(&DataKey::Generation, &next_generation);
         bump_instance(&env);
         OwnershipTransferred {
@@ -426,7 +437,10 @@ impl PolicyGuard {
             price.timestamp
         };
         let now_s = env.ledger().timestamp();
-        if price.price <= 0 || price_ts > now_s || now_s - price_ts > cfg.max_oracle_age_s {
+        if price.price <= 0
+            || price_ts > now_s
+            || now_s - price_ts > cfg.max_oracle_age_s
+        {
             return Err(Error::OracleStale);
         }
 
@@ -497,9 +511,14 @@ impl PolicyGuard {
 
     pub fn get_policy(env: Env, agent: Address) -> Option<AgentPolicy> {
         let generation = current_generation(&env);
-        let policy_generation: u32 = env.storage().persistent()
-            .get(&DataKey::PolicyGeneration(agent.clone())).unwrap_or(0);
-        if policy_generation != generation { return None; }
+        let policy_generation: u32 = env
+            .storage()
+            .persistent()
+            .get(&DataKey::PolicyGeneration(agent.clone()))
+            .unwrap_or(0);
+        if policy_generation != generation {
+            return None;
+        }
         env.storage().persistent().get(&DataKey::Policy(agent))
     }
 
