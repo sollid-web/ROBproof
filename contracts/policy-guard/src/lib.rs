@@ -227,7 +227,10 @@ fn bump_instance(env: &Env) {
 }
 
 fn current_generation(env: &Env) -> u32 {
-    env.storage().instance().get(&DataKey::Generation).unwrap_or(0)
+    env.storage()
+        .instance()
+        .get(&DataKey::Generation)
+        .unwrap_or(0)
 }
 
 fn load_policy(env: &Env, agent: &Address) -> Result<AgentPolicy, Error> {
@@ -253,8 +256,12 @@ fn save_policy(env: &Env, agent: &Address, policy: &AgentPolicy) {
     env.storage()
         .persistent()
         .set(&generation_key, &current_generation(env));
-    env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
-    env.storage().persistent().extend_ttl(&generation_key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    env.storage()
+        .persistent()
+        .extend_ttl(&generation_key, TTL_THRESHOLD, TTL_EXTEND_TO);
     bump_instance(env);
 }
 
@@ -345,7 +352,9 @@ impl PolicyGuard {
         env.storage()
             .persistent()
             .remove(&DataKey::Policy(agent.clone()));
-        env.storage().persistent().remove(&DataKey::PolicyGeneration(agent.clone()));
+        env.storage()
+            .persistent()
+            .remove(&DataKey::PolicyGeneration(agent.clone()));
         bump_instance(&env);
         AgentRevoked { agent }.publish(&env);
     }
@@ -358,7 +367,9 @@ impl PolicyGuard {
         let next_generation = current_generation(&env)
             .checked_add(1)
             .expect("policy generation overflow");
-        env.storage().instance().set(&DataKey::Generation, &next_generation);
+        env.storage()
+            .instance()
+            .set(&DataKey::Generation, &next_generation);
         bump_instance(&env);
         OwnershipTransferred {
             previous,
@@ -437,10 +448,7 @@ impl PolicyGuard {
             price.timestamp
         };
         let now_s = env.ledger().timestamp();
-        if price.price <= 0
-            || price_ts > now_s
-            || now_s - price_ts > cfg.max_oracle_age_s
-        {
+        if price.price <= 0 || price_ts > now_s || now_s - price_ts > cfg.max_oracle_age_s {
             return Err(Error::OracleStale);
         }
 
