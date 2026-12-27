@@ -174,11 +174,11 @@ test("the owner can copy their vault's address, which is not on show", async ({ 
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(OWN_VAULT)
 })
 
-test("when Stellar is busy, the page says so in plain words", async ({ page }) => {
-	await page.route("**/api/control/**", (r) =>
-		r.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "done", action: "payee", vault: VAULT, ok: false, summary: "preflight queue full; retry later" })}\n` }),
-	)
-	await openWithWallet(page, { ...mine, mine: [] })
-	await attack(page)
-	await expect(page.locator(".trace-result")).toContainText("Stellar’s test network is busy right now")
-})
+for (const summary of ["preflight queue full; retry later", `sendTransaction TRY_AGAIN_LATER for ${TX}: `]) {
+	test(`when Stellar is busy ("${summary.slice(0, 31)}"), the page says so in plain words`, async ({ page }) => {
+		await page.route("**/api/control/**", (r) => r.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "done", action: "payee", vault: VAULT, ok: false, summary })}\n` }))
+		await openWithWallet(page, { ...mine, mine: [] })
+		await attack(page)
+		await expect(page.locator(".trace-result")).toHaveText("✖ Stellar’s test network is busy right now. Wait a minute, then try again.")
+	})
+}

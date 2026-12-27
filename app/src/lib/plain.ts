@@ -37,12 +37,12 @@ const WHEN_OK: [RegExp, string][] = [
 ]
 const ALWAYS: [RegExp, string][] = [
 	[SETUP, "Setup needed: This vault hasn’t been turned on yet. Switch to the Vault tab to set rules."],
-	[/queue full|retry later/i, "Stellar’s test network is busy right now. Wait a minute, then try again."],
+	[/queue full|retry later|try.again.later/i, "Stellar’s test network is busy right now. Wait a minute, then try again."],
 	[/^Vault balance changed outside the policy/, "Warning: Unapproved balance change"],
 	[/^Session budget exhausted/, "The agent’s spending limit is used up. Reset it in the Vault tab, then try again."],
 ]
 export function plainSummary({ ok, summary }: { ok: boolean; summary: string }): string {
-	return [...ALWAYS, ...(ok ? WHEN_OK : [])].find(([re]) => re.test(summary))?.[1] ?? summary
+	return [...ALWAYS, ...(ok ? WHEN_OK : [])].find(([re]) => re.test(summary))?.[1] ?? withoutAddresses(summary)
 }
 
 const LABELS: [RegExp, string][] = [
