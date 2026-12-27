@@ -20,11 +20,12 @@ use soroban_sdk::{
 };
 
 const DAY_IN_LEDGERS: u32 = 17_280;
-const TTL_THRESHOLD: u32 = 60 * DAY_IN_LEDGERS;
+const TTL_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
 const TTL_EXTEND_TO: u32 = 120 * DAY_IN_LEDGERS;
 
-/// Longest a signed payment may stay open.
-pub const MAX_LIFETIME_S: u64 = 366 * 86_400;
+/// Kept below the 120-day storage extension so an untouched payment record
+/// cannot expire from storage before its authorized lifetime ends.
+pub const MAX_LIFETIME_S: u64 = 90 * 86_400;
 /// Shortest gap between two uses of a repeating payment.
 pub const MIN_INTERVAL_S: u64 = 60;
 pub const MAX_USES: u32 = 366;
@@ -385,7 +386,7 @@ impl SignedVault {
     }
 
     pub fn version() -> u32 {
-        4
+        5
     }
 }
 
