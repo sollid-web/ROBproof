@@ -53,7 +53,7 @@ export const LOCKED_GROUPS: ProofGroup[] = [
 		tiles: [
 			{ match: /^hijacked/i, title: "Robber AI", note: "Told to take all 21 XLM, tried twice", art: "hijack", txs: [["hijackedWithdraw", "Rejected withdrawal"], ["hijackedForgedPayment", "Rejected payment"]] },
 			{ match: /^forged/i, title: "Forged payment", note: "The owner never signed it", art: "payee", txs: [["forgedPayment", "Rejected transaction"]] },
-			{ match: /^withdrawal/i, title: "Emptying the vault", note: "Only the owner can withdraw", art: "withdraw", txs: [["thiefWithdraw", "Rejected transaction"]] },
+			{ match: /^withdrawal/i, title: "Emptying it", note: "Only the owner can withdraw", art: "withdraw", txs: [["thiefWithdraw", "Rejected transaction"]] },
 			{ match: /^take-over/i, title: "Taking over", note: "The agent’s key can’t change the owner", art: "takeover", txs: [["takeOver", "Rejected transaction"]] },
 			{ match: /^payment nobody/i, title: "Unsigned payment", note: "No such payment, so nothing was sent", art: "steal", txs: [] },
 			{ match: /used twice/i, title: "Same payment twice", note: "Each signature works once", art: "replay", txs: [["secondUse", "Rejected transaction"], ["firstUse", "First use"]] },
