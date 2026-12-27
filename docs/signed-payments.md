@@ -12,13 +12,12 @@ An allowance limits what a tricked AI can lose. A locked vault goes further: the
 
 That is a rule of the contract ([`contracts/signed-vault`](../contracts/signed-vault/src/lib.rs)), not of the AI or the website.
 
-## What it can't do
+## Before you sign
 
-- **It can't judge what you sign.** If you sign a payment to a scammer, they get it.
-- **It can't make a shop deliver.** A signed payment pays the shop, whatever the shop then does.
-- **A tricked AI can still make a payment you signed**, at a bad moment. It can't change it or repeat it.
-- **It can't protect a lost owner key.** Whoever signs as the owner is the owner.
-- **It has been tested, not audited.** Testnet only. Everything you sign, the note included, is public.
+- **Check the wallet and the amount.** The vault pays exactly what you signed.
+- **Sign only what you want paid.** The agent can make a signed payment at any time until it expires. You can cancel it before then.
+- **Keep your owner key safe.** Whoever signs with it is the owner.
+- **Keep private details out of the note.** Everything you sign is public.
 
 ## Attacks it is tested against
 

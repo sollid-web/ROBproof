@@ -30,8 +30,6 @@ The agent in the live demo does this job with free test money. You can watch it 
 
 A limit saves you from approving every small payment. A signature is for payments you want to decide yourself. You can use both. The contracts enforce these rules, so the AI is never trusted to follow them.
 
-> **What a hijacked agent can still do in an allowance vault:** spend up to its remaining limit, but only with approved payees or on oracle-priced swaps back into the vault. The loss is bounded, not zero.
-
 ## From your account and back
 
 1. **Connect** your Stellar wallet. A passkey works too, if you'd rather approve with your device's screen lock.
@@ -190,7 +188,7 @@ A vault's address and history stay public on Stellar, like every contract's. The
 | The agent can call | `pay(agent, to, amount)` and `swap` | `pay(id)`, with no wallet or amount in it |
 | A hijacked agent can | Spend what is left of the limit, on approved wallets | Make a payment the owner signed, at a bad moment |
 
-A locked vault can't judge what its owner signs: a payment signed to a scammer pays the scammer. The rules, limits and attacks it is tested against are in [docs/signed-payments.md](docs/signed-payments.md).
+The locked vault's rules, and the attacks it is tested against, are in [docs/signed-payments.md](docs/signed-payments.md).
 
 ## Proof
 
@@ -292,14 +290,13 @@ The demo locked vault held 23 XLM before and after these thefts.
 - **Payments are x402-style.** The vault itself pays and the API verifies the settled transaction on-chain, instead of using the x402 facilitator protocol.
 - **Waiting times follow the ledger clock**, which moves about every 5 seconds.
 - **Keys:** the server holds the demo vault's owner key, the agent's key and a fee relayer that only accepts a fixed list of calls. A visitor's own vault is controlled only by that visitor's wallet or passkey, and only that visitor can run our agent on it. Passes are kept in memory, so after a restart the owner approves once more.
-- **Testnet only.** Use test money. The contracts have not had an outside audit.
 
 ## How it's tested
 
 | What | How |
 |---|---|
 | Smart contracts | 19 unit tests for the allowance vault, 16 for the locked vault |
-| AI agent and server | 39 and 38 unit tests, including owner-only runs, sign-in on a new device and payments in a worthless token |
+| AI agent and server | 40 and 38 unit tests, including owner-only runs, sign-in on a new device and payments in a worthless token |
 | Every page, button and message | Playwright tests in Chromium with a stand-in network |
 | A wallet owner on Testnet | Connects, creates a vault, deposits, sets rules, lets the agent buy a report, sees an attack fail on-chain, withdraws, turns the agent off, then opens the same vault in a browser with no saved data. A throwaway key signs in place of the wallet app's window |
 | A passkey owner on Testnet | The same trip with a passkey. Strangers can't run the agent on either owner's vault |

@@ -11,7 +11,7 @@
 //! signature on that exact payment. What it can't give: protection from an owner who signs a bad
 //! payment or loses their key, or from a shop that doesn't deliver.
 //!
-//! Tested, not audited. Testnet only.
+//! Runs on Stellar Testnet.
 #![no_std]
 
 use soroban_sdk::{
