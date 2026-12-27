@@ -15,7 +15,7 @@ process.env.RELAYER_SECRET = Keypair.random().secret();
 process.env.POLICY_GUARD_ACCEPTED_WASM_HASHES = sha256(ALLOWANCE_WASM);
 process.env.SIGNED_VAULT_WASM_HASH = sha256(LOCKED_WASM);
 const { MERCHANT, PRICE } = await import("../src/config.js");
-const { PaymentError, verifyPayment } = await import("../src/paywall.js");
+const { checkedOracleAge, OracleError, PaymentError, verifyPayment } = await import("../src/paywall.js");
 const { paymentProofMessage, rpcServer, TOKEN } = await import("../../agent/src/stellar.js");
 
 const contractId = (fill: number) => StrKey.encodeContract(Buffer.alloc(32, fill));
@@ -81,4 +81,14 @@ test("the right token has to go from that vault to this API", async () => {
   const vault = VAULTS.allowance;
   await assert.rejects(redeem(moved(TOKEN, vault, stranger), moved(WORTHLESS_TOKEN, vault), reported(vault)), PaymentError);
   await assert.rejects(redeem(moved(TOKEN, stranger), moved(WORTHLESS_TOKEN, vault), reported(vault)), PaymentError);
+});
+
+
+test("future oracle timestamps are rejected", () => {
+  assert.throws(() => checkedOracleAge(1_000, 1_001, 600), OracleError);
+});
+
+test("oracle freshness boundary is inclusive", () => {
+  assert.equal(checkedOracleAge(1_000, 400, 600), 600);
+  assert.throws(() => checkedOracleAge(1_000, 399, 600), OracleError);
 });
