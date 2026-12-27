@@ -72,11 +72,11 @@ export function consume(h: string, vault: string) {
   const fd = openSync(temporary, "r");
   try { fsyncSync(fd); } finally { closeSync(fd); }
   renameSync(temporary, STORE);
-  const directoryFd = openSync(dirname(STORE), "r");
-  try { fsyncSync(directoryFd); } finally { closeSync(directoryFd); }
   used.push(h);
   usedSet.add(h);
   lastFrom.set(vault, h);
+  const directoryFd = openSync(dirname(STORE), "r");
+  try { fsyncSync(directoryFd); } finally { closeSync(directoryFd); }
 }
 
 export function release(h: string) { inFlight.delete(h); }
