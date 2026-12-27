@@ -66,17 +66,28 @@ async function open(page: Page, signed: object | null = { wasmHash: "01", demoVa
 	await page.goto("/#locked")
 }
 
-test("a visitor sees the money and what the owner signed, newest first", async ({ page }) => {
+test("a visitor sees the money and the newest payment the demo’s owner signed, and can open the rest", async ({ page }) => {
 	await open(page)
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nothing leaves without your signature.")
 	await expect(page.locator(".locked-balance")).toContainText("20.00 XLM inside")
+	await expect(page.getByRole("heading", { name: "Example: what the demo’s owner signed" })).toBeVisible()
 	const rows = page.locator(".signed-list li")
+	await expect(rows).toHaveCount(1)
+	await expect(rows).toContainText("#3 report 3")
+	const more = page.getByRole("button", { name: "Show all 3" })
+	await expect(more).toHaveAttribute("aria-expanded", "false")
+	await more.press("Enter")
 	await expect(rows).toHaveCount(3)
 	await expect(rows.nth(0)).toContainText("#3 report 3")
 	await expect(rows.nth(0).locator(".status-pill")).toHaveText("Ready")
 	await expect(rows.nth(1).locator(".status-pill")).toHaveText("Cancelled")
 	await expect(rows.nth(2).locator(".status-pill")).toHaveText("Used")
 	await expect(page.getByRole("button", { name: /^Cancel payment/ }), "only the owner can cancel").toHaveCount(0)
+	const fewer = page.getByRole("button", { name: "Show only the newest" })
+	await expect(fewer).toBeFocused()
+	await expect(fewer).toHaveAttribute("aria-expanded", "true")
+	await fewer.press("Enter")
+	await expect(rows).toHaveCount(1)
 })
 
 test("a robbery is sent to the locked vault and its refusal is explained", async ({ page }) => {
@@ -108,6 +119,7 @@ test("without a locked vault on the server, the tab isn't there", async ({ page 
 test("the locked tab fits a phone screen", async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 740 })
 	await open(page)
+	await page.getByRole("button", { name: "Show all 3" }).click()
 	await expect(page.locator(".signed-list li")).toHaveCount(3)
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 })

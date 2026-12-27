@@ -10,7 +10,8 @@ async function openLocked(page: Page, payments = [signedPayment(1n, { uses_left:
 	const wallet = await openWithWallet(page, { locked: { owner, payments } })
 	await connect(page)
 	await page.goto("/#locked")
-	await expect(page.locator(".signed-list li")).toHaveCount(payments.length)
+	// An owner sees every payment. Anyone else is looking at the demo, which shows its newest.
+	await expect(page.locator(".signed-list li")).toHaveCount(owner === OWNER ? payments.length : 1)
 	return wallet
 }
 

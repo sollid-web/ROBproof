@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { type Chain } from "../lib/chain"
 import { fmtXlm, type AppConfig } from "../lib/config"
 import { explainFailure } from "../lib/failure"
@@ -125,6 +125,7 @@ type OwnerProps = {
 function OwnerSide({ cfg, connection, vaultId, own, isOwner, owner, payments, refresh }: OwnerProps) {
 	const { session, connecting, connect } = connection
 	const toast = useToast()
+	const example = !own.id && !isOwner
 	const [busy, setBusy] = useState<string | null>(null)
 	const [amount, setAmount] = useState("10")
 
@@ -150,10 +151,10 @@ function OwnerSide({ cfg, connection, vaultId, own, isOwner, owner, payments, re
 	return (
 		<section className="panel panel-secondary">
 			<header className="panel-head">
-				<h2>What the owner signed</h2>
+				<h2>{example ? "Example: what the demo’s owner signed" : "What the owner signed"}</h2>
 				{session && <Account value={session.address} you={isOwner} />}
 			</header>
-			<PaymentList payments={payments} canCancel={isOwner} busy={busy} onCancel={(id) => void invoke(`cancel-${id}`, "cancel", { id }, `Payment ${id} cancelled`)} />
+			<PaymentList key={vaultId} payments={payments} newestOnly={example} canCancel={isOwner} busy={busy} onCancel={(id) => void invoke(`cancel-${id}`, "cancel", { id }, `Payment ${id} cancelled`)} />
 
 			{session && own.vaults === null && (
 				<div className="row">
@@ -235,13 +236,16 @@ function OwnerSide({ cfg, connection, vaultId, own, isOwner, owner, payments, re
 
 const PILL = { Ready: "approved", Waiting: "pending", Used: "neutral", Expired: "neutral", Cancelled: "neutral" } as const
 
-function PaymentList({ payments, canCancel, busy, onCancel }: { payments: SignedPayment[] | undefined; canCancel: boolean; busy: string | null; onCancel: (id: bigint) => void }) {
+/** `newestOnly` is for the demo vault, where every visitor's test adds a payment. An owner always sees all of theirs. */
+function PaymentList({ payments, newestOnly, canCancel, busy, onCancel }: { payments: SignedPayment[] | undefined; newestOnly: boolean; canCancel: boolean; busy: string | null; onCancel: (id: bigint) => void }) {
+	const [all, setAll] = useState(false)
+	const listId = useId()
 	if (!payments) return <p className="muted">Reading the vault…</p>
 	if (payments.length === 0) return <p className="muted">Nothing signed yet, so the AI can’t pay anyone.</p>
 	const now = Math.floor(Date.now() / 1000)
-	return (
-		<ul className="signed-list">
-			{payments.map((p) => {
+	const list = (
+		<ul className="signed-list" id={listId}>
+			{(newestOnly && !all ? payments.slice(0, 1) : payments).map((p) => {
 				const status = statusOf(p, now)
 				return (
 					<li key={String(p.id)}>
@@ -264,6 +268,17 @@ function PaymentList({ payments, canCancel, busy, onCancel }: { payments: Signed
 				)
 			})}
 		</ul>
+	)
+	if (!newestOnly || payments.length === 1) return list
+	return (
+		<>
+			{list}
+			<div className="row signed-more">
+				<button className="btn btn-ghost small" type="button" aria-expanded={all} aria-controls={listId} onClick={() => setAll(!all)}>
+					{all ? "Show only the newest" : `Show all ${payments.length}`}
+				</button>
+			</div>
+		</>
 	)
 }
 
