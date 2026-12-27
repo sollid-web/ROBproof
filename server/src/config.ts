@@ -14,9 +14,9 @@ export const MERCHANT = env("MERCHANT_PUBLIC");
 export const PRICE = BigInt(env("PRICE_STROOPS"));
 export const MAX_PAYMENT_AGE_S = Number(process.env.MAX_PAYMENT_AGE_S ?? 300);
 
-/** Current PolicyGuard build (has `swap`); new vaults are deployed from it. */
+/** Current PolicyGuard v4 build (has `swap` and transfer-generation revocation); new vaults are deployed from it. */
 export const POLICY_GUARD_WASM_HASH = env("POLICY_GUARD_WASM_HASH");
-/** Builds whose `agent_payment` events the paywall accepts (v1 to v3). */
+/** Builds whose `agent_payment` events the paywall accepts (v1 to v4). */
 export const ACCEPTED_WASM_HASHES = (process.env.POLICY_GUARD_ACCEPTED_WASM_HASHES ?? POLICY_GUARD_WASM_HASH)
   .split(",")
   .map((s) => s.trim())
