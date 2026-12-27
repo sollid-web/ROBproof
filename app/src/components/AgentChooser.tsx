@@ -7,7 +7,7 @@ import "../owner-choices.css"
 
 const GUIDE = "https://github.com/sollid-web/orbit-guard/blob/main/docs/own-agent.md"
 
-/** The owner picks whose rules they are setting: the demo agent's, or their own agent's. */
+/** The owner picks whose rules they are setting: OrbitGuard's agent's, or their own agent's. */
 export function AgentChooser({
 	cfg,
 	vaultId,
@@ -21,7 +21,7 @@ export function AgentChooser({
 	vaultId: string
 	owner: string | undefined
 	agent: AgentChoice
-	/** The demo agent has rules on this vault, so it can spend too. */
+	/** OrbitGuard's agent has rules on this vault, so it can spend too. */
 	demoActive: boolean
 	busy: string | null
 	onTurnOffDemo: () => void
@@ -33,7 +33,7 @@ export function AgentChooser({
 
 	return (
 		<fieldset className="agent-choice">
-			<legend>Which agent?</legend>
+			<legend>Choose this vault’s agent</legend>
 			<label>
 				<input
 					type="radio"
@@ -49,8 +49,8 @@ export function AgentChooser({
 					}}
 				/>
 				<span>
-					<strong>Demo agent</strong>
-					<span className="muted small">Runs here, in the Demo and Guards tabs</span>
+					<strong>OrbitGuard agent</strong>
+					<span className="muted small">Ready to use. Nothing to install</span>
 				</span>
 			</label>
 			<label>
@@ -111,10 +111,10 @@ export function AgentChooser({
 			{agent.own && demoActive && (
 				<div className="notice">
 					<p>
-						The demo agent <Addr value={cfg.agent} /> still has its own limit on this vault, so both agents can spend.
+						The OrbitGuard agent <Addr value={cfg.agent} /> still has its own limit on this vault, so both agents can spend.
 					</p>
 					<button type="button" className="btn small" disabled={!!busy} onClick={onTurnOffDemo}>
-						{busy === "revoke" ? <><Spinner /> Signing…</> : "Turn off demo agent"}
+						{busy === "revoke" ? <><Spinner /> Signing…</> : "Turn off OrbitGuard agent"}
 					</button>
 				</div>
 			)}

@@ -162,7 +162,7 @@
 						<tbody>
 							<tr><th>Spending limit</th><td>The most the agent can spend in total until you save again. It is not a daily limit and doesn’t refill by itself on your own vault.</td></tr>
 							<tr><th>Wait between payments</th><td>How long the agent must wait before it can pay again.</td></tr>
-							<tr><th>Which agent?</th><td>Whose rules you are setting: the demo agent’s, or <a href="#own-agent">your own agent’s</a>.</td></tr>
+							<tr><th>Choose this vault’s agent</th><td>Who may spend from the vault: the OrbitGuard agent, which is ready to use, or <a href="#own-agent">your own agent</a>.</td></tr>
 							<tr><th>Approved wallets</th><td>The only wallets the agent may pay, up to 16. <b>Add</b> and <b>Remove</b> change nothing on the vault until you save.</td></tr>
 							<tr><th>Save limits</th><td>Applies the rules, approved wallets included, and sets what the agent has spent back to zero.</td></tr>
 							<tr><th>Deposit</th><td>Moves XLM from your account into the vault.</td></tr>
@@ -188,16 +188,16 @@
 
 				<section id="own-agent">
 					<h2>Use your own agent</h2>
-					<p>The demo agent is only an example. A vault keeps separate rules for each agent, so you can give your own agent an allowance. It runs on your computer with its own key, and the website only needs its public address.</p>
+					<p>The OrbitGuard agent is ready to use and runs on this website. It is the same agent you see on the Demo page, but on your vault it follows your rules. A vault keeps separate rules for each agent, so you can also give your own agent an allowance. Yours runs on your computer with its own key, and the website only needs its public address.</p>
 					<ol class="g-steps">
 						<li><strong>Get the code.</strong> You need Node 22.12 or later: <code>git clone https://github.com/sollid-web/orbit-guard.git</code>, then <code>npm install</code> in that folder.</li>
 						<li><strong>Make the agent’s key:</strong> <code>npm run own-agent -- create</code>. It prints an address that starts with G. The key stays in a file on your computer. Never share that file.</li>
-						<li><strong>Tell your vault.</strong> On the Vault page, under <b>Which agent?</b>, choose <b>My own agent</b>, paste the address and press <b>Use this agent</b>.</li>
+						<li><strong>Tell your vault.</strong> On the Vault page, under <b>Choose this vault’s agent</b>, choose <b>My own agent</b>, paste the address and press <b>Use this agent</b>.</li>
 						<li><strong>Choose who it may pay.</strong> Under <b>Approved wallets</b>, paste a wallet and press <b>Add</b>. Then press <b>Turn on rules</b>.</li>
 						<li><strong>Let it pay:</strong> <code>npm run own-agent -- pay G… 1 --vault C…</code> sends 1 XLM to an approved wallet.</li>
 						<li><strong>Try to break the rule.</strong> Pay a wallet you did not approve and add <code>--force</code>. The vault refuses it with “PayeeNotAllowed”, and the failed transaction is public.</li>
 					</ol>
-					<p><b>Turn off agent</b> stops your own agent in the same way as the demo one. The page asks you to do that before you switch back to the demo agent. If the demo agent also has rules on your vault, both can spend: press <b>Turn off demo agent</b> if you don’t need it.</p>
+					<p><b>Turn off agent</b> stops your own agent in the same way as the OrbitGuard agent. The page asks you to do that before you switch back to the OrbitGuard agent. If the OrbitGuard agent also has rules on your vault, both can spend: press <b>Turn off OrbitGuard agent</b> if you don’t need it.</p>
 					<div class="g-note"><strong>Keep the two keys apart.</strong> Never give an agent your owner key. With it, the agent could change its own rules.</div>
 				</section>
 

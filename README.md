@@ -73,7 +73,7 @@ On another device that has your passkey, choose **Sign in**: OrbitGuard finds yo
 
 ### Optional: use your own agent
 
-A vault keeps separate rules for each agent. `npm run own-agent -- create` makes a key for your agent on your computer; paste its public address in the **Vault** tab under **Which agent?**, approve the wallets it may pay, and turn on its rules. Then it can pay from the command line, or from your own code. Steps: [docs/own-agent.md](docs/own-agent.md).
+A vault keeps separate rules for each agent. `npm run own-agent -- create` makes a key for your agent on your computer; paste its public address in the **Vault** tab under **Choose this vault’s agent**, approve the wallets it may pay, and turn on its rules. Then it can pay from the command line, or from your own code. Steps: [docs/own-agent.md](docs/own-agent.md).
 
 ## Run it on your computer
 

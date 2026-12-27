@@ -122,7 +122,7 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 									agent={agent}
 									demoActive={demoAgentActive}
 									busy={busy}
-									onTurnOffDemo={() => void invoke("revoke", { agent: cfg.agent }, "Demo agent turned off")}
+									onTurnOffDemo={() => void invoke("revoke", { agent: cfg.agent }, "OrbitGuard agent turned off")}
 								/>
 								<PolicyCard
 									// A fresh form per agent, and again once that agent's rules have loaded.
