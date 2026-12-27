@@ -9,6 +9,8 @@ export const THIEF = "GDLTXZBHPNJJFSOOA2WKN3KQTVE7ULKKY4RNWDTWQA4M3PJJQJ7TAHZV"
 export const OWNER = "GCMCTO3O54IESJ3JMZ3YA4RTKBDOFIKULDIRAP67QGN44A7KAWLNJ5AI"
 export const LOCKED = "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F"
 export const SHOP = "GAMWW6SZRX7QQQVL22D64L2TTPZQQNZGP6OEG4Y7JYRJQJNDUB56BQ7B"
+/** The first page opens on what RobProof is for. */
+export const FIRST_HEADING = "Give your AI agent a budget, not your wallet."
 export const TX = "ab".repeat(32)
 const PASSPHRASE = "Test SDF Network ; September 2015"
 export const config = (llmEnabled: boolean, signed = false) => ({
@@ -37,7 +39,7 @@ export async function open(page: Page, llmEnabled = true) {
 	await page.route("**/api/config", (r) => r.fulfill({ json: config(llmEnabled) }))
 	await page.route("**/api/audit", (r) => r.fulfill({ json: { proof: null, live: [] } }))
 	await page.goto("/")
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assume your AI agent gets hacked.")
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(FIRST_HEADING)
 }
 
 // ------------------------------------------------------------------ fake chain

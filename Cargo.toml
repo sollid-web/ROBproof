@@ -7,8 +7,8 @@ edition = "2024"
 license = "Apache-2.0"
 version = "0.0.2"
 authors = ["sollid-web"]
-homepage = "https://github.com/sollid-web/orbit-guard"
-repository = "https://github.com/sollid-web/orbit-guard"
+homepage = "https://github.com/sollid-web/ROBproof"
+repository = "https://github.com/sollid-web/ROBproof"
 
 [profile.release]
 opt-level = "z"

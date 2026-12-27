@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 import { nativeToScVal, SorobanDataBuilder, TransactionBuilder, Address, type xdr } from "@stellar/stellar-sdk"
-import { paymentsVal } from "./support"
+import { FIRST_HEADING, paymentsVal } from "./support"
 
 /** The Locked tab for a visitor with no wallet. The server and Stellar RPC are stubbed. */
 const VAULT = "CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM"
@@ -103,7 +103,7 @@ test("a robbery is sent to the locked vault and its refusal is explained", async
 
 test("without a locked vault on the server, the tab isn't there", async ({ page }) => {
 	await open(page, null)
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assume your AI agent gets hacked.")
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(FIRST_HEADING)
 	await expect(page.getByRole("navigation").getByRole("link", { name: "Locked" })).toHaveCount(0)
 })
 

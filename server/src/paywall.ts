@@ -1,12 +1,12 @@
 /**
- * x402-style paywall: payment verification against PolicyGuard events and the
+ * x402-style paywall: payment verification against vault and token events, and the
  * Reflector SEP-40 premium signal (price, momentum, 1h volatility, freshness).
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Account, BASE_FEE, Contract, Keypair, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import { NETWORK_PASSPHRASE, paymentProofMessage, REFLECTOR, rpcServer } from "../../agent/src/stellar.js";
+import { NETWORK_PASSPHRASE, paymentProofMessage, REFLECTOR, rpcServer, TOKEN } from "../../agent/src/stellar.js";
 import { DATA_DIR, MERCHANT, PRICE, MAX_PAYMENT_AGE_S, ACCEPTED_WASM_HASHES } from "./config.js";
 
 // ---------------------------------------------------------------- PolicyGuard identity
@@ -88,6 +88,24 @@ function signedByAgent(agent: string, hash: string, sigB64: string | undefined):
   }
 }
 
+const emitterOf = (ev: xdr.ContractEvent) => (ev.contractId ? StrKey.encodeContract(Buffer.from(ev.contractId.value)) : undefined);
+
+/**
+ * How much of the token this API charges in went from `vault` to us, from the token's own `transfer` events.
+ * A vault's `agent_payment` event doesn't name a token, and its owner may have made it with a worthless one.
+ */
+function received(events: xdr.ContractEvent[], vault: string): bigint {
+  let total = 0n;
+  for (const ev of events) {
+    if (emitterOf(ev) !== TOKEN) continue;
+    const [name, from, to] = ev.body.v0.topics.map((t) => scValToNative(t) as unknown);
+    if (name !== "transfer" || from !== vault || to !== MERCHANT) continue;
+    const amount: unknown = scValToNative(ev.body.v0.data);
+    if (typeof amount === "bigint") total += amount;
+  }
+  return total;
+}
+
 export async function verifyPayment(hash: string, sigB64?: string): Promise<VerifiedPayment> {
   const tx = await rpcServer.getTransaction(hash);
   if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new PaymentError("Transaction not found on Stellar Testnet (yet)");
@@ -97,13 +115,13 @@ export async function verifyPayment(hash: string, sigB64?: string): Promise<Veri
   if (ageS > MAX_PAYMENT_AGE_S) throw new PaymentError(`Payment is too old (${ageS}s > ${MAX_PAYMENT_AGE_S}s)`);
 
   let mismatch: string | undefined;
-  for (const ev of tx.events.contractEventsXdr.flat()) {
-    const id = ev.contractId?.value;
-    if (!id) continue;
+  const events = tx.events.contractEventsXdr.flat();
+  for (const ev of events) {
+    const vault = emitterOf(ev);
+    if (!vault) continue;
     const body = ev.body.v0;
     const topics = body.topics.map((t) => scValToNative(t));
     if (topics[0] !== "agent_payment") continue;
-    const vault = StrKey.encodeContract(Buffer.from(id));
     // Any contract can emit an event named "agent_payment": only trust ours.
     if (!(await isPolicyGuard(vault))) continue;
 
@@ -115,6 +133,10 @@ export async function verifyPayment(hash: string, sigB64?: string): Promise<Veri
     }
     if (data.amount < PRICE) {
       mismatch = `Paid ${data.amount} stroops, price is ${PRICE}`;
+      continue;
+    }
+    if (received(events, vault) < PRICE) {
+      mismatch = `The vault did not send the price in the token this API takes: ${TOKEN}`;
       continue;
     }
     // Only the paying agent may redeem: a hash read off the ledger is not enough.

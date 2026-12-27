@@ -5,7 +5,7 @@ import { type AgentChoice } from "../lib/useAgent"
 import { Addr, Spinner } from "./ui"
 import "../owner-choices.css"
 
-const GUIDE = "https://github.com/sollid-web/orbit-guard/blob/main/docs/own-agent.md"
+const GUIDE = "https://github.com/sollid-web/ROBproof/blob/main/docs/own-agent.md"
 
 /** The owner picks whose rules they are setting: RobProof's agent's, or their own agent's. */
 export function AgentChooser({

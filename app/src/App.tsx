@@ -4,6 +4,7 @@ import { AttackConsole, GuardTests, RecordedBlock, ResetDemo } from "./component
 import { AuditLog } from "./components/AuditLog"
 import { CircuitBoard } from "./components/CircuitBoard"
 import { ConnectButton } from "./components/ConnectOptions"
+import { EverydayExample, OwnerJourney, ProofIntro, WaysToPay } from "./components/FirstPage"
 import { LockedVault } from "./components/LockedVault"
 import { OraclePanel } from "./components/OraclePanel"
 import { OwnerDeck } from "./components/OwnerDeck"
@@ -14,7 +15,7 @@ import { Trace, type ExampleStep } from "./components/Trace"
 import { StatusPill, usePoll } from "./components/ui"
 import { loadAudit } from "./lib/bench"
 import { Chain } from "./lib/chain"
-import { findVaults, fmtXlm, labContract, loadConfig, SERVER_URL, short, type AppConfig } from "./lib/config"
+import { findVaults, labContract, loadConfig, SERVER_URL, short, type AppConfig } from "./lib/config"
 import { countChecks } from "./lib/proof"
 import { emitSignal } from "./lib/signals"
 import { useAgent } from "./lib/useAgent"
@@ -170,14 +171,12 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 
 			<main>
 				<div className="view" hidden={tab !== "demo"}>
-					<HowToTry />
 					<section className="hero">
 						<div className="hero-copy">
-							<ArmedPill state={!vault.data ? "loading" : vault.data.policy ? "armed" : "unarmed"} />
-							<h1>Assume your AI agent gets hacked.</h1>
+							<h1>Give your AI agent a budget, not your wallet.</h1>
 							<p className="hero-lead">
-								This AI agent can spend from a vault of test money. Tell it to steal everything: the vault’s own rules stop it, even when the AI
-								obeys you. No wallet needed.
+								RobProof is for people and teams whose AI agents pay for things, like data and online services. Your money stays in a vault you own. The
+								agent asks to pay, and the vault says yes only when your rules allow it.
 							</p>
 							<div className="hero-actions">
 								<button className="btn btn-primary" type="button" onClick={focusAttack}>
@@ -189,23 +188,11 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 									</a>
 								) : (
 									<button className="btn btn-glass" type="button" disabled={!!connection.connecting} onClick={() => sheetRef.current?.showModal()}>
-										Connect Passkey
+										Set up your vault
 									</button>
 								)}
 							</div>
-							{policy && (
-								<div className="hero-pillars">
-									<span className="pillar">
-										<strong className="num">{fmtXlm(policy.max_spend, 0)} XLM</strong> spending limit
-									</span>
-									<span className="pillar">
-										<strong className="num">{Number(policy.cooldown_ms) / 1000} s</strong> wait between payments
-									</span>
-									<span className="pillar">
-										<strong>Only</strong> approved wallets
-									</span>
-								</div>
-							)}
+							<p className="hero-note">Runs on Stellar Testnet with free test money. The demo needs no wallet.</p>
 						</div>
 						<div className="hero-side">
 							<div className="visual-card visual-card-glow">
@@ -216,13 +203,20 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 									</div>
 								</div>
 							</div>
-							<RecordedBlock proof={proof} />
+							<EverydayExample />
 						</div>
 					</section>
+					<WaysToPay locked={!!cfg.signed} />
+					<OwnerJourney locked={!!cfg.signed} />
+					<ProofIntro state={!vault.data ? "loading" : vault.data.policy ? "armed" : "unarmed"} />
+					<HowToTry />
 					{tab === "demo" && strip(false)}
 					<div className="grid grid-demo">
 						<AttackConsole cfg={cfg} bench={bench} agentAuthorized={!vault.data || !!vault.data.policy} />
-						{tab === "demo" && <Trace bench={bench} empty="Start an attack to see the real one here, step by step." example={DEMO_EXAMPLE} />}
+						<div className="col">
+							{tab === "demo" && <Trace bench={bench} empty="Start an attack to see the real one here, step by step." example={DEMO_EXAMPLE} />}
+							<RecordedBlock proof={proof} />
+						</div>
 					</div>
 				</div>
 
@@ -395,18 +389,6 @@ function VaultPicker({ cfg, vaultId, owner, you, setVault }: { cfg: AppConfig; v
 				Open another…
 			</button>
 		</div>
-	)
-}
-
-/** Derived from the vault's on-chain policy: armed while an agent policy is set. */
-function ArmedPill({ state }: { state: "loading" | "armed" | "unarmed" }) {
-	const text =
-		state === "armed" ? "Vault rules are on" : state === "unarmed" ? "Agent isn’t active on this vault yet" : "Reading vault from Testnet…"
-	return (
-		<span className={`armed-pill armed-${state}`}>
-			<span className="armed-dot" aria-hidden />
-			{text}
-		</span>
 	)
 }
 

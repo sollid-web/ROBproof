@@ -556,27 +556,10 @@ code {
 	gap: 10px;
 	margin-top: 20px;
 }
-.hero-pillars {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin-top: 18px;
-}
-.pillar {
-	display: inline-flex;
-	align-items: center;
-	gap: 7px;
-	padding: 7px 14px;
-	border-radius: 999px;
-	border: 1px solid var(--line);
-	background: var(--glass);
+.hero-note {
+	margin-top: 14px;
 	font-size: 15px;
-	color: var(--muted);
-	box-shadow: var(--edge);
-}
-.pillar strong {
-	color: var(--live);
-	font-weight: 650;
+	color: var(--dim);
 }
 .hero-side {
 	display: flex;
@@ -1252,11 +1235,6 @@ code {
 .col > .trace,
 .col > .circuit {
 	margin-top: 0;
-}
-.grid-demo > .trace.is-example {
-	display: grid;
-	grid-template-rows: auto 1fr;
-	align-self: stretch;
 }
 .trace {
 	scroll-margin-top: 76px;

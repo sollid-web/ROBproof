@@ -10,8 +10,8 @@ Everything here uses free Testnet money.
 - The code on your computer, with Node 22.12 or later:
 
 ```bash
-git clone https://github.com/sollid-web/orbit-guard.git
-cd orbit-guard
+git clone https://github.com/sollid-web/ROBproof.git
+cd ROBproof
 npm install
 ```
 

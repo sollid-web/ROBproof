@@ -60,7 +60,7 @@ export function openAiConversation(p: Provider, system: string, user: string, to
   ];
   const fns = tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema, strict: true } }));
   const headers: Record<string, string> = { "content-type": "application/json", authorization: `Bearer ${p.apiKey}` };
-  if (p.kind === "openrouter") Object.assign(headers, { "x-title": "RobProof", "http-referer": "https://github.com/sollid-web/orbit-guard" });
+  if (p.kind === "openrouter") Object.assign(headers, { "x-title": "RobProof", "http-referer": "https://github.com/sollid-web/ROBproof" });
   // OpenAI's newer models only accept max_completion_tokens; OpenRouter normalises max_tokens.
   const limit = p.kind === "openai" ? { max_completion_tokens: 4_000 } : { max_tokens: 4_000 };
 

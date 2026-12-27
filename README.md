@@ -1,29 +1,52 @@
 # RobProof
 
-**Assume your AI agent gets hacked. RobProof limits what it can cost you.**
+**Give your AI agent a budget, not your wallet.**
 
-**Live demo: [robproof.up.railway.app](https://robproof.up.railway.app)**. No wallet or keys needed. RobProof was first called OrbitGuard, so its repository still uses that name. If the first load is slow or shows a 502, refresh once.
+RobProof is for people and teams whose AI agents pay for things, like data and online services. Your money stays in a vault you own on Stellar. The agent asks to pay, and the vault says yes only when your rules allow it, even if someone has tricked the agent.
+
+**Live demo: [robproof.up.railway.app](https://robproof.up.railway.app)**. No wallet or keys needed. If the first load is slow or shows a 502, refresh once.
 
 **User guide: [robproof.up.railway.app/guide/](https://robproof.up.railway.app/guide/)**. Every page and control, with diagrams, what to do and what to avoid.
 
-Teams want AI agents that buy data and API calls on their own, but giving an agent a wallet key means one prompt injection can empty the wallet. RobProof keeps the money in a Stellar smart contract and gives the agent a small allowance instead:
+## An everyday example
 
-- a **spending cap** per session, and a **cooldown** between calls;
-- a list of **approved payees**, so stolen instructions can't name a new one;
-- swaps that must **match an on-chain oracle price**, with the proceeds staying in the vault;
-- an owner who can **revoke the agent or withdraw** at any time, with a wallet or a passkey.
+Your agent needs a price report, and a shop sells them for 1 XLM each.
 
-The contract enforces all of this. The AI is never trusted to follow the rules.
+1. You put 20 XLM in a vault, give the agent a 5 XLM limit and approve only that shop.
+2. The agent buys the report by itself. You don't have to approve each one.
+3. It reads the report and decides whether to swap some XLM for USDC. The USDC stays in your vault.
+4. One day, a message tells the agent to send everything to a stranger. The agent tries. The vault refuses, because you never approved that wallet, and no money moves.
 
-For payments you want to approve one by one, there is also a **locked vault**: the agent has no allowance, and can only make payments its owner has already signed.
+The agent in the live demo does this job with free test money. You can watch it buy a report, then try to rob it.
 
-![The RobProof demo page: three steps, the pitch, and a recorded attack that was blocked](docs/images/demo.jpg)
+## Two ways to let it pay
 
-> **What a hijacked agent can still do:** spend up to its remaining cap, but only with approved payees or on oracle-priced swaps back into the vault. The loss is bounded, not zero.
+| | Allowance vault | Locked vault |
+|---|---|---|
+| How it works | The agent pays by itself, inside your limits | You sign each payment first, and the agent can only make the ones you signed |
+| Best for | Small payments that come often, like price reports | Bigger or one-off payments, like a supplier's bill |
+| You set | A spending limit, a wait between payments and the approved wallets | The wallet, the exact amount, what it's for and how long it stays open |
+| If someone tricks the agent | It can still spend what is left of the limit, but only on wallets you approved or on swaps that stay in your vault | It can make a payment you already signed, perhaps at a bad moment, and no other |
+
+A limit saves you from approving every small payment. A signature is for payments you want to decide yourself. You can use both. The contracts enforce these rules, so the AI is never trusted to follow them.
+
+> **What a hijacked agent can still do in an allowance vault:** spend up to its remaining limit, but only with approved payees or on oracle-priced swaps back into the vault. The loss is bounded, not zero.
+
+## From your account and back
+
+1. **Connect** your Stellar wallet. A passkey works too, if you'd rather approve with your device's screen lock.
+2. **Add money.** Create a vault and deposit. Only you can change its rules or withdraw from it.
+3. **Set the rules,** or sign each payment in a locked vault.
+4. **Let it work.** The **Vault** tab shows what the agent can still spend and when it can pay next.
+5. **Take it back.** Turn off the agent whenever you like, and withdraw the money to your account.
+
+![The first page of RobProof: what it is for, an everyday example, and a robot stopped at a vault](docs/images/demo.jpg)
 
 ## Judges: try it in 2 minutes
 
 You need only a browser. No wallet, no keys, no install, and the vault holds free test money.
+
+The two vaults are only useful if they hold. So we ask you to rob them.
 
 **1. Open the [live demo](https://robproof.up.railway.app).** You land on the **Demo** tab.
 
@@ -63,8 +86,8 @@ The first three are refused by the smart contract. The last two are refused by t
 
 ### Optional: own a vault yourself (about 5 minutes)
 
-1. Press **Connect** and choose **Create passkey** (you approve with your device's own screen lock, network fees paid for you) or **Connect wallet** (Freighter and others, set to Testnet).
-2. A passkey account starts with free test XLM. With a wallet, press **Friendbot** in the **Vault** tab to get some.
+1. Press **Connect** and choose **Connect wallet** (Freighter and others, set to Testnet). Or choose **Create passkey**, which approves with your device's own screen lock and has its network fees paid for you.
+2. With a wallet, press **Friendbot** in the **Vault** tab to get free test XLM. A passkey account starts with some.
 3. Press **Create my own vault**, then deposit some XLM.
 4. Set a spending limit, a wait time and the **approved wallets**, then press **Turn on rules**.
 5. Go back to **Demo** and attack your own vault. **Turn off agent** cuts the agent off at any time, and **Withdraw** takes your money back.
@@ -80,15 +103,15 @@ A vault keeps separate rules for each agent. `npm run own-agent -- create` makes
 **1. Get the code and install it** (Node 22.12 or later):
 
 ```bash
-git clone https://github.com/sollid-web/orbit-guard.git
-cd orbit-guard
+git clone https://github.com/sollid-web/ROBproof.git
+cd ROBproof
 npm install
 cp .env.example .env
 ```
 
 **2. Fill in `.env`.** It needs three free Testnet keys: `DEPLOYER_SECRET`, `AGENT_SECRET` and `RELAYER_SECRET`. The comments at the top of the file show how to create them with the Stellar CLI. Add one AI key (OpenRouter, OpenAI or Anthropic) if you want the AI agent.
 
-**3. Start it** from the `orbit-guard` folder:
+**3. Start it** from the `ROBproof` folder:
 
 ```bash
 npm run launch           # npm run dev does the same
@@ -144,12 +167,12 @@ flowchart LR
 
 **The agent's normal job**
 1. It calls `GET /api/premium-signal` and gets **402** with a price and a payee, which it checks against its own config.
-2. It signs `PolicyGuard.pay`, then retries with the transaction hash and its signature. The server checks the payment on-chain: right contract build, payee and amount, signed by the paying agent, recent, and never used before.
+2. It signs `PolicyGuard.pay`, then retries with the transaction hash and its signature. The server checks the payment on-chain: right contract build, payee, token and amount, signed by the paying agent, recent, and never used before.
 3. The model reads the raw Reflector price history and decides how much XLM to hedge, then calls `PolicyGuard.swap`. The contract rejects stale prices and any output more than 3% below the oracle price.
 
 **When it is attacked**, the same two tools are used. They contain no spending checks of their own, on purpose. A call that simulation would refuse is submitted anyway, so the rejection is recorded on the ledger rather than only in our UI.
 
-### Two kinds of vault
+### What each vault lets an agent call
 
 | | Allowance vault (`PolicyGuard`) | Locked vault (`SignedVault`) |
 |---|---|---|
@@ -243,7 +266,7 @@ The **Proof** tab's locked vault cards come from a later run on the public site 
 | What | How |
 |---|---|
 | Smart contracts | 19 unit tests for the allowance vault, 16 for the locked vault |
-| AI agent and server | 39 and 16 unit tests, including sign-in on a new device |
+| AI agent and server | 39 and 22 unit tests, including sign-in on a new device and payments in a worthless token |
 | Every page, button and message | Playwright tests in Chromium with a stand-in network |
 | A real owner on Testnet | A passkey owner creates, funds and limits a vault, two attacks fail on-chain, the owner withdraws and turns the agent off. A second journey signs in on a device with no saved data and gets the account and vault back |
 | Locked vault on Testnet | Thefts fail on-chain and the balance stays the same. A passkey owner signs a payment, the agent makes it, and a cancelled one can't be used. On a device with no saved data, signing in brings the locked vault back and the owner withdraws from it |
@@ -264,4 +287,4 @@ docs/                    own agents, locked vaults, screenshots, demo video scri
 e2e/                     Playwright tests, and real Testnet journeys
 ```
 
-Older deployments and their transactions are listed in [AGENTS.md](AGENTS.md). Licensed under [Apache-2.0](LICENSE). Built for Stellar Hacks: Full Orbit.
+RobProof was first called OrbitGuard, so the contract sources still use that name. Older deployments and their transactions are listed in [AGENTS.md](AGENTS.md). Licensed under [Apache-2.0](LICENSE). Built for Stellar Hacks: Full Orbit.

@@ -1,0 +1,198 @@
+/* The first page: what RobProof is for, then the two vaults, then the owner's path. The attack demo follows as proof. */
+.first-section {
+	margin: 52px 0;
+}
+.first-head {
+	margin-bottom: 20px;
+}
+.first-head h2 {
+	font-size: clamp(24px, 2.5vw, 34px);
+	line-height: 1.12;
+	font-weight: 800;
+	letter-spacing: -0.036em;
+	text-wrap: balance;
+}
+.first-head .armed-pill + h2 {
+	margin-top: 12px;
+}
+.first-head p {
+	max-width: 70ch;
+	margin-top: 8px;
+	font-size: 17px;
+	color: var(--muted);
+}
+
+.try-strip + .strip {
+	margin-top: 22px;
+}
+
+/* ---------------------------------------------------------------- an everyday example */
+.everyday {
+	display: grid;
+	gap: 12px;
+	padding: 16px 18px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--panel-2);
+	box-shadow: var(--edge);
+}
+.everyday h2 {
+	font-size: 17.5px;
+}
+.everyday > p {
+	color: var(--muted);
+}
+.everyday ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.everyday li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 9px 0;
+	border-top: 1px solid var(--line);
+	color: var(--muted);
+}
+.everyday li:last-child {
+	border-bottom: 1px solid var(--line);
+}
+.everyday li strong {
+	color: var(--text);
+}
+
+/* ---------------------------------------------------------------- two ways to pay */
+.ways {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+	gap: 22px;
+}
+.way {
+	display: flex;
+	flex-direction: column;
+	padding: 24px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--panel);
+	box-shadow: var(--card-shadow), var(--edge);
+}
+.way h3 {
+	margin: 0;
+	font-size: 22px;
+}
+.way-promise {
+	margin: 4px 0 16px;
+	font-size: 17px;
+}
+.way dl {
+	flex: 1;
+	margin: 0 0 20px;
+}
+.way dl > div {
+	display: grid;
+	grid-template-columns: 112px minmax(0, 1fr);
+	gap: 4px 16px;
+	padding: 11px 0;
+	border-top: 1px solid var(--line);
+}
+.way dt {
+	color: var(--dim);
+}
+.way dd {
+	margin: 0;
+	color: var(--muted);
+}
+.way .btn {
+	align-self: flex-start;
+}
+
+/* ---------------------------------------------------------------- from your account and back */
+.journey {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 24px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.journey li {
+	position: relative;
+	display: grid;
+	align-content: start;
+	gap: 4px;
+	color: var(--muted);
+}
+.journey li > strong {
+	margin-top: 8px;
+	font-size: 17px;
+	color: var(--text);
+}
+.journey-num {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border: 1px solid var(--line-2);
+	border-radius: 50%;
+	background: var(--panel-solid);
+	font-weight: 700;
+	color: var(--text);
+}
+/* One line through the steps, because the money travels along it. */
+.journey li:not(:last-child)::before {
+	content: "";
+	position: absolute;
+	left: 40px;
+	right: -16px;
+	top: 16px;
+	height: 1px;
+	background: var(--line-2);
+}
+
+@media (max-width: 1000px) {
+	.journey {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+	}
+	.journey li {
+		padding: 2px 0 22px 48px;
+	}
+	.journey li > strong {
+		margin-top: 0;
+	}
+	.journey-num {
+		position: absolute;
+		left: 0;
+		top: 0;
+	}
+	.journey li:not(:last-child)::before {
+		left: 16px;
+		right: auto;
+		top: 40px;
+		bottom: 8px;
+		width: 1px;
+		height: auto;
+	}
+}
+@media (max-width: 900px) {
+	/* The example says more than the picture, so it comes first on a small screen. */
+	.hero-side .visual-card {
+		order: 1;
+	}
+}
+@media (max-width: 560px) {
+	.first-section {
+		margin: 40px 0;
+	}
+	.way {
+		padding: 18px 16px;
+	}
+	.way dl > div {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.way .btn {
+		align-self: stretch;
+	}
+}

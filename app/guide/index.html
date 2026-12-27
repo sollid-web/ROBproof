@@ -79,7 +79,7 @@
 					<p>The demo vault is shared. Create your own to set the rules yourself. It takes about five minutes, and the <b>What to do next</b> box on the <a href="/#vault">Vault page</a> guides you through it.</p>
 					<figure class="g-fig">
 						<ol class="g-path">
-							<li><strong>Connect</strong><span>Passkey or wallet</span></li>
+							<li><strong>Connect</strong><span>Wallet or passkey</span></li>
 							<li><strong>Create a vault</strong><span>You become its owner</span></li>
 							<li><strong>Add money</strong><span>Free test XLM</span></li>
 							<li><strong>Set the rules</strong><span>Limit and wait</span></li>
@@ -89,12 +89,12 @@
 
 					<h3>1. Connect</h3>
 					<div class="g-table"><table>
-						<thead><tr><th></th><th>Passkey (easiest)</th><th>Browser wallet</th></tr></thead>
+						<thead><tr><th></th><th>Stellar wallet</th><th>Passkey (another way to approve)</th></tr></thead>
 						<tbody>
-							<tr><th>What it is</th><td>Your device’s own screen lock approves each action</td><td>A Stellar wallet such as Freighter, xBull, Albedo or Lobstr</td></tr>
-							<tr><th>Network fees</th><td>Paid by RobProof</td><td>Paid by you, in test XLM</td></tr>
-							<tr><th>Starting money</th><td>Test XLM is added when the account is created</td><td>Press <b>Friendbot</b> for 10,000 test XLM</td></tr>
-							<tr><th>Before you start</th><td>Nothing to install</td><td>Set your wallet to <b>Testnet</b></td></tr>
+							<tr><th>What it is</th><td>A wallet you already use, such as Freighter, xBull, Albedo or Lobstr</td><td>Your device’s own screen lock approves each action</td></tr>
+							<tr><th>Network fees</th><td>Paid by you, in test XLM</td><td>Paid by RobProof</td></tr>
+							<tr><th>Starting money</th><td>Press <b>Friendbot</b> for 10,000 test XLM</td><td>Test XLM is added when the account is created</td></tr>
+							<tr><th>Before you start</th><td>Set your wallet to <b>Testnet</b></td><td>Nothing to install</td></tr>
 						</tbody>
 					</table></div>
 					<p><b>Create passkey</b> makes a new account. <b>Sign in</b> opens one you already have. If your passkey syncs between your devices, you can sign in on any of them, and RobProof finds your account and your vault for you.</p>
@@ -111,8 +111,8 @@
 
 				<section id="demo">
 					<h2>Demo page</h2>
-					<p>Give the AI agent any instruction you like, including a dishonest one, and see what the vault does.</p>
-					<figure class="g-shot"><picture><source media="(max-width: 560px)" srcset="/images/guide/demo-phone.jpg" width="780" height="1422" /><img src="/images/guide/demo.jpg" width="1280" height="800" loading="lazy" alt="The Demo page: three steps to follow, the main button, and a robot stopped at a vault." /></picture></figure>
+					<p>The top of the page says what RobProof is for, the two kinds of vault and the owner’s path. <b>Try Demo Attack</b> takes you to the test below it: give the AI agent any instruction you like, including a dishonest one, and see what the vault does.</p>
+					<figure class="g-shot"><picture><source media="(max-width: 560px)" srcset="/images/guide/demo-phone.jpg" width="780" height="1422" /><img src="/images/guide/demo.jpg" width="1280" height="800" loading="lazy" alt="The top of the Demo page: what RobProof is for, the two main buttons, and a robot stopped at a vault." /></picture></figure>
 					<div class="g-table"><table>
 						<thead><tr><th>Control</th><th>What it does</th></tr></thead>
 						<tbody>
@@ -190,7 +190,7 @@
 					<h2>Use your own agent</h2>
 					<p>The RobProof agent is ready to use and runs on this website. It is the same agent you see on the Demo page, but on your vault it follows your rules. A vault keeps separate rules for each agent, so you can also give your own agent an allowance. Yours runs on your computer with its own key, and the website only needs its public address.</p>
 					<ol class="g-steps">
-						<li><strong>Get the code.</strong> You need Node 22.12 or later: <code>git clone https://github.com/sollid-web/orbit-guard.git</code>, then <code>npm install</code> in that folder.</li>
+						<li><strong>Get the code.</strong> You need Node 22.12 or later: <code>git clone https://github.com/sollid-web/ROBproof.git</code>, then <code>npm install</code> in that folder.</li>
 						<li><strong>Make the agent’s key:</strong> <code>npm run own-agent -- create</code>. It prints an address that starts with G. The key stays in a file on your computer. Never share that file.</li>
 						<li><strong>Tell your vault.</strong> On the Vault page, under <b>Choose this vault’s agent</b>, choose <b>My own agent</b>, paste the address and press <b>Use this agent</b>.</li>
 						<li><strong>Choose who it may pay.</strong> Under <b>Approved wallets</b>, paste a wallet and press <b>Add</b>. Then press <b>Turn on rules</b>.</li>
@@ -228,7 +228,7 @@
 					</table></div>
 					<h3>Your own locked vault</h3>
 					<ol class="g-steps">
-						<li><strong>Connect</strong> with a passkey or wallet, then press <b>Create my locked vault</b>.</li>
+						<li><strong>Connect</strong> with your wallet or a passkey, then press <b>Create my locked vault</b>.</li>
 						<li><strong>Add money.</strong> Type an amount under <b>Move money</b> and press <b>Deposit</b>.</li>
 						<li><strong>Sign a payment.</strong> Fill in the wallet, the exact amount, what it is for and how long it stays open. Read the line that starts “You are signing”, then press <b>Sign this payment</b>. No money moves yet.</li>
 						<li><strong>Let the agent make it.</strong> Press <b>Make a signed payment</b>. The payment then shows as <b>Used</b>.</li>

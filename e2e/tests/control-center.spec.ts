@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { readFileSync } from "node:fs"
-import { open, THIEF, TX, VAULT } from "./support"
+import { FIRST_HEADING, open, THIEF, TX, VAULT } from "./support"
 
 test("a visitor's attack is sent as typed and the on-chain rejection is shown", async ({ page }) => {
 	let sent: unknown
@@ -48,7 +48,7 @@ test("without an LLM key the AI runs are disabled but scripted tests are not", a
 test("every view opens from its own link and fits a phone screen", async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 800 })
 	await open(page)
-	const views = { Guards: "Five attacks. All must fail.", Vault: "The owner sets the limits.", Proof: "Check it yourself.", Demo: "Assume your AI agent gets hacked." }
+	const views = { Guards: "Five attacks. All must fail.", Vault: "The owner sets the limits.", Proof: "Check it yourself.", Demo: FIRST_HEADING }
 	for (const [tab, heading] of Object.entries(views)) {
 		const link = page.getByRole("navigation").getByRole("link", { name: tab })
 		await link.click()

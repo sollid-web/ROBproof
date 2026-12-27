@@ -33,7 +33,7 @@ own origin, because the server also serves the app. `PUBLIC_SERVER_URL` override
 - `src/lib/useTab.ts` — the views (`#demo`, `#locked` when the server has a signed vault, `#guards`, `#vault`, `#proof`); the URL
   hash is the only state. `useBench.ts` holds the one agent run every view shares,
   `useConnect.ts` the owner session. Demo and Vault stay mounted when hidden (typed input).
-- `src/components/` — `StateStrip` (5 s poll), `OraclePanel`, `OwnerDeck`, `NextStep` (what to do next on the Vault page), `ConnectOptions`
+- `src/components/` — `FirstPage` (what RobProof is for, the two vaults and the owner's path, above the attack demo), `StateStrip` (5 s poll), `OraclePanel`, `OwnerDeck`, `NextStep` (what to do next on the Vault page), `ConnectOptions`
   (header sheet), `AttackBox` (prompt attacks), `AgentBench` (attack console, scripted tests),
   `Trace`, `PolicyFlow` (how the contract checks a request), `GuardArt` (one picture per attack), `PolicyCard` (owner limits form, off until the rules have loaded), `PayeeList` (approved wallets), `AgentChooser` (RobProof's or own agent), `LockedVault` (the Locked tab), `CircuitBoard`, `AuditLog`, shared `ui.tsx` (polling hook, toasts, links,
   countdown, sparkline).

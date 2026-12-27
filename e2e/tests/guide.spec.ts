@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { open } from "./support"
+import { FIRST_HEADING, open } from "./support"
 
 test.beforeEach(async ({ page }) => {
 	await page.route(/fonts\.g/, (r) => r.abort())
@@ -10,7 +10,7 @@ test("the guide is one click from the app, and leads back", async ({ page }) => 
 	await page.getByRole("contentinfo").getByRole("link", { name: "User guide" }).click()
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("RobProof user guide")
 	await page.getByRole("link", { name: "Open the app" }).click()
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assume your AI agent gets hacked.")
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(FIRST_HEADING)
 })
 
 test("every link and picture in the guide works", async ({ page }) => {

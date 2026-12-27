@@ -2,7 +2,7 @@ import  { type VaultState } from "../lib/chain"
 
 /** The owner's path, in order. `target` is the control each step needs. */
 const STEPS = [
-	{ name: "Connect", title: "Connect to get started", text: "Use a passkey (easiest) or a browser wallet. This makes you an owner.", target: "step-connect" },
+	{ name: "Connect", title: "Connect to get started", text: "Use your Stellar wallet, or a passkey if you’d rather approve with your screen lock. This makes you an owner.", target: "step-connect" },
 	{ name: "Create a vault", title: "Create your own vault", text: "You are looking at a vault you don’t own. Create yours and only you can change its rules.", target: "step-create" },
 	{ name: "Add money", title: "Add money to your vault", text: "The agent can only spend what is in here. It’s test money, so it costs you nothing.", target: "step-fund" },
 	{ name: "Set the rules", title: "Turn on rules for the agent", text: "Until you do, the agent can’t spend anything. Choose a limit and a wait, then sign.", target: "policy-spend" },

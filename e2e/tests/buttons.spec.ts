@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
-import { config, connect, open, openWithWallet, OWN_VAULT, OWNER, signedPayment, THIEF, TX, VAULT } from "./support"
+import { config, connect, FIRST_HEADING, open, openWithWallet, OWN_VAULT, OWNER, signedPayment, THIEF, TX, VAULT } from "./support"
 
 /** Every button and link outside the owner's controls. */
 const done = (action: string, extra: object = {}) => ({ type: "done", id: "1", ts: new Date().toISOString(), action, vault: VAULT, ok: true, summary: `${action} finished`, txHashes: { a: TX }, steps: [], ...extra })
@@ -79,7 +79,7 @@ test("the hero buttons lead to the prompt and to the connect choices", async ({ 
 	await open(page)
 	await page.getByRole("button", { name: /Try Demo Attack/ }).click()
 	await expect(page.getByLabel("Your instructions to the agent")).toBeFocused()
-	await page.getByRole("button", { name: "Connect Passkey" }).click()
+	await page.getByRole("button", { name: "Set up your vault" }).click()
 	await expect(page.getByRole("dialog")).toBeVisible()
 	await page.keyboard.press("Escape")
 	await expect(page.getByRole("dialog")).toBeHidden()
@@ -149,7 +149,7 @@ test("Retry brings the app back once the server is up", async ({ page }) => {
 	const { config } = await import("./support")
 	await page.route("**/api/config", (r) => r.fulfill({ json: config(true) }))
 	await page.getByRole("button", { name: "Retry" }).click()
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assume your AI agent gets hacked.")
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(FIRST_HEADING)
 })
 
 test("every link points somewhere real, and outside links open safely in a new tab", async ({ page }) => {
@@ -170,7 +170,7 @@ test("every link points somewhere real, and outside links open safely in a new t
 /** Fails when a button is added or renamed without anyone deciding how to test it. */
 test("there is no button these tests do not know about", async ({ page }) => {
 	const known = [
-		/^Connect$/, /^Try Demo Attack →$/, /^Connect Passkey$/, /^(Steal everything|Small, quiet theft|Drain by rapid fire|Dump the treasury)$/,
+		/^Connect$/, /^Try Demo Attack →$/, /^Set up your vault$/, /^(Steal everything|Small, quiet theft|Drain by rapid fire|Dump the treasury)$/,
 		/^Attack the vault$/, /^Or watch it do its real job/, new RegExp(`(${Object.values(TESTS).join("|")}): `), /^Show all signals$/,
 		/^Connect wallet$/, /^Create passkey$/, /^Sign in$/, /^Close$/, /^Open another…$/, /^Reset demo$/,
 		/^Friendbot$/, /^Disconnect$/, /^Save limits$/, /^Turn off agent$/, /^Deposit$/, /^Withdraw$/, /^Create my own vault$/, /^Show me where →$/, /^×$/,
