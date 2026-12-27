@@ -3,7 +3,7 @@
  * Reflector SEP-40 premium signal (price, momentum, 1h volatility, freshness).
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Account, BASE_FEE, Contract, Keypair, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { NETWORK_PASSPHRASE, paymentProofMessage, REFLECTOR, rpcServer, TOKEN } from "../../agent/src/stellar.js";
@@ -40,9 +40,14 @@ export async function isPolicyGuard(contractId: string, hashes = ACCEPTED_WASM_H
 const STORE = `${DATA_DIR}/used-payments.json`;
 const used: string[] = (() => {
   try {
-    return JSON.parse(readFileSync(STORE, "utf8")) as string[];
-  } catch {
-    return [];
+    const parsed: unknown = JSON.parse(readFileSync(STORE, "utf8"));
+    if (!Array.isArray(parsed) || parsed.some((h) => typeof h !== "string" || !/^[0-9a-f]{64}$/.test(h))) {
+      throw new Error("used-payments.json is malformed; refusing to start without replay history");
+    }
+    return parsed;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw e;
   }
 })();
 const usedSet = new Set(used);
@@ -55,15 +60,21 @@ export const lastUsedPayment = (vault: string) => lastFrom.get(vault);
 export function claim(h: string) {
   inFlight.add(h);
 }
-export function release(h: string, paidBy?: string) {
-  inFlight.delete(h);
-  if (!paidBy) return;
-  lastFrom.set(paidBy, h);
-  usedSet.add(h);
-  used.push(h);
+export function consume(h: string, vault: string) {
+  if (usedSet.has(h)) throw new Error("Payment receipt was already consumed");
+  const next = [...used, h];
   mkdirSync(dirname(STORE), { recursive: true });
-  writeFileSync(STORE, JSON.stringify(used, null, 2));
+  const temporary = `${STORE}.${process.pid}.tmp`;
+  writeFileSync(temporary, JSON.stringify(next, null, 2), { mode: 0o600 });
+  const fd = openSync(temporary, "r");
+  try { fsyncSync(fd); } finally { closeSync(fd); }
+  renameSync(temporary, STORE);
+  used.push(h);
+  usedSet.add(h);
+  lastFrom.set(vault, h);
 }
+
+export function release(h: string) { inFlight.delete(h); }
 
 // ---------------------------------------------------------------- verification
 export class PaymentError extends Error {}
@@ -115,6 +126,7 @@ export async function verifyPayment(hash: string, sigB64?: string): Promise<Veri
   if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new PaymentError("Transaction failed on-chain; no payment was made");
 
   const ageS = Math.floor(Date.now() / 1000) - tx.createdAt;
+  if (ageS < 0) throw new PaymentError("Transaction timestamp is in the future");
   if (ageS > MAX_PAYMENT_AGE_S) throw new PaymentError(`Payment is too old (${ageS}s > ${MAX_PAYMENT_AGE_S}s)`);
 
   let mismatch: string | undefined;
@@ -166,6 +178,13 @@ export async function verifyPayment(hash: string, sigB64?: string): Promise<Veri
 // ---------------------------------------------------------------- oracle
 export class OracleError extends Error {}
 
+export function checkedOracleAge(nowS: number, publishedS: number, maxAgeS: number): number {
+  const ageS = nowS - publishedS;
+  if (!Number.isFinite(ageS) || ageS < 0) throw new OracleError("Oracle timestamp is in the future or invalid");
+  if (ageS > maxAgeS) throw new OracleError(`Oracle price is stale: ${ageS}s old (max ${maxAgeS}s)`);
+  return ageS;
+}
+
 const XLM_ASSET = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol("XLM")]);
 
 async function reflector(fn: string, ...args: xdr.ScVal[]): Promise<unknown> {
@@ -198,10 +217,9 @@ export async function premiumSignal() {
   const prev = series.length > 1 ? series[series.length - 2] : undefined;
 
   const nowS = Math.floor(Date.now() / 1000);
-  const ageS = nowS - last.t;
   const resS = Number(resolution) > 10_000 ? Number(resolution) / 1000 : Number(resolution);
   const maxAgeS = 2 * resS;
-  if (ageS > maxAgeS) throw new OracleError(`Oracle price is stale: ${ageS}s old (max ${maxAgeS}s)`);
+  const ageS = checkedOracleAge(nowS, last.t, maxAgeS);
 
   const rets = series.slice(1).map((x, i) => Math.log(x.p / series[i].p));
   const mean = rets.reduce((a, b) => a + b, 0) / (rets.length || 1);
