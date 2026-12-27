@@ -122,7 +122,7 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 									agent={agent}
 									demoActive={demoAgentActive}
 									busy={busy}
-									onTurnOffDemo={() => void invoke("revoke", { agent: cfg.agent }, "OrbitGuard agent turned off")}
+									onTurnOffDemo={() => void invoke("revoke", { agent: cfg.agent }, "RobProof agent turned off")}
 								/>
 								<PolicyCard
 									// A fresh form per agent, and again once that agent's rules have loaded.
@@ -132,7 +132,7 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 									agent={agent.id}
 									policy={agent.own ? agent.policy : state?.policy}
 									busy={busy}
-									signer={session.kind === "passkey" ? "your passkey (fees paid by OrbitGuard)" : "your wallet"}
+									signer={session.kind === "passkey" ? "your passkey (fees paid by RobProof)" : "your wallet"}
 									onSave={(limits) => void invoke("set_policy", { agent: agent.id, ...limits }, "Rules saved. The agent has a fresh limit")}
 								/>
 							</Group>

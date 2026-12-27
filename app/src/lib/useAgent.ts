@@ -8,7 +8,7 @@ import { type AppConfig } from "./config"
 export type AgentChoice = {
 	/** Address of the agent whose rules the Vault tab shows and changes. */
 	id: string
-	/** False while the vault's rules are for OrbitGuard's demo agent. */
+	/** False while the vault's rules are for RobProof's demo agent. */
 	own: boolean
 	/** This vault's rules for the owner's own agent: undefined while loading, null when it has none. */
 	policy: Policy | null | undefined

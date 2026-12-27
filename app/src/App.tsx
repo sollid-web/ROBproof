@@ -42,7 +42,7 @@ export default function App() {
 				<Logo />
 				{cfgError ? (
 					<>
-						<h1>OrbitGuard server is offline</h1>
+						<h1>RobProof server is offline</h1>
 						<p className="muted">
 							Could not reach <code>{SERVER_URL}</code> ({cfgError}). Start everything with <code>npm run launch</code>.
 						</p>
@@ -51,7 +51,7 @@ export default function App() {
 						</button>
 					</>
 				) : (
-					<p className="muted">Connecting to OrbitGuard…</p>
+					<p className="muted">Connecting to RobProof…</p>
 				)}
 			</div>
 		)
@@ -147,7 +147,7 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 			<header className="topbar">
 				<a className="brand" href="#demo">
 					<Logo />
-					<span className="brand-name">OrbitGuard</span>
+					<span className="brand-name">RobProof</span>
 				</a>
 				<nav className="tabs" aria-label="Views">
 					{TABS.filter((t) => t !== "locked" || cfg.signed).map((t) => (

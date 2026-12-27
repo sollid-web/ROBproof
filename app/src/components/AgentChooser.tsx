@@ -7,7 +7,7 @@ import "../owner-choices.css"
 
 const GUIDE = "https://github.com/sollid-web/orbit-guard/blob/main/docs/own-agent.md"
 
-/** The owner picks whose rules they are setting: OrbitGuard's agent's, or their own agent's. */
+/** The owner picks whose rules they are setting: RobProof's agent's, or their own agent's. */
 export function AgentChooser({
 	cfg,
 	vaultId,
@@ -21,7 +21,7 @@ export function AgentChooser({
 	vaultId: string
 	owner: string | undefined
 	agent: AgentChoice
-	/** OrbitGuard's agent has rules on this vault, so it can spend too. */
+	/** RobProof's agent has rules on this vault, so it can spend too. */
 	demoActive: boolean
 	busy: string | null
 	onTurnOffDemo: () => void
@@ -49,7 +49,7 @@ export function AgentChooser({
 					}}
 				/>
 				<span>
-					<strong>OrbitGuard agent</strong>
+					<strong>RobProof agent</strong>
 					<span className="muted small">Ready to use. Nothing to install</span>
 				</span>
 			</label>
@@ -111,10 +111,10 @@ export function AgentChooser({
 			{agent.own && demoActive && (
 				<div className="notice">
 					<p>
-						The OrbitGuard agent <Addr value={cfg.agent} /> still has its own limit on this vault, so both agents can spend.
+						The RobProof agent <Addr value={cfg.agent} /> still has its own limit on this vault, so both agents can spend.
 					</p>
 					<button type="button" className="btn small" disabled={!!busy} onClick={onTurnOffDemo}>
-						{busy === "revoke" ? <><Spinner /> Signing…</> : "Turn off OrbitGuard agent"}
+						{busy === "revoke" ? <><Spinner /> Signing…</> : "Turn off RobProof agent"}
 					</button>
 				</div>
 			)}

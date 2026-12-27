@@ -1,7 +1,7 @@
 /**
  * Owner sessions: a browser wallet (Freighter/Varial etc. via Stellar Wallets
  * Kit) or a passkey smart account (smart-account-kit, fees sponsored by the
- * OrbitGuard relayer). Both sign PolicyGuard owner calls directly — no CLI keys.
+ * RobProof relayer). Both sign PolicyGuard owner calls directly — no CLI keys.
  */
 import { Networks, StellarWalletsKit, SwkAppDarkTheme } from "@creit.tech/stellar-wallets-kit"
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils"
@@ -115,7 +115,7 @@ function passkeyKit(cfg: AppConfig) {
 		// Where to look for an account this browser has not seen. The kit verifies the answer on-chain.
 		indexerUrl: `${SERVER_URL}/api/accounts`,
 		storage: new IndexedDBStorage(),
-		rpName: "OrbitGuard",
+		rpName: "RobProof",
 	})
 	return kit
 }
@@ -147,7 +147,7 @@ function passkeySession(cfg: AppConfig, k: SmartAccountKit, contractId: string):
 
 export async function createPasskey(cfg: AppConfig): Promise<OwnerSession> {
 	const k = passkeyKit(cfg)
-	const r = await k.createWallet("OrbitGuard", `vault-owner-${new Date().toISOString().slice(0, 10)}`, {
+	const r = await k.createWallet("RobProof", `vault-owner-${new Date().toISOString().slice(0, 10)}`, {
 		autoSubmit: true,
 		autoFund: true,
 		nativeTokenContract: cfg.token,

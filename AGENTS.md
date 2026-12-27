@@ -1,4 +1,6 @@
-# AGENTS.md — OrbitGuard (Stellar Hacks: Full Orbit)
+# AGENTS.md — RobProof (Stellar Hacks: Full Orbit)
+
+RobProof was called OrbitGuard until 2026-12-27. Never rename these uses of `orbitguard`, or people lose sight of what they made: the vault salts (`server/src/accounts.ts`), the signed text `orbitguard-x402:` and the browser storage keys `orbitguard.*`. The web address stays too, because passkeys are tied to it.
 
 ## 0. Live Testnet Deployment (verified 2026-12-16)
 | Item | Value |
@@ -43,7 +45,7 @@ Commands: `npm run launch` (server + app), `npm run demo` (proof), `npm run test
 Packages: passkeys use **`smart-account-kit` 0.11.1** (the name `@stellar/smart-account-kit` does not exist on npm); wallets use `@creit.tech/stellar-wallets-kit` 2.8.0 (Freighter is the `varial` module). Root `overrides` + Vite `resolve.dedupe` keep a single `@stellar/stellar-sdk` 17.4.0.
 
 ## 1. Project Overview & Goal
-Build **OrbitGuard**, a passkey-controlled Smart Account vault that delegates bounded spending authority to an autonomous AI agent on Stellar Testnet (Protocol 30 "Bell").
+Build **RobProof**, a passkey-controlled Smart Account vault that delegates bounded spending authority to an autonomous AI agent on Stellar Testnet (Protocol 30 "Bell").
 - **User Flow:** A user creates a seedless Passkey Smart Account, sets a strict spending policy (e.g., max 5 XLM/USDC per session + millisecond cooldown), and authorizes an AI Agent.
 - **Agent Flow:** An autonomous Node.js/CLI agent uses an **x402-style** `402 Payment Required` flow to pay micro-fees for a paywalled oracle/data feed, verifies price freshness, and acts within its policy cap. If the agent tries to exceed the policy cap or bypass the cooldown, PolicyGuard rejects it on-chain.
 

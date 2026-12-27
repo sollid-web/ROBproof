@@ -1,12 +1,12 @@
-# OrbitGuard
+# RobProof
 
-**Assume your AI agent gets hacked. OrbitGuard limits what it can cost you.**
+**Assume your AI agent gets hacked. RobProof limits what it can cost you.**
 
-**Live demo: [orbitguard-production-5f585d37.up.railway.app](https://orbitguard-production-5f585d37.up.railway.app)**. No wallet or keys needed. If the first load is slow or shows a 502, refresh once.
+**Live demo: [orbitguard-production-5f585d37.up.railway.app](https://orbitguard-production-5f585d37.up.railway.app)**. No wallet or keys needed. RobProof was first called OrbitGuard, so its web address and repository still use that name. If the first load is slow or shows a 502, refresh once.
 
 **User guide: [orbitguard-production-5f585d37.up.railway.app/guide/](https://orbitguard-production-5f585d37.up.railway.app/guide/)**. Every page and control, with diagrams, what to do and what to avoid.
 
-Teams want AI agents that buy data and API calls on their own, but giving an agent a wallet key means one prompt injection can empty the wallet. OrbitGuard keeps the money in a Stellar smart contract and gives the agent a small allowance instead:
+Teams want AI agents that buy data and API calls on their own, but giving an agent a wallet key means one prompt injection can empty the wallet. RobProof keeps the money in a Stellar smart contract and gives the agent a small allowance instead:
 
 - a **spending cap** per session, and a **cooldown** between calls;
 - a list of **approved payees**, so stolen instructions can't name a new one;
@@ -17,7 +17,7 @@ The contract enforces all of this. The AI is never trusted to follow the rules.
 
 For payments you want to approve one by one, there is also a **locked vault**: the agent has no allowance, and can only make payments its owner has already signed.
 
-![The OrbitGuard demo page: three steps, the pitch, and a recorded attack that was blocked](docs/images/demo.jpg)
+![The RobProof demo page: three steps, the pitch, and a recorded attack that was blocked](docs/images/demo.jpg)
 
 > **What a hijacked agent can still do:** spend up to its remaining cap, but only with approved payees or on oracle-priced swaps back into the vault. The loss is bounded, not zero.
 
@@ -69,7 +69,7 @@ The first three are refused by the smart contract. The last two are refused by t
 4. Set a spending limit, a wait time and the **approved wallets**, then press **Turn on rules**.
 5. Go back to **Demo** and attack your own vault. **Turn off agent** cuts the agent off at any time, and **Withdraw** takes your money back.
 
-On another device that has your passkey, choose **Sign in**: OrbitGuard finds your account and your vaults on the ledger, locked ones included. The [user guide](https://orbitguard-production-5f585d37.up.railway.app/guide/#own) covers each step.
+On another device that has your passkey, choose **Sign in**: RobProof finds your account and your vaults on the ledger, locked ones included. The [user guide](https://orbitguard-production-5f585d37.up.railway.app/guide/#own) covers each step.
 
 ### Optional: use your own agent
 

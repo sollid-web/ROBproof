@@ -85,7 +85,7 @@ export function PolicyCard({
 				</div>
 			</fieldset>
 			<p className="muted small">
-				These rules are for {agent === cfg.agent ? "the OrbitGuard agent" : "your own agent"} <Addr value={agent} />. Saving also resets what it has spent to zero. Signing with {signer}.
+				These rules are for {agent === cfg.agent ? "the RobProof agent" : "your own agent"} <Addr value={agent} />. Saving also resets what it has spent to zero. Signing with {signer}.
 			</p>
 		</form>
 	)

@@ -23,7 +23,7 @@ export function ConnectOptions({ connecting, onPick }: { connecting: ConnectKind
 					<h3>Passkey smart account</h3>
 					{connecting?.startsWith("passkey") && <StatusPill variant="pending">Pending</StatusPill>}
 				</div>
-				<p className="muted">No seed phrase. You approve with your device’s own screen lock, and OrbitGuard pays the network fees.</p>
+				<p className="muted">No seed phrase. You approve with your device’s own screen lock, and RobProof pays the network fees.</p>
 				<div className="row">
 					<button className="btn btn-primary" type="button" disabled={!!connecting} onClick={() => onPick("passkey-new")}>
 						{connecting === "passkey-new" ? <><Spinner /> Creating…</> : "Create passkey"}

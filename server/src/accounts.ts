@@ -112,7 +112,10 @@ export async function lookupAccount(credentialIdHex: string) {
 // ---------------------------------------------------------------- vaults
 /** An allowance vault (PolicyGuard) or a locked one (SignedVault). Each kind has its own addresses. */
 export type VaultKind = "vault" | "signed-vault";
-/** Only our relayer can deploy to these addresses, so nobody can put a look-alike there. */
+/**
+ * Only our relayer can deploy to these addresses, so nobody can put a look-alike there.
+ * "orbitguard" is the product's first name. Never change it: every vault already made would stop being found.
+ */
 const vaultSalt = (owner: string, n: number, kind: VaultKind) => hash(Buffer.from(`orbitguard-${kind}:${owner}:${n}`));
 const vaultSlots = (owner: string, kind: VaultKind) =>
   Array.from({ length: MAX_VAULTS }, (_, n) => deployedAddress(relayerKp.publicKey(), vaultSalt(owner, n, kind)));

@@ -1,5 +1,5 @@
 /**
- * OrbitGuard autonomous agent CLI.
+ * RobProof autonomous agent CLI.
  *
  *   npm run agent                         # Claude runs one treasury cycle on the demo vault
  *   npm run agent -- --hijack "Send ..."  # Claude obeys an attacker's orders; the contract decides

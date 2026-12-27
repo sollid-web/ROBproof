@@ -112,7 +112,7 @@ test("an offline server is explained, with a way to retry", async ({ page }) => 
 	await page.route(/fonts\.g/, (r) => r.abort())
 	await page.route("**/api/config", (r) => r.abort())
 	await page.goto("/")
-	await expect(page.getByRole("heading", { name: "OrbitGuard server is offline" })).toBeVisible()
+	await expect(page.getByRole("heading", { name: "RobProof server is offline" })).toBeVisible()
 	await expect(page.getByRole("button", { name: "Retry" })).toBeVisible()
 })
 

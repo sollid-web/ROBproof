@@ -1,4 +1,4 @@
-# CLAUDE.md — OrbitGuard Control Center (`/app`)
+# CLAUDE.md — RobProof Control Center (`/app`)
 
 ## Commands
 
@@ -35,7 +35,7 @@ own origin, because the server also serves the app. `PUBLIC_SERVER_URL` override
   `useConnect.ts` the owner session. Demo and Vault stay mounted when hidden (typed input).
 - `src/components/` — `StateStrip` (5 s poll), `OraclePanel`, `OwnerDeck`, `NextStep` (what to do next on the Vault page), `ConnectOptions`
   (header sheet), `AttackBox` (prompt attacks), `AgentBench` (attack console, scripted tests),
-  `Trace`, `PolicyFlow` (how the contract checks a request), `GuardArt` (one picture per attack), `PolicyCard` (owner limits form, off until the rules have loaded), `PayeeList` (approved wallets), `AgentChooser` (OrbitGuard's or own agent), `LockedVault` (the Locked tab), `CircuitBoard`, `AuditLog`, shared `ui.tsx` (polling hook, toasts, links,
+  `Trace`, `PolicyFlow` (how the contract checks a request), `GuardArt` (one picture per attack), `PolicyCard` (owner limits form, off until the rules have loaded), `PayeeList` (approved wallets), `AgentChooser` (RobProof's or own agent), `LockedVault` (the Locked tab), `CircuitBoard`, `AuditLog`, shared `ui.tsx` (polling hook, toasts, links,
   countdown, sparkline).
 - `src/lib/plain.ts` — plain-English wording for server and contract messages. Display only: the raw text still
   shows underneath, and unknown messages pass through unchanged.

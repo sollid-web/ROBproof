@@ -1,5 +1,5 @@
 /**
- * Live schematic of OrbitGuard. Eight routing layers are the system's real
+ * Live schematic of RobProof. Eight routing layers are the system's real
  * signal paths; a packet pulse runs only when a real event happens (a trace
  * step streamed from the server, or a completed RPC poll).
  */
@@ -479,7 +479,7 @@ export function CircuitBoard({ cfg, vault, oracle }: { cfg: AppConfig; vault?: V
 					</div>
 				)}
 			</div>
-			<svg className="board" viewBox={`0 0 ${L.w} ${L.h}`} role="img" aria-label="OrbitGuard signal paths. Pulses mark live transactions and reads.">
+			<svg className="board" viewBox={`0 0 ${L.w} ${L.h}`} role="img" aria-label="RobProof signal paths. Pulses mark live transactions and reads.">
 				<defs>
 					<linearGradient id={`${uid}-floor`} x1="0" y1="0" x2="1" y2="1">
 						<stop offset="0" stopColor="#0d1a2e" />

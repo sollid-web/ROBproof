@@ -1,5 +1,5 @@
 /**
- * OrbitGuard server.
+ * RobProof server.
  *
  *   GET  /api/premium-signal          x402-style paywall (402 → X-Payment-Tx → data)
  *   GET  /api/config                  public deployment config for the app
@@ -264,6 +264,6 @@ if (existsSync(`${DIST}/index.html`)) {
 }
 
 app.listen(PORT, () => {
-  console.log(`OrbitGuard server  http://localhost:${PORT}`);
+  console.log(`RobProof server  http://localhost:${PORT}`);
   console.log(`  demo vault ${DEMO_VAULT}  agent ${AGENT}  relayer ${relayerKp.publicKey()}`);
 });

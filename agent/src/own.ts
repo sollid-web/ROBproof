@@ -1,5 +1,5 @@
 /**
- * Run your own agent on your own OrbitGuard vault.
+ * Run your own agent on your own RobProof vault.
  *
  *   npm run own-agent -- create                                    # makes the agent's key, prints its address
  *   npm run own-agent -- status --vault C...                       # what the owner allows it

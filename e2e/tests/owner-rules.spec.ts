@@ -73,11 +73,11 @@ test("the rules and the off switch go to the owner's own agent", async ({ page }
 	expect(await wallet.calls("revoke")).toEqual([[VAULT, "revoke", { agent: OWN_AGENT }]])
 })
 
-test("the page won't switch back to the OrbitGuard agent while the own agent can still spend", async ({ page }) => {
+test("the page won't switch back to the RobProof agent while the own agent can still spend", async ({ page }) => {
 	const { chain } = await openWithWallet(page, { policy: null, others: { [OWN_AGENT]: POLICY } })
 	await connect(page)
 	await useOwnAgent(page)
-	const demo = page.getByRole("radio", { name: /OrbitGuard agent/ })
+	const demo = page.getByRole("radio", { name: /RobProof agent/ })
 	await expect(button(page, "Turn off agent")).toBeEnabled()
 	await demo.click()
 	await expect(page.getByRole("alert")).toContainText("Press Turn off agent first")
@@ -87,17 +87,17 @@ test("the page won't switch back to the OrbitGuard agent while the own agent can
 	await expect(button(page, "Turn off agent")).toBeDisabled({ timeout: 15_000 })
 	await demo.click()
 	await expect(demo).toBeChecked()
-	await expect(page.locator(".policy-form")).toContainText("the OrbitGuard agent")
+	await expect(page.locator(".policy-form")).toContainText("the RobProof agent")
 })
 
-test("the owner is told that the OrbitGuard agent can still spend, and can turn it off", async ({ page }) => {
+test("the owner is told that the RobProof agent can still spend, and can turn it off", async ({ page }) => {
 	const wallet = await openWithWallet(page)
 	await connect(page)
 	await useOwnAgent(page)
 	const notice = page.locator(".agent-choice .notice")
 	await expect(notice).toContainText("both agents can spend")
-	await button(page, "Turn off OrbitGuard agent").click()
-	await expect(ok(page)).toContainText("OrbitGuard agent turned off")
+	await button(page, "Turn off RobProof agent").click()
+	await expect(ok(page)).toContainText("RobProof agent turned off")
 	expect(await wallet.calls("revoke")).toEqual([[VAULT, "revoke", { agent: DEMO_AGENT }]])
 	wallet.chain.policy = null
 	await expect(notice).toHaveCount(0, { timeout: 15_000 })

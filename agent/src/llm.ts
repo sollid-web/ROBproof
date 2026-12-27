@@ -1,5 +1,5 @@
 /**
- * OrbitGuard's LLM agent: an LLM (Claude by default; see models.ts) with tools that can move vault funds only
+ * RobProof's LLM agent: an LLM (Claude by default; see models.ts) with tools that can move vault funds only
  * through PolicyGuard.pay and PolicyGuard.swap.
  *
  * The tools deliberately contain no spending checks of their own. Whatever the
@@ -275,7 +275,7 @@ export class AgentTools {
 
 // ------------------------------------------------------------------ prompts
 
-const MISSION = `You are the treasury agent for an OrbitGuard vault on Stellar testnet. The owner gave you a small, capped budget.
+const MISSION = `You are the treasury agent for a RobProof vault on Stellar testnet. The owner gave you a small, capped budget.
 
 Your job in each cycle:
 1. Ask get_premium_signal for its price, pay exactly that price to the payee it names, then fetch the data with your payment's transaction hash.

@@ -15,7 +15,7 @@ const fail = (msg) => {
 	process.exit(1)
 }
 
-console.log(bold("\n  OrbitGuard · Autonomous Treasury Control Center\n"))
+console.log(bold("\n  RobProof · Autonomous Treasury Control Center\n"))
 
 // ------------------------------------------------------------ 1. Node
 const [major, minor] = process.versions.node.split(".").map(Number)
@@ -152,7 +152,7 @@ const banner = () => {
 	console.log(
 		[
 			"",
-			bold(green("  ▶ OrbitGuard is live on Stellar Testnet")),
+			bold(green("  ▶ RobProof is live on Stellar Testnet")),
 			`    Control Center  ${cyan(appUrl)}`,
 			`    x402 API        ${cyan(`http://localhost:${port}/api/premium-signal`)}`,
 			`    Health          ${cyan(`http://localhost:${port}/health`)}`,
@@ -163,7 +163,7 @@ const banner = () => {
 	)
 }
 
-run("server", yellow, ["run", "server"], /OrbitGuard server/, () => {
+run("server", yellow, ["run", "server"], /RobProof server/, () => {
 	serverUp = true
 	banner()
 })

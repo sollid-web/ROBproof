@@ -1,5 +1,5 @@
 /**
- * OrbitGuard agent workflows. Each emits a stream of steps (with latency and
+ * RobProof agent workflows. Each emits a stream of steps (with latency and
  * tx hashes) so the CLI, the e2e proof and the UI's execution trace all show
  * exactly the same thing.
  */

@@ -8,7 +8,7 @@ const KNOWN: [RegExp, string][] = [
 	// Error 10 comes from the token here: PolicyGuard only uses it while a vault is being created.
 	[/Error\(Contract, #10\)|insufficient balance/i, "There isn’t enough money for that. Check the balance and try a smaller amount."],
 	[/Error\(Auth, InvalidAction\)/, "Only the vault’s owner can do this."],
-	[/indexer request failed: 404|not found on-chain|No smart account found/i, "There’s no OrbitGuard account for that passkey. Pick the passkey you used here before, or create a new one."],
+	[/indexer request failed: 404|not found on-chain|No smart account found/i, "There’s no RobProof account for that passkey. Pick the passkey you used here before, or create a new one."],
 	[/unverified birth provenance|indexer request/i, "We couldn’t confirm your account just now. Wait a moment and sign in again."],
 	[/Rate limited/i, "Too many tries in a short time. Wait a while, then try again."],
 	[/failed to fetch|networkerror|load failed|timeout of \d+/i, "We couldn’t reach the network. Check your connection and try again."],
@@ -40,6 +40,6 @@ function messageOf(e: unknown): string {
 export function explainFailure(e: unknown, otherwise: string, vault: keyof typeof BY_VAULT = "allowance"): Failure {
 	const raw = messageOf(e)
 	if (CANCELLED.test(raw)) return { cancelled: true, text: "" }
-	console.error("[OrbitGuard]", e)
+	console.error("[RobProof]", e)
 	return { cancelled: false, text: [...BY_VAULT[vault], ...KNOWN].find(([re]) => re.test(raw))?.[1] ?? otherwise }
 }

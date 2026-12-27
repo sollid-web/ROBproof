@@ -33,7 +33,7 @@ async function ensureServer(): Promise<ChildProcess | undefined> {
   try {
     if ((await fetch(`${SERVER_URL}/health`)).ok) return undefined;
   } catch {}
-  console.log("▶ starting OrbitGuard server…");
+  console.log("▶ starting RobProof server…");
   const child = spawn(process.execPath, ["--import", "tsx", resolve(root, "server/src/index.ts")], {
     env: process.env,
     stdio: ["ignore", "inherit", "inherit"],
