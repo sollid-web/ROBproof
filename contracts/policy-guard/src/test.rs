@@ -337,6 +337,8 @@ fn swap_rejected_when_oracle_is_stale_or_missing() {
         s.guard.try_swap(&s.agent, &UNIT, &0),
         Err(Ok(Error::OracleStale))
     );
+    s.oracle.set(&ORACLE_PRICE, &(START_TS + 1));
+    assert_eq!(s.guard.try_swap(&s.agent, &UNIT, &0), Err(Ok(Error::OracleStale)));
     // Millisecond timestamps are normalised to seconds.
     s.oracle.set(&ORACLE_PRICE, &((START_TS - 10) * 1000));
     assert!(s.guard.try_swap(&s.agent, &UNIT, &0).is_ok());
@@ -382,9 +384,14 @@ fn transfer_ownership_moves_control() {
     assert_eq!(s.env.auths()[0].0, s.owner);
     assert_eq!(s.guard.owner(), passkey_account);
 
+    assert_eq!(s.guard.get_policy(&s.agent), None);
+    assert_eq!(s.guard.remaining(&s.agent), 0);
+    assert_eq!(s.guard.try_pay(&s.agent, &s.merchant, &UNIT), Err(Ok(Error::AgentNotAuthorized)));
+
     s.guard
         .set_policy(&s.agent, &UNIT, &0, &vec![&s.env, s.merchant.clone()]);
     assert_eq!(s.env.auths()[0].0, passkey_account);
+    assert_eq!(s.guard.remaining(&s.agent), UNIT);
 }
 
 // ------------------------------------------------------------------ payees
@@ -466,9 +473,9 @@ fn owner_withdraws_vault_xlm_and_swap_proceeds() {
 }
 
 #[test]
-fn version_is_3() {
+fn version_is_4() {
     let s = setup();
-    assert_eq!(s.guard.version(), 3);
+    assert_eq!(s.guard.version(), 4);
 }
 
 /// An owner can run their own agent next to another one: neither can use the other's allowance.
