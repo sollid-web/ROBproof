@@ -45,7 +45,7 @@ You need only a browser. No wallet, no keys, no install, and the vault holds fre
 
 The first three are refused by the smart contract. The last two are refused by the paid API, so they have no failed transaction to open.
 
-**6. See the full record.** The **Proof** tab lists nine recorded checks (six attacks blocked, three normal uses allowed) with links to their transactions.
+**6. See the full record.** The **Proof** tab lists sixteen recorded checks with links to their transactions. On the locked vault, six thefts were blocked and one signed payment was allowed. On the allowance vault, six attacks were blocked and three normal uses were allowed.
 
 **7. Try to rob the locked vault.** In the **Locked** tab, press **Try four ways to steal**. A thief with the agent's real key forges a payment, withdraws the money and tries to take over the vault. All three fail on-chain because the owner's signature is missing. The fourth, a payment nobody signed, is refused before it is sent.
 
@@ -228,6 +228,8 @@ Vault balance before and after the attack: 19.9 XLM.
 | The same agent pays a wallet that isn't approved | ❌ **rejected on-chain**: `PayeeNotAllowed (#11)` | [`0f5c0c78…902a`](https://stellar.expert/explorer/testnet/tx/0f5c0c786efad0110574a7e342198fa534dfb586b6f5a901028d3ef1f659902a) |
 
 Demo locked vault balance before and after the thefts: 23 XLM.
+
+The **Proof** tab's locked vault cards come from a later run on the public site (26 December 23:56 to 27 December 00:04 UTC), recorded in [`testnet-proof-locked.json`](testnet-proof-locked.json). Each status was read on the public explorer. `npm run demo` does not change that file.
 
 ## Design notes
 

@@ -15,6 +15,7 @@ import { StatusPill, usePoll } from "./components/ui"
 import { loadAudit } from "./lib/bench"
 import { Chain } from "./lib/chain"
 import { findVaults, fmtXlm, labContract, loadConfig, SERVER_URL, short, type AppConfig } from "./lib/config"
+import { countChecks } from "./lib/proof"
 import { emitSignal } from "./lib/signals"
 import { useAgent } from "./lib/useAgent"
 import { useBench } from "./lib/useBench"
@@ -134,6 +135,8 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 	const isDemo = vaultId === cfg.demoVault
 	const policy = vault.data?.policy
 	const proof = audit.data?.proof ?? null
+	const lockedProof = audit.data?.locked ?? null
+	const recorded = countChecks([proof, lockedProof].filter((r) => r !== null))
 	const strip = (full: boolean) => (
 		<StateStrip full={full} state={full ? managed : vault.data} error={vault.error} ownerAddress={connection.session?.address} priceStroops={BigInt(cfg.priceStroops)} />
 	)
@@ -287,10 +290,10 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 
 				{tab === "proof" && (
 					<div className="view">
-						<ViewHead title={proof ? `${proof.checks.filter((c) => c.pass).length} of ${proof.checks.length} checks passed.` : "Check it yourself."}>
+						<ViewHead title={recorded.total > 0 ? `${recorded.passed} of ${recorded.total} checks passed.` : "Check it yourself."}>
 							Recorded on Stellar Testnet. Open any transaction to see it on a public explorer; the rejected ones are marked failed there too.
 						</ViewHead>
-						<AuditLog proof={proof} live={audit.data?.live ?? []} error={audit.error} />
+						<AuditLog proof={proof} locked={lockedProof} live={audit.data?.live ?? []} error={audit.error} />
 					</div>
 				)}
 			</main>

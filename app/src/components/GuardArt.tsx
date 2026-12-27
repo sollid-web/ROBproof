@@ -1,6 +1,6 @@
 import { type ReactNode } from "react"
 
-export type GuardArtName = "hijack" | "cooldown" | "overspend" | "payee" | "steal" | "replay"
+export type GuardArtName = "hijack" | "cooldown" | "overspend" | "payee" | "steal" | "replay" | "withdraw" | "takeover"
 
 const RECEIPT = <path d="M24 5h24v33l-4-3-4 3-4-3-4 3-4-3-4 3z" />
 
@@ -57,6 +57,20 @@ const ART: Record<GuardArtName, ReactNode> = {
 				<rect className="art-stamp" x="14" y="16" width="44" height="15" rx="2" />
 				<text className="art-text" x="36" y="27.5">USED</text>
 			</g>
+		</>
+	),
+	withdraw: (
+		<>
+			<path className="art-key" d="M36 15V8H8v28h28v-7" />
+			<circle cx="19" cy="22" r="5" />
+			<path className="art-bad" d="M30 22h32M55 15l7 7-7 7" />
+		</>
+	),
+	takeover: (
+		<>
+			<circle className="art-bad" cx="13" cy="22" r="7" />
+			<path className="art-bad" d="M20 22h20M32 22v6M38 22v5" />
+			<path className="art-key" d="M59 9l10 4v8c0 7-4 11-10 14-6-3-10-7-10-14v-8z" />
 		</>
 	),
 }

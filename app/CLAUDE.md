@@ -29,6 +29,7 @@ own origin, because the server also serves the app. `PUBLIC_SERVER_URL` override
   answer itself; `findVaults` (`GET /api/vaults?owner=`) then opens the owner's newest vault.
 - `src/lib/bench.ts` — `POST /api/control/:action` NDJSON stream reader and
   `GET /api/audit`.
+- `src/lib/proof.ts` — the recorded runs (`testnet-proof.json`, `testnet-proof-locked.json`) and the card for each check.
 - `src/lib/useTab.ts` — the views (`#demo`, `#locked` when the server has a signed vault, `#guards`, `#vault`, `#proof`); the URL
   hash is the only state. `useBench.ts` holds the one agent run every view shares,
   `useConnect.ts` the owner session. Demo and Vault stay mounted when hidden (typed input).
@@ -39,7 +40,7 @@ own origin, because the server also serves the app. `PUBLIC_SERVER_URL` override
 - `src/lib/plain.ts` — plain-English wording for server and contract messages. Display only: the raw text still
   shows underneath, and unknown messages pass through unchanged.
 - `guide/index.html` + `src/guide.css` — the user guide, a static second page at `/guide/`. Its pictures are real
-  screenshots in `public/images/guide/`. Change the guide when a label, control or message in the app changes.
+  screenshots in `public/images/guide/`, each with a `-phone.jpg` version for screens up to 560px. Change the guide when a label, control or message in the app changes.
 - `src/styles.css` — the whole theme (dark, CSS variables, no CSS framework).
   Fonts: Plus Jakarta Sans (`--sans`, all UI text), JetBrains Mono (`--mono`, exact values:
   amounts, times, addresses, hashes, error codes; use `.num`, or `<Amounts>` inside a sentence).
