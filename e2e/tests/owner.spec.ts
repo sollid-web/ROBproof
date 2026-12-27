@@ -72,6 +72,7 @@ for (const [raw, plain] of [
 	["HostError: Error(Contract, #10)\nEvent log (newest first): ...", "enough money"],
 	["HostError: Error(Auth, InvalidAction)", "Only the vault’s owner"],
 	["Failed to fetch", "couldn’t reach the network"],
+	["Submission failed: txTooLate", "The time to approve ran out, so nothing was sent"],
 	["TypeError: Cannot read properties of undefined (reading 'x')", "Something went wrong"],
 	["transaction abc FAILED: https://example.test", "Something went wrong"],
 ] as const) {

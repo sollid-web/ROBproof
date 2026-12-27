@@ -85,6 +85,7 @@ test.describe("what a run says on screen", () => {
 		expect(plainLabel("COOLDOWN and CHECK stay words")).toBe("COOLDOWN and CHECK stay words")
 	})
 	test("block numbers and status codes are dropped, and a reason in plain words replaces the contract's own", () => {
+		expect(plainDetail(step("ok", "1 XLM to GAMWW6… via PolicyGuard.pay (instructions verified)"))).toBe("1 XLM to a wallet")
 		expect(plainDetail(step("ok", "ledger 123", TX))).toBeUndefined()
 		expect(plainDetail(step("ok", "HTTP 200"))).toBeUndefined()
 		expect(plainDetail(step("ok", "20 → 20 XLM"))).toBe("20 → 20 XLM")

@@ -176,6 +176,7 @@ export function OwnerDeck({ cfg, chain, vaultId, state, agent, demoAgentActive, 
 											{busy === "withdraw" ? <><Spinner /> Signing…</> : "Withdraw"}
 										</button>
 									</div>
+									<p className="muted small">It goes to the account you’re connected with. No address needed.</p>
 								</Group>
 								<Group title="Emergency stop" hint="The agent can’t spend anything until you save rules again. Your money stays in the vault.">
 									<button

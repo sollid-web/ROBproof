@@ -87,7 +87,7 @@ const RECORD = /^(ledger \d+|HTTP \d+|seq \d+ and \d+|hash is now public on the 
 export function plainDetail(s: Step): string | undefined {
 	if (plainReason(s)) return undefined
 	const parts = (s.detail ?? "").split(" · ").filter((p) => p && !RECORD.test(p))
-	return parts.length ? withoutAddresses(parts.join(" · ")) : undefined
+	return parts.length ? withoutAddresses(parts.join(" · ").replace(" via PolicyGuard.pay (instructions verified)", "")) : undefined
 }
 
 /** The refused payment to look up on the explorer, or undefined when nothing was refused on-chain. */

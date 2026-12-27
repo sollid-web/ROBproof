@@ -36,6 +36,7 @@ test("the demo vault asks for no approval, even from someone who is connected", 
 	const wallet = await openWithWallet(page, { ...mine, mine: [] })
 	await connect(page)
 	await attack(page)
+	await expect(page.locator(".view-head:visible")).toContainText("You’re testing the demo vault.")
 	await passed(page)
 	expect(sent).toEqual([{ vault: VAULT, pass: undefined }])
 	expect(await wallet.calls("prove")).toHaveLength(0)
@@ -49,6 +50,7 @@ test("on their own vault, the owner approves once and both kinds of vault use it
 	await expect(picker(page)).toContainText("Your vault")
 	await attack(page)
 	await passed(page)
+	await expect(page.locator(".view-head:visible")).toContainText("You’re testing your own vault.")
 	await expect(page.locator(".trace")).toContainText("Approve that this vault is yours")
 	await expect(page.locator(".trace").getByRole("link"), "a personal vault's result has no public link").toHaveCount(0)
 	await attack(page)
@@ -182,3 +184,18 @@ for (const summary of ["preflight queue full; retry later", `sendTransaction TRY
 		await expect(page.locator(".trace-result")).toHaveText("✖ Stellar’s test network is busy right now. Wait a minute, then try again.")
 	})
 }
+
+test("on a phone, a long run ends with its result in view, above the menu", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 700 })
+	await page.route("**/api/control/**", (r) => {
+		const steps = Array.from({ length: 14 }, (_, i) => ({ type: "step", id: `${i}`, label: `Step ${i}`, status: "ok", detail: "done" }))
+		const lines = [...steps, { type: "done", action: "payee", vault: VAULT, ok: true, summary: "Payee allowlist enforced on-chain" }]
+		return r.fulfill({ contentType: "application/x-ndjson", body: lines.map((l) => `${JSON.stringify(l)}\n`).join("") })
+	})
+	await openWithWallet(page, { ...mine, mine: [] })
+	await attack(page)
+	await passed(page)
+	const bottom = () => page.evaluate(() => document.querySelector(".tabs")!.getBoundingClientRect().top - document.querySelector(".trace-result")!.getBoundingClientRect().bottom)
+	await expect.poll(bottom).toBeGreaterThanOrEqual(0)
+	await expect(page.locator(".trace-result")).toBeInViewport({ ratio: 1 })
+})

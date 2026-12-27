@@ -66,7 +66,7 @@ export function PayeeList({
 					aria-label="Wallet address to approve"
 					aria-invalid={!!error}
 					aria-describedby="payees-note"
-					placeholder="G… or C… address"
+					placeholder="Shop’s address (optional)"
 					autoComplete="off"
 					spellCheck={false}
 					value={draft}
@@ -85,7 +85,7 @@ export function PayeeList({
 				</button>
 			</div>
 			<p id="payees-note" className={`small ${error ? "bad-text" : "muted"}`} role={error ? "alert" : undefined}>
-				{error ?? "The agent can only pay wallets on this list. Check each address: a payment can’t be taken back."}
+				{error ?? "The wallets your agent may pay, like a shop. You don’t need your own wallet here. Check each address: a payment can’t be taken back."}
 			</p>
 		</div>
 	)

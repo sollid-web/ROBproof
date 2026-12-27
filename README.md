@@ -84,7 +84,7 @@ The app shows results in plain words. Every recorded check, with its transaction
 
 ### Optional: own a vault yourself (about 5 minutes)
 
-1. Press **Connect** and choose **Connect wallet** (Freighter and others, set to Testnet). Or choose **Create passkey**, which approves with your device's own screen lock and has its network fees paid for you.
+1. Press **Connect** and choose **Connect wallet** (Varial, formerly Freighter, and others, set to Testnet). Or choose **Create passkey**, which approves with your device's own screen lock and has its network fees paid for you.
 2. With a wallet, press **Friendbot** in the **Vault** tab to get free test XLM. A passkey account starts with some.
 3. Press **Create my own vault**, then deposit some XLM.
 4. Set a spending limit, a wait time and the **approved wallets**, then press **Turn on rules**.

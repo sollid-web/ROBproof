@@ -109,6 +109,8 @@ test("refusals are explained in this vault's own terms, and closing the prompt i
 
 test("someone who doesn't own the vault can only make their own", async ({ page }) => {
 	const wallet = await openLocked(page, undefined, THIEF)
+	const list = page.locator(".panel").filter({ has: page.getByRole("heading", { name: "Example: what the demo’s owner signed" }) })
+	await expect(list.locator(`[title="${OWNER}"]`), "a visitor's own account is not on the demo owner's list").toHaveCount(0)
 	await expect(button(page, "Sign this payment")).toHaveCount(0)
 	await expect(button(page, /^Cancel/)).toHaveCount(0)
 	await button(page, "Create my locked vault").click()

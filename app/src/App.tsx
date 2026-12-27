@@ -180,7 +180,9 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 
 				{tab === "guards" && (
 					<div className="view">
-						<ViewHead title="Five attacks. All must fail.">Pick one to run it for real. No AI is involved, so the result is the same every time.</ViewHead>
+						<ViewHead title="Five attacks. All must fail.">
+							Pick one to run it for real. No AI is involved, so the result is the same every time. {own.id ? "You’re testing your own vault." : "You’re testing the demo vault."}
+						</ViewHead>
 						<div className="grid grid-guards">
 							<GuardTests bench={bench} agentAuthorized={agentAuthorized} policy={vault?.policy} />
 							<Trace bench={bench} demoVault={cfg.demoVault} empty="Pick a test to see the real one here." example={GUARD_EXAMPLE} />

@@ -152,7 +152,7 @@ function OwnerSide({ cfg, connection, vaultId, own, isOwner, owner, payments, re
 		<section className="panel panel-secondary">
 			<header className="panel-head">
 				<h2>{example ? "Example: what the demo’s owner signed" : "What the owner signed"}</h2>
-				{session && <Account value={session.address} you={isOwner} />}
+				{session && isOwner && <Account value={session.address} you />}
 			</header>
 			<PaymentList key={vaultId} payments={payments} newestOnly={example} canCancel={isOwner} busy={busy} onCancel={(id) => void invoke(`cancel-${id}`, "cancel", { id }, `Payment ${id} cancelled`)} />
 

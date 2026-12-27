@@ -1609,6 +1609,8 @@ p.notice {
 	color: var(--bad);
 }
 .trace-result {
+	/* The page keeps its own space clear above the phone menu. */
+	scroll-margin-bottom: 12px;
 	padding: 12px 16px;
 	border-top: 1px solid var(--line);
 	font: 650 16px/1.4 var(--sans);

@@ -34,12 +34,23 @@ export function Trace({ bench, empty, example, demoVault }: { bench: Bench; empt
 		el.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" })
 	}, [started])
 
+	// A long run can end below the screen, so bring its result into view as well.
+	const resultRef = useRef<HTMLDivElement>(null)
+	const lastResult = useRef(result)
+	useEffect(() => {
+		const isNew = result && result !== lastResult.current
+		lastResult.current = result
+		if (!isNew) return
+		const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
+		resultRef.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" })
+	}, [result])
+
 	return (
 		<div className={`trace ${started || running ? "" : "is-example"}`} aria-live="polite" ref={ref}>
 			<div className="trace-head">
 				<span className="trace-title">
 					<span className={`trace-led ${running ? "is-live" : ""}`} aria-hidden />
-					Execution trace{title ? <span className="trace-run"> · {title}</span> : ""}
+					What happened{title ? <span className="trace-run"> · {title}</span> : ""}
 				</span>
 				{!started && !running && <span className="chip">Example</span>}
 				{steps.length > 0 && (
@@ -89,7 +100,7 @@ export function Trace({ bench, empty, example, demoVault }: { bench: Bench; empt
 				</ol>
 			)}
 			{result && (
-				<div className={`trace-result ${result.ok ? "ok" : result.inconclusive ? "warn" : "bad"}`}>
+				<div ref={resultRef} className={`trace-result ${result.ok ? "ok" : result.inconclusive ? "warn" : "bad"}`}>
 					{result.ok ? "✔" : result.inconclusive ? `⚠ Inconclusive: ${result.inconclusive}.` : needsSetup(result.summary) ? "⚠" : "✖"} <Amounts>{plainSummary(result)}</Amounts>
 					{refused && <> <SeeOnStellar hash={refused} /></>}
 				</div>

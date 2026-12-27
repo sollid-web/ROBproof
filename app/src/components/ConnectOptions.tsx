@@ -13,7 +13,7 @@ export function ConnectOptions({ connecting, onPick }: { connecting: ConnectKind
 					<h3>Browser wallet</h3>
 					{connecting === "wallet" && <StatusPill variant="pending">Pending</StatusPill>}
 				</div>
-				<p className="muted">Freighter, xBull, Albedo, Lobstr and others. You pay your own fees.</p>
+				<p className="muted">Varial (formerly Freighter), xBull, Albedo, LOBSTR and others. You pay your own fees.</p>
 				<button className="btn btn-primary" type="button" disabled={!!connecting} onClick={() => onPick("wallet")}>
 					{connecting === "wallet" ? <><Spinner /> Connecting…</> : "Connect wallet"}
 				</button>

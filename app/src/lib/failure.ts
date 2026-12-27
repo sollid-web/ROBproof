@@ -5,6 +5,7 @@ export type Failure = { cancelled: boolean; text: string }
 const CANCELLED = /not allowed by the user agent|timed out or was not allowed|closed the modal|(user|request|operation).{0,30}(rejected|declined|denied|cancell?ed|aborted)|(rejected|declined|denied|cancell?ed) by (the )?user/i
 
 const KNOWN: [RegExp, string][] = [
+	[/tx_?too_?late/i, "The time to approve ran out, so nothing was sent. Try again."],
 	// Error 10 comes from the token here: PolicyGuard only uses it while a vault is being created.
 	[/Error\(Contract, #10\)|insufficient balance/i, "There isn’t enough money for that. Check the balance and try a smaller amount."],
 	[/Error\(Auth, InvalidAction\)/, "Only the vault’s owner can do this."],

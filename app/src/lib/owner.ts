@@ -113,7 +113,7 @@ export async function connectWallet(cfg: AppConfig, chain: Chain): Promise<Owner
 						nativeToScVal(BigInt(Math.round(amountXlm * 1e7)), { type: "i128" }),
 					),
 				)
-				.setTimeout(60)
+				.setTimeout(300)
 				.build()
 			const prepared = await chain.server.prepareTransaction(tx)
 			const { signedTxXdr } = await StellarWalletsKit.signTransaction(prepared.toXDR(), {
