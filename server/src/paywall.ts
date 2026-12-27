@@ -38,6 +38,9 @@ export async function isPolicyGuard(contractId: string, hashes = ACCEPTED_WASM_H
 
 // ---------------------------------------------------------------- replay store
 const STORE = `${DATA_DIR}/used-payments.json`;
+if (process.env.NODE_ENV === "production" && !process.env.DATA_DIR) {
+  throw new Error("DATA_DIR must point to a persistent mounted volume in production; refusing to start with ephemeral replay storage");
+}
 const used: string[] = (() => {
   try {
     const parsed: unknown = JSON.parse(readFileSync(STORE, "utf8"));
@@ -69,6 +72,8 @@ export function consume(h: string, vault: string) {
   const fd = openSync(temporary, "r");
   try { fsyncSync(fd); } finally { closeSync(fd); }
   renameSync(temporary, STORE);
+  const directoryFd = openSync(dirname(STORE), "r");
+  try { fsyncSync(directoryFd); } finally { closeSync(directoryFd); }
   used.push(h);
   usedSet.add(h);
   lastFrom.set(vault, h);
@@ -78,6 +83,13 @@ export function release(h: string) { inFlight.delete(h); }
 
 // ---------------------------------------------------------------- verification
 export class PaymentError extends Error {}
+
+export function checkedPaymentAge(nowS: number, createdS: number, maxAgeS: number): number {
+  const ageS = nowS - createdS;
+  if (!Number.isFinite(ageS) || ageS < 0) throw new PaymentError("Transaction timestamp is in the future or invalid");
+  if (ageS > maxAgeS) throw new PaymentError(`Payment is too old (${ageS}s > ${maxAgeS}s)`);
+  return ageS;
+}
 
 export type VerifiedPayment = {
   txHash: string;
@@ -125,9 +137,7 @@ export async function verifyPayment(hash: string, sigB64?: string): Promise<Veri
   if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new PaymentError("Transaction not found on Stellar Testnet (yet)");
   if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new PaymentError("Transaction failed on-chain; no payment was made");
 
-  const ageS = Math.floor(Date.now() / 1000) - tx.createdAt;
-  if (ageS < 0) throw new PaymentError("Transaction timestamp is in the future");
-  if (ageS > MAX_PAYMENT_AGE_S) throw new PaymentError(`Payment is too old (${ageS}s > ${MAX_PAYMENT_AGE_S}s)`);
+  const ageS = checkedPaymentAge(Math.floor(Date.now() / 1000), tx.createdAt, MAX_PAYMENT_AGE_S);
 
   let mismatch: string | undefined;
   const events = tx.events.contractEventsXdr.flat();
