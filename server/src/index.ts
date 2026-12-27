@@ -53,6 +53,7 @@ import { challenge, isAccount, NotProven, prove } from "./ownerProof.js";
 import { deploySignedVault } from "./signed.js";
 import {
   claim,
+  consume,
   isUsed,
   OracleError,
   PaymentError,
@@ -157,11 +158,10 @@ app.get("/api/premium-signal", async (req: Request, res: Response) => {
   if (isUsed(hash)) return res.status(409).json({ error: "Payment already used (replay rejected)", txHash: hash });
 
   claim(hash);
-  let paidBy: string | undefined;
   try {
     const payment = await verifyPayment(hash, req.header("X-Payment-Sig")?.trim());
     const data = await premiumSignal(); // before consuming: an oracle outage must not burn a payment
-    paidBy = payment.vault;
+    consume(hash, payment.vault);
     console.log(`[x402] ${payment.amount} stroops from vault ${payment.vault} tx=${hash}`);
     res.json({ data, payment: { ...payment, explorer: `https://stellar.expert/explorer/testnet/tx/${hash}` } });
   } catch (e) {
@@ -170,7 +170,7 @@ app.get("/api/premium-signal", async (req: Request, res: Response) => {
     console.error(e);
     res.status(500).json({ error: "Verification error" });
   } finally {
-    release(hash, paidBy);
+    release(hash);
   }
 });
 
