@@ -37,6 +37,7 @@ const WHEN_OK: [RegExp, string][] = [
 ]
 const ALWAYS: [RegExp, string][] = [
 	[SETUP, "Setup needed: This vault hasn’t been turned on yet. Switch to the Vault tab to set rules."],
+	[/queue full|retry later/i, "Stellar’s test network is busy right now. Wait a minute, then try again."],
 	[/^Vault balance changed outside the policy/, "Warning: Unapproved balance change"],
 	[/^Session budget exhausted/, "The agent’s spending limit is used up. Reset it in the Vault tab, then try again."],
 ]
@@ -90,4 +91,4 @@ export function plainDetail(s: Step): string | undefined {
 }
 
 /** The refused payment to look up on the explorer, or undefined when nothing was refused on-chain. */
-export const refusedOnChain = (steps: Step[]) => steps.findLast((s) => s.status === "blocked" && s.txHash && !/^HTTP/.test(s.detail ?? ""))?.txHash
+export const refusedOnChain = (steps: Step[]) => steps.filter((s) => s.status === "blocked" && s.txHash && !/^HTTP/.test(s.detail ?? "")).at(-1)?.txHash

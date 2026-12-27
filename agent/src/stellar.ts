@@ -113,9 +113,15 @@ export async function prepareCall(
     seq.commit();
     return prepared;
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
+    const msg = errorText(e);
     throw new SimulationRejected(guardErrorFromText(msg) ?? "Simulation failed", msg);
   }
+}
+
+/** Stellar's RPC rejects with a plain `{ code, message }`, which `String` turns into "[object Object]". */
+export function errorText(e: unknown): string {
+  const message = (e as { message?: unknown } | null | undefined)?.message;
+  return typeof message === "string" ? message : String(e);
 }
 
 /**

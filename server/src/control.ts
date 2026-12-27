@@ -22,6 +22,7 @@ import { llmConfigured, LlmUnavailable, MAX_PROMPT_CHARS, runAgent, type AgentJo
 import { robWithAi } from "../../agent/src/signed-llm.js";
 import {
   DEMO_VAULT,
+  errorText,
   NETWORK_PASSPHRASE,
   payArgs,
   prepareCall,
@@ -207,7 +208,7 @@ export async function handleControl(req: Request, res: Response) {
     return run(vault, emit);
   }).catch((e): Outcome => {
     console.error(`[control] ${action}:`, e);
-    return { ok: false, summary: e instanceof Error ? e.message : String(e), txHashes: {} };
+    return { ok: false, summary: errorText(e), txHashes: {} };
   });
   if (!outcome) return;
   res.write(JSON.stringify({ type: "done", action, vault, ...outcome, ms: Date.now() - t0 }) + "\n");

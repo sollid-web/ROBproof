@@ -173,3 +173,12 @@ test("the owner can copy their vault's address, which is not on show", async ({ 
 	await expect(page.locator(".toast-ok").last()).toContainText("Vault address copied")
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(OWN_VAULT)
 })
+
+test("when Stellar is busy, the page says so in plain words", async ({ page }) => {
+	await page.route("**/api/control/**", (r) =>
+		r.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "done", action: "payee", vault: VAULT, ok: false, summary: "preflight queue full; retry later" })}\n` }),
+	)
+	await openWithWallet(page, { ...mine, mine: [] })
+	await attack(page)
+	await expect(page.locator(".trace-result")).toContainText("Stellar’s test network is busy right now")
+})

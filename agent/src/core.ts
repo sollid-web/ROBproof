@@ -6,9 +6,11 @@
 import { Address, Keypair } from "@stellar/stellar-sdk";
 import {
   env,
+  errorText,
   expireAfter,
   forceCall,
   payArgs,
+  type PaymentInstructions,
   prepareCall,
   read,
   requestSignal,
@@ -18,7 +20,6 @@ import {
   submit,
   submitUntilExpiry,
   xlm,
-  type PaymentInstructions,
 } from "./stellar.js";
 
 export type StepStatus = "running" | "ok" | "fail" | "blocked" | "info";
@@ -84,7 +85,7 @@ export async function step<T>(
       label,
       status: "fail",
       ms: Math.round(performance.now() - t0),
-      detail: e instanceof Error ? e.message : String(e),
+      detail: errorText(e),
     });
     throw e;
   }

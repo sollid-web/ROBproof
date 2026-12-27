@@ -141,7 +141,7 @@ const session = (kind) => ({
 	kind, address: "${OWNER}", label: kind === "passkey" ? "Passkey smart account" : "Browser wallet",
 	invoke: (...a) => did(a[1], a, "${TX}"),
 	fund: (...a) => did("fund", a, "${TX}"),
-	prove: () => did("prove", [], { token: "pass-" + (w.calls.filter((c) => c.name === "prove").length), until: Date.now() + 3_000_000 }),
+	prove: () => did("prove", [], { token: "pass-" + (w.calls.filter((c) => c.name === "prove").length + 1), until: Date.now() + 3_000_000 }),
 	disconnect: () => did("disconnect", []),
 })
 export const connectWallet = () => did("connectWallet", [], session("wallet"))
