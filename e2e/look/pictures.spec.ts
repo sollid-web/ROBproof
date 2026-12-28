@@ -48,7 +48,11 @@ for (const [size, viewport, scale] of [["", desktop, 1], ["-phone", phone, 2]] a
 			await page.evaluate(() => (document.activeElement as HTMLElement).blur())
 			if (size) await page.addStyleTag({ content: ".topbar{position:static!important}.tabs{display:none!important}" })
 			if (size) await page.locator(".trace:visible").screenshot(jpg("locked"))
-			else await page.screenshot({ ...jpg("locked"), fullPage: true })
+			else {
+				await page.evaluate(() => scrollTo(0, 0))
+				await page.waitForTimeout(300)
+				await page.screenshot({ ...jpg("locked"), fullPage: true })
+			}
 		})
 		test("vault", async ({ page }) => {
 			await openWithWallet(page, { locked: { owner: OWNER, payments: [] }, mine: [OWN_VAULT] })
@@ -65,3 +69,14 @@ for (const [size, viewport, scale] of [["", desktop, 1], ["-phone", phone, 2]] a
 		})
 	})
 }
+
+test.describe("README", () => {
+	test.use({ viewport: desktop, deviceScaleFactor: 1.6, contextOptions: { reducedMotion: "reduce" } })
+	test("readme", async ({ page }) => {
+		await live(page)
+		await page.screenshot({ path: `${OUT}/readme-demo.jpg`, type: "jpeg", quality: 86 })
+		await page.goto("/#guards")
+		await page.waitForTimeout(500)
+		await page.screenshot({ path: `${OUT}/readme-guards.jpg`, type: "jpeg", quality: 86, clip: { x: 0, y: 0, width: 1280, height: 1010 }, fullPage: true })
+	})
+})

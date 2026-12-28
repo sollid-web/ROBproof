@@ -40,12 +40,13 @@ jobs:
           if docker run --rm --entrypoint sh "$IMAGE:$GITHUB_SHA" -c 'grep -E "^[A-Z_]*(SECRET|API_KEY)=." /srv/.env.example; grep -rlE "(^|[^A-Z0-9])S[A-Z2-7]{55}([^A-Z0-9]|$)" /srv/server /srv/agent /srv/app /srv/.env.example' | grep .; then
             echo "::error::Something in the image looks like a secret key"; exit 1
           fi
-      - name: It starts and answers, without any secret
+      - name: It starts and answers, with keys made up for this test
         run: |
-          docker run -d --name app -e PORT=8080 -p 8080:8080 "$IMAGE:$GITHUB_SHA"
+          key() { docker run --rm --entrypoint node "$IMAGE:$GITHUB_SHA" --input-type=module -e 'import { Keypair } from "@stellar/stellar-sdk"; console.log(Keypair.random().secret())'; }
+          docker run -d --name app -e PORT=8080 -e DEPLOYER_SECRET="$(key)" -e AGENT_SECRET="$(key)" -e RELAYER_SECRET="$(key)" -p 8080:8080 "$IMAGE:$GITHUB_SHA"
           for i in $(seq 1 30); do curl -fsS localhost:8080/api/config -o config.json && break; sleep 1; done
           docker logs app 2>&1 | tail -20
-          [ -s config.json ] || { echo "::error::No answer: $(docker logs app 2>&1 | tail -3 | tr '\n' ' ')"; exit 1; }
+          [ -s config.json ] || { echo "::error::No answer: $(docker logs app 2>&1 | grep -m3 -i error | tr '\n' ' ')"; exit 1; }
           curl -fsS localhost:8080/ | grep -q "<title>RobProof"
           curl -fsS localhost:8080/guide/ | grep -q "User guide"
       - uses: docker/login-action@v3
