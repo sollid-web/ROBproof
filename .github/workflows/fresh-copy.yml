@@ -28,6 +28,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: TEMP how the old launcher started npm on Windows
+        if: runner.os == 'Windows'
+        run: |
+          node -e "try{const p=require('child_process').spawn('npm.cmd',['-v'],{stdio:'inherit'});p.on('error',e=>console.log('::notice::old way: '+e.code));p.on('exit',c=>console.log('::notice::old way exit '+c))}catch(e){console.log('::notice::old way threw '+e.code)}"
       - name: Get the code and install it
         run: |
           git clone --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" robproof
@@ -44,7 +48,7 @@ jobs:
           grep -q "RobProof is running" ../launch.log || { echo "::error::Not running: $(tail -5 ../launch.log | tr '\n' ' ')"; exit 1; }
           echo "::notice::Running after $((SECONDS - start)) s"
           npx playwright install chromium > /dev/null
-          npx playwright test --config e2e/playwright.testnet.config.ts fresh-copy > ../test.log 2>&1; code=$?
+          npx playwright test --config e2e/playwright.testnet.config.ts fresh-copy > ../test.log 2>&1 && code=0 || code=$?
           cat ../test.log; echo "::notice::$(grep -E "✓|✘|passed|failed|skipped|Error:" ../test.log | head -12 | tr '\n' ' ')"
           exit $code
       - name: Start it again with an AI key, played by a stand-in that always obeys the thief
@@ -73,6 +77,6 @@ jobs:
           for i in $(seq 1 60); do grep -q "RobProof is running" ../launch2.log && break; sleep 1; done
           cat ../launch2.log; echo "::notice::Second start after $((SECONDS - start)) s"
           diff <(grep -vE "OPENAI_API_KEY|LLM_BASE_URL" ../env.before) <(grep -vE "OPENAI_API_KEY|LLM_BASE_URL" .env) > /dev/null || { echo "::error::The second start changed .env"; exit 1; }
-          npx playwright test --config e2e/playwright.testnet.config.ts fresh-copy --grep "AI obeys" > ../test2.log 2>&1; code=$?
+          npx playwright test --config e2e/playwright.testnet.config.ts fresh-copy --grep "AI obeys" > ../test2.log 2>&1 && code=0 || code=$?
           cat ../test2.log; echo "::notice::$(grep -E "✓|✘|passed|failed|skipped|Error:" ../test2.log | head -12 | tr '\n' ' ')"
           exit $code
