@@ -177,5 +177,6 @@ export async function openWithWallet(page: Page, state: Partial<FakeChain> = {},
 export async function connect(page: Page, kind: "Connect wallet" | "Create passkey" | "Sign in" = "Create passkey") {
 	await page.getByRole("button", { name: "Connect", exact: true }).click()
 	await page.getByRole("dialog").getByRole("button", { name: kind }).click()
+	if (kind === "Sign in") await page.getByRole("dialog").getByRole("button", { name: "On this device" }).click()
 	await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible()
 }

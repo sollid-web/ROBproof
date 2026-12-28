@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { act, balance, onChain, ownerOf, run, virtualPasskey } from "./support"
+import { act, balance, onChain, ownerOf, run, signIn, virtualPasskey } from "./support"
 
 /** The Locked tab, for real: thefts are sent to Stellar Testnet, and balances are read from the chain, not the page. */
 const pill = (page: Page) => page.locator(".bench .status-pill").first()
@@ -75,7 +75,7 @@ test("on a device that remembers nothing, sign-in brings back the locked vault a
 	await page.goto("/#locked")
 	await expect(pill(page)).toHaveText("Demo vault")
 
-	await act(page, "Sign in", "Signed in with passkey")
+	await signIn(page)
 	await expect(pill(page)).toHaveText("Your vault")
 	expect(await ownerOf(vault)).toBe(owner)
 	await page.getByLabel("Move money (XLM)").fill("3")

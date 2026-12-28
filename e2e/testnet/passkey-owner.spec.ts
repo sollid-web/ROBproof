@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { accountOnPage, act, balance, copyVaultAddress, onChain, ownerOf, run, strangersRun, virtualPasskey, xlm } from "./support"
+import { accountOnPage, act, balance, copyVaultAddress, onChain, ownerOf, run, signIn, strangersRun, virtualPasskey, xlm } from "./support"
 
 /**
  * One owner's whole journey, for real: Chrome's virtual passkey signs, the relayer pays the fees,
@@ -74,7 +74,7 @@ test("a passkey owner creates, funds and limits a vault, the agent buys data, at
 	})
 	await test.step("disconnect, then sign in again on the same browser", async () => {
 		await page.getByRole("button", { name: "Disconnect" }).click()
-		await act(page, "Sign in", "Signed in with passkey")
+		await signIn(page)
 		await expect(account).toHaveAttribute("title", address)
 	})
 	await test.info().attach("transactions.json", { body: JSON.stringify({ address, vault, txs }, null, 2), contentType: "application/json" })
@@ -97,7 +97,7 @@ test("on a device that remembers nothing, sign-in brings back the account and it
 	await page.reload()
 	await expect(picker).toContainText("Demo vault")
 
-	await act(page, "Sign in", "Signed in with passkey")
+	await signIn(page)
 	await expect(account).toHaveAttribute("title", address)
 	expect(await copyVaultAddress(page)).toBe(vault)
 	// Still the owner in practice, not only on screen: this needs a real signature.

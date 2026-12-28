@@ -126,7 +126,7 @@ test("there is no button these tests do not know about", async ({ page }) => {
 	const known = [
 		/^Connect$/, /^Try Demo Attack →$/, /^Set up your vault$/, /^(Steal everything|Small, quiet theft|Drain by rapid fire|Dump the treasury)$/,
 		/^Attack the vault$/, /^Or watch it do its real job/, new RegExp(`(${Object.values(TESTS).join("|")}): `),
-		/^Connect wallet$/, /^Create passkey$/, /^Sign in$/, /^Close$/, /^Open another…$/, /^Reset demo$/,
+		/^Connect wallet$/, /^Create passkey$/, /^Sign in$/, /^On this device$/, /^On my phone$/, /^Close$/, /^Open another…$/, /^Reset demo$/,
 		/^Friendbot$/, /^Disconnect$/, /^Save limits$/, /^Turn off agent$/, /^Deposit$/, /^Withdraw$/, /^Create my own vault$/, /^Show me where →$/, /^×$/,
 		/^Add$/, /^Remove$/, /^Rob the vault$/, /^Try four ways to steal$/, /^Use one payment twice$/, /^Make a signed payment$/,
 		/^Sign this payment$/, /^Cancel$/, /^Cancel all payments$/, /^Create my locked vault$/,

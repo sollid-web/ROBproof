@@ -34,6 +34,7 @@ test("closing the real passkey prompt is not shown as an error", async ({ page, 
 	await page.goto("/#vault")
 	for (const [name, title] of [["Create passkey", "No passkey created"], ["Sign in", "Not signed in"]] as const) {
 		await button(page, name).click()
+		if (name === "Sign in") await button(page, "On this device").click()
 		const note = page.locator(".toast-info", { hasText: title })
 		await expect(note).toBeVisible()
 		expect(await note.innerText()).not.toMatch(RAW)

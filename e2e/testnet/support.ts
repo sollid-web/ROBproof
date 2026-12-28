@@ -71,6 +71,12 @@ export async function act(page: Page, button: string, success: string): Promise<
 	return (await Promise.all(heard.slice(from))).findLast((a) => a.hash)?.hash ?? ""
 }
 
+/** Signs in with the passkey on this device. */
+export async function signIn(page: Page) {
+	await page.getByRole("button", { name: "Sign in", exact: true }).click()
+	await act(page, "On this device", "Signed in with passkey")
+}
+
 /** Presses an agent test, waits until it passes and returns the transactions behind it, newest step last. */
 export async function run(page: Page, button: string | RegExp) {
 	const heard = listen(page)
