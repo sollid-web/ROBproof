@@ -126,10 +126,9 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 				<div className="view" hidden={tab !== "demo"}>
 					<section className="hero">
 						<div className="hero-copy">
-							<h1>Give your AI agent a budget, not your wallet.</h1>
+							<h1>Trick the AI. Try to steal the funds.</h1>
 							<p className="hero-lead">
-								RobProof is for people and teams whose AI agents pay for things, like data and online services. Your money stays in a vault you own. The
-								agent asks to pay, and the vault says yes only when your rules allow it.
+								In May 2026, a Morse-code prompt relayed through Grok led Bankrbot to transfer 3 billion DRB tokens to an unauthorised wallet. RobProof addresses that failure class: your AI agent can request a payment, but a Stellar smart-contract vault enforces the owner's rules.
 							</p>
 							<div className="hero-actions">
 								<button className="btn btn-primary" type="button" onClick={focusAttack}>
