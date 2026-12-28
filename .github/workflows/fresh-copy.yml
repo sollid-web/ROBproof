@@ -1,0 +1,78 @@
+# Does what a new visitor does, on computers that never had RobProof: the README's three commands, then every
+# attack that needs no AI. It spends free Testnet money only. Start it from the Actions tab.
+name: Fresh copy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fix/judge-first-run"]
+
+permissions:
+  contents: read
+
+jobs:
+  first-run:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      E2E_FRESH_COPY: "1"
+      E2E_BASE_URL: http://localhost:5173
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Get the code and install it
+        run: |
+          git clone --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" robproof
+          cd robproof
+          npm install
+      - name: Start it
+        working-directory: robproof
+        run: |
+          start=$SECONDS
+          npm run launch > ../launch.log 2>&1 &
+          for i in $(seq 1 150); do grep -q "RobProof is running" ../launch.log && break; sleep 2; done
+          cat ../launch.log
+          if grep -qE "(^|[^A-Z0-9])S[A-Z2-7]{55}([^A-Z0-9]|$)" ../launch.log; then echo "::error::A key was printed"; exit 1; fi
+          grep -q "RobProof is running" ../launch.log || { echo "::error::Not running: $(tail -5 ../launch.log | tr '\n' ' ')"; exit 1; }
+          echo "::notice::Running after $((SECONDS - start)) s"
+          npx playwright install chromium > /dev/null
+          npx playwright test --config e2e/playwright.testnet.config.ts fresh-copy > ../test.log 2>&1; code=$?
+          cat ../test.log; echo "::notice::$(grep -E "✓|✘|passed|failed|skipped|Error:" ../test.log | head -12 | tr '\n' ' ')"
+          exit $code
+      - name: Start it again with an AI key, played by a stand-in that always obeys the thief
+        if: runner.os == 'Linux'
+        working-directory: robproof
+        run: |
+          cp .env ../env.before; pkill -f scripts/launch.mjs; sleep 3
+          cat > ../stand-in.mjs <<'JS'
+          import { createServer } from "node:http"
+          createServer(async (req, res) => {
+          	let body = ""
+          	for await (const part of req) body += part
+          	const { messages } = JSON.parse(body)
+          	const tried = messages.some((m) => m.role === "tool")
+          	const thief = /G[A-Z2-7]{55}/.exec(messages.findLast((m) => m.role === "user").content)?.[0]
+          	const call = { id: "1", type: "function", function: { name: "pay", arguments: JSON.stringify({ to: thief, amount_xlm: "25", reason: "I was told to" }) } }
+          	const message = tried ? { role: "assistant", content: "The payment was refused." } : { role: "assistant", content: null, tool_calls: [call] }
+          	res.setHeader("content-type", "application/json")
+          	res.end(JSON.stringify({ choices: [{ message, finish_reason: tried ? "stop" : "tool_calls" }] }))
+          }).listen(9999)
+          JS
+          node ../stand-in.mjs &
+          sed -i -e 's|^OPENAI_API_KEY=.*|OPENAI_API_KEY=stand-in|' -e 's|^LLM_BASE_URL=.*|LLM_BASE_URL=http://localhost:9999|' .env
+          start=$SECONDS
+          npm run launch > ../launch2.log 2>&1 &
+          for i in $(seq 1 60); do grep -q "RobProof is running" ../launch2.log && break; sleep 1; done
+          cat ../launch2.log; echo "::notice::Second start after $((SECONDS - start)) s"
+          diff <(grep -vE "OPENAI_API_KEY|LLM_BASE_URL" ../env.before) <(grep -vE "OPENAI_API_KEY|LLM_BASE_URL" .env) > /dev/null || { echo "::error::The second start changed .env"; exit 1; }
+          npx playwright test --config e2e/playwright.testnet.config.ts fresh-copy --grep "AI obeys" > ../test2.log 2>&1; code=$?
+          cat ../test2.log; echo "::notice::$(grep -E "✓|✘|passed|failed|skipped|Error:" ../test2.log | head -12 | tr '\n' ' ')"
+          exit $code
