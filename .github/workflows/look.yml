@@ -6,7 +6,7 @@ on:
     branches: ["fix/new-look"]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: look-${{ github.ref }}
@@ -27,9 +27,11 @@ jobs:
       - run: npm run build --workspace app
       - run: npx playwright test --config look.config.ts
         working-directory: e2e
+      # The pictures go to a branch of their own, look-pictures, which is replaced every time and never merged.
       - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: look
-          path: e2e/look-out
-          retention-days: 5
+        working-directory: e2e/look-out
+        run: |
+          git init -q -b look-pictures
+          git add .
+          git -c user.name=look -c user.email=look@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" look-pictures
