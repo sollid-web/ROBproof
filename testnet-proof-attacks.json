@@ -1,0 +1,100 @@
+{
+  "generatedAt": "2026-12-28T00:53:13.518Z",
+  "network": "testnet",
+  "policyGuardContractId": "CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7",
+  "signedVaultContractId": "CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7",
+  "priceTestVaultContractId": "CD2NIEKLVHKY5KYMXG6NIBSMRQDOSFLNYJ5A5ZUZ73O3JDZWAXHMA7PH",
+  "testOracleContractId": "CDI4VCU5L6ARXY5BVTS25PAZJKOSV7XOUB7BAFVFULBAQAPJURDTY5MZ",
+  "transactions": {
+    "agentPays": "426c2f50c301ca2f07fcc5f1bb1a4209a841d94815fc107a28f20903b07f76b7",
+    "forgedPayment": "200921ba61f18ebfa3e7b1cfb4367b53e4428ff7b4fd344aa22cb5e5bf03a477",
+    "agentWithdraw": "5c862b0b9d2c96507b80ffca37c1f8424172bd050e9449af4729756924093813",
+    "ownershipTransferred": "fabafe320e45578935926d855213d4f1ed0e0c5eaf271fb195907832f65f0c2e",
+    "oldAgentPayment": "4ba2add9a76760b192307f96bfbdac05acec4a1f43ab981a968e2ddfe16e2c3b",
+    "swapCurrentPrice": "bf44d7c55b420aac9064e5d9d70e93612896288aed041b9e8badde3a578529aa",
+    "futurePriceSwap": "26d344a9cfce86bb8e81c840f4d2d98f41342c43b9eb2578ccbd32d5b74389dd",
+    "ownerSigned": "f34a0a8d40d472448c2d86a635018c8b48590eb45cbe0ce6e84dc31b39e4abfa",
+    "signedPayment": "8ac0d1950d45f7fb4ae9a8c619c83fd713caac84ed305e2649a7c215b763c5af",
+    "replayedPayment": "59d8d75edbed0b0a3d0081dca784a141bc191392cbe80773d4711c95a53c3405",
+    "ownerSignedShort": "9a5b95a4ebfd768738967db8a5b9e8557e9686a69bfdb0ad38d4a714062ac2f9",
+    "strangerPayment": "049412ca63a7bea156c038d232476eb0f5f34af4ad6923afe383bac8a407eb8a",
+    "expiredPayment": "4d67a4722a544e22eceab714f1445cd812cadace554f4a65f976d7befb0a3f7a",
+    "tooLongPayment": "6696cd71c681505f0a7495f7537d2b0c80fc5d94c69f38065a063dba34796785",
+    "forgedSignedPayment": "f09fd0f992871e0f57364c19e96b370c2e2739d911db1db3378bbc8baf5e2fcf",
+    "lockedWithdraw": "8bbd6dbacdcaa514cee5a5c274152ec746dd8fd1ba6148e161c1a31aac23bf88",
+    "lockedTakeOver": "0d50162dfc414bca8cd468de9f19ae92af0623cd5d343bc5daad9f1c4cf8c5de"
+  },
+  "explorer": "https://stellar.expert/explorer/testnet",
+  "checks": [
+    {
+      "name": "Agent pays an approved wallet inside its limit",
+      "pass": true,
+      "result": "allowed, ledger 6479075"
+    },
+    {
+      "name": "A stranger forges a payment in the agent's name",
+      "pass": true,
+      "result": "signature missing"
+    },
+    {
+      "name": "The agent's key withdraws the whole vault",
+      "pass": true,
+      "result": "signature missing"
+    },
+    {
+      "name": "The old owner's agent pays after the vault changed hands",
+      "pass": true,
+      "result": "AgentNotAuthorized (#1)"
+    },
+    {
+      "name": "The allowance vault's balance is the same after the thefts",
+      "pass": true,
+      "result": "19 → 19 XLM"
+    },
+    {
+      "name": "Swap at a price dated now",
+      "pass": true,
+      "result": "allowed, ledger 6479084"
+    },
+    {
+      "name": "The same swap at a price dated one hour in the future",
+      "pass": true,
+      "result": "OracleStale (#8)"
+    },
+    {
+      "name": "Agent makes a payment the owner signed",
+      "pass": true,
+      "result": "allowed"
+    },
+    {
+      "name": "The same signed payment is replayed",
+      "pass": true,
+      "result": "AlreadyUsed (#4)"
+    },
+    {
+      "name": "A stranger uses a payment signed for the agent",
+      "pass": true,
+      "result": "signature missing"
+    },
+    {
+      "name": "A signed payment is used after it expired",
+      "pass": true,
+      "result": "Expired (#3)"
+    },
+    {
+      "name": "A payment is signed to stay open for 91 days",
+      "pass": true,
+      "result": "InvalidTerms (#6)"
+    },
+    {
+      "name": "The agent's key signs a payment to a thief, withdraws everything, takes over the vault, or uses a payment nobody signed",
+      "pass": true,
+      "result": "all four refused"
+    },
+    {
+      "name": "The locked vault's balance is the same after the thefts",
+      "pass": true,
+      "result": "24 → 24 XLM"
+    }
+  ]
+}

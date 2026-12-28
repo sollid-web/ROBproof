@@ -10,6 +10,7 @@
     "start": "tsx --env-file-if-exists=../.env src/index.ts",
     "own": "tsx --env-file=../.env.example --env-file-if-exists=../.env src/own.ts",
     "e2e": "tsx --env-file-if-exists=../.env src/e2e.ts",
+    "attacks": "tsx --env-file-if-exists=../.env src/attacks.ts",
     "test": "tsx --env-file=../.env.example --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

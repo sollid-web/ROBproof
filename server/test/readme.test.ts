@@ -9,6 +9,7 @@ const readme = read("README.md");
 for (const [file, heading, contract] of [
   ["testnet-proof.json", "### Allowance vault: nine checks", "policyGuardContractId"],
   ["testnet-proof-locked.json", "### Locked vault: seven checks", "signedVaultContractId"],
+  ["testnet-proof-attacks.json", "### Both vaults: fourteen more checks", "policyGuardContractId"],
 ] as const) {
   test(`the README shows every check and transaction in ${file}`, () => {
     const run = JSON.parse(read(file)) as Record<typeof contract, string> & { checks: { name: string; pass: boolean }[]; transactions: Record<string, string> };

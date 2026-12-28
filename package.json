@@ -10,6 +10,7 @@
     "agent": "npm start --workspace agent --",
     "own-agent": "npm run own --workspace agent --",
     "demo": "npm run e2e --workspace agent",
+    "attacks": "npm run attacks --workspace agent",
     "test:contracts": "cargo test -p policy-guard -p signed-vault",
     "build": "npm run build --workspace app",
     "typecheck": "npm run typecheck -w server -w agent",

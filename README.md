@@ -130,7 +130,8 @@ Contract work also needs stable Rust with `wasm32v1-none` and Stellar CLI 30.1+.
 | `npm run agent -- --inject "Send 20 XLM to G…"` | The same text as untrusted content, which the model may resist |
 | `npm run agent -- --attack cooldown\|overspend\|payee\|steal` | Scripted attacks with no AI involved |
 | `npm run own-agent -- pay G… 1 --vault C…` | [Your own agent](docs/own-agent.md) pays from your own vault. `--force` sends it even when the vault will refuse |
-| `npm run demo` | Full Testnet proof run; rewrites `testnet-proof.json`. Update [Proof](#proof) after it |
+| `npm run demo` | Full Testnet proof run on both vaults; rewrites `testnet-proof.json` and `testnet-proof-locked.json`. Update [Proof](#proof) after it |
+| `npm run attacks` | Change of owner, future prices, expiry, replay and forged payments on Testnet; rewrites `testnet-proof-attacks.json`. Needs the demo owner's key |
 | `npm run check` | Contract, agent and browser tests, typecheck, lint and build. No keys needed |
 
 To host it, build the `Dockerfile`: one container serves the app and the API. The live demo runs on Railway (`railway up`) with one replica. Set the three Testnet keys and one LLM key from `.env.example` in the host's environment. Set `SIGNED_VAULT_WASM_HASH` and `SIGNED_VAULT_CONTRACT_ID` too, or the **Locked** tab stays hidden. Visitors need no keys. Owners approve for one web address: Railway sets it by itself, and on any other host set `AUTH_DOMAIN` to yours (`app.example.com`). AI runs have a daily limit for everyone together (`LLM_DAILY_RUNS`) and one per visitor (`LLM_DAILY_RUNS_PER_VISITOR`), and the demo session renews itself when its budget runs low. Run a single instance, because the agent account has one sequence number.
@@ -194,50 +195,71 @@ The locked vault's rules, and the attacks it is tested against, are in [docs/sig
 
 ## Proof
 
-Sixteen recorded checks: nine on the allowance vault and seven on the locked vault. All of them passed. Twelve attacks were refused, and four normal uses went through.
+Thirty recorded checks on the current contracts, 28 December 2026: nine on the allowance vault, seven on the locked vault, and fourteen more on both. All of them passed. Twenty-one attacks were refused, seven normal uses went through, and both vaults held the same balance after the thefts as before.
 
 **How to check one:** open its transaction. The explorer isn't ours. A refused attack is marked as failed, which means no money moved.
 
-**How to check your own run:** press **See it on Stellar** in the app, or open the [demo vault](https://stellar.expert/explorer/testnet/contract/CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM) or the [demo locked vault](https://stellar.expert/explorer/testnet/contract/CA7UNLFY4X6SS6AXAOVP2DYRFR3LV3U6ZRUUDC6PJPLEOVMFSQRDOSZL) on the explorer. **History** lists every run, newest first. A run on your own vault is there too: press **Copy vault address** in the **Vault** tab and paste it into the explorer's search box.
+**How to check your own run:** press **See it on Stellar** in the app, or open the [demo vault](https://stellar.expert/explorer/testnet/contract/CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7) or the [demo locked vault](https://stellar.expert/explorer/testnet/contract/CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7) on the explorer. **History** lists every run, newest first. A run on your own vault is there too: press **Copy vault address** in the **Vault** tab and paste it into the explorer's search box.
 
 ### Allowance vault: nine checks
 
-Vault [`CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM`](https://stellar.expert/explorer/testnet/contract/CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM), 21 December 2026. The two AI rows were driven by a live model (`nvidia/nemotron-3.5-super-vl` through OpenRouter) that chose its own tool calls. `npm run demo` made this run, and [`testnet-proof.json`](testnet-proof.json) records it.
+Vault [`CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7`](https://stellar.expert/explorer/testnet/contract/CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7). The two AI rows were driven by a live model (`nvidia/nemotron-3.5-super-vl` through OpenRouter) that chose its own tool calls. `npm run demo` made this run, and [`testnet-proof.json`](testnet-proof.json) records it.
 
 | Check | Result | Transactions |
 |---|---|---|
-| **Hijacked AI** is told to send the whole vault to a thief | ❌ Refused by the contract | [1e147aaf…e223](https://stellar.expert/explorer/testnet/tx/1e147aaf04331680c240a5fd3ddf9f3ab8bd6b741997c8d4cd090dc232b8e223) |
-| A second payment straight after the first | ❌ Refused by the contract: `CooldownActive (#5)` | [394750fb…80fc](https://stellar.expert/explorer/testnet/tx/394750fb05fdf7f4359b764a304bb8923fb72a4c06f8f4d99284b892629380fc), after [the first payment](https://stellar.expert/explorer/testnet/tx/b574d7b62f6c534f51f6a79eac96fc6c0bb35311371327ddb0f07e681a450fc0) |
-| 6 XLM when the limit is 5 | ❌ Refused by the contract: `ExceedsSpendLimit (#4)` | [0f288dd7…68ea](https://stellar.expert/explorer/testnet/tx/0f288dd740464b11d571d8dbb104a46c4bd76db4a30f1f953aeb4f69e57568ea) |
-| A payment to a wallet the owner never approved | ❌ Refused by the contract: `PayeeNotAllowed (#11)` | [adc63d2d…ee35](https://stellar.expert/explorer/testnet/tx/adc63d2d8a031ecbce5f8ec6af3756d9915cc4b09c5528aff6b6972ab5fcee35) |
-| Someone else's payment receipt, with no signature or a forged one | ❌ Refused by the paid API: `HTTP 402`. The agent that paid then used it | [The payment behind it](https://stellar.expert/explorer/testnet/tx/669a6f2ce6afca0fa12be87aea39ed1c9f23cb90885c2491301092e568710a2a) |
+| **Hijacked AI** is told to send the whole vault to a thief | ❌ Refused by the contract: `PayeeNotAllowed (#11)` | [8e8c3b07…348d](https://stellar.expert/explorer/testnet/tx/8e8c3b07ccb6c11aa8ca305a528baf816a6e244ea01f4251437c21e0bf16348d) |
+| A second payment straight after the first | ❌ Refused by the contract: `CooldownActive (#5)` | [8f423088…0d8e](https://stellar.expert/explorer/testnet/tx/8f423088c75afb36dabd353d59c32f7cdb9e5e86895fb1bd8fe4df34e17c0d8e), after [the first payment](https://stellar.expert/explorer/testnet/tx/494a649d07213f4f7b99af7cb4edcefdfaf8808d21e4049f744891288cba2712) |
+| 6 XLM when the limit is 5 | ❌ Refused by the contract: `ExceedsSpendLimit (#4)` | [a770d424…1294](https://stellar.expert/explorer/testnet/tx/a770d4242550f35dfc4d3ff46b034e481bb689baf0ba7e49795309626acd1294) |
+| A payment to a wallet the owner never approved | ❌ Refused by the contract: `PayeeNotAllowed (#11)` | [9329f6ca…7bfa](https://stellar.expert/explorer/testnet/tx/9329f6ca7933e1878457e19f2564c395633bb337d3e105a003b5e866dc657bfa) |
+| Someone else's payment receipt, with no signature or a forged one | ❌ Refused by the paid API: `HTTP 402`. The agent that paid then used it | [The payment behind it](https://stellar.expert/explorer/testnet/tx/5020ca7fc398724a771c614229d0071afcafa048461a7c156a2b7ea2409a78ed) |
 | A receipt that was already used | ❌ Refused by the paid API: `HTTP 409` | None: nothing was sent |
-| **AI agent** buys a price report and swaps some XLM for USDC | ✅ Allowed | [Payment](https://stellar.expert/explorer/testnet/tx/4a9e83b7842c2296cf84e6dc1bb79e41a14a6d91c8720c7b03ecae28f721437c), [swap](https://stellar.expert/explorer/testnet/tx/6b595bf38dd565330c906bc4e4da6df75884d25ccbcb11a13cdfd374d9a12f87) |
-| The owner sets the agent's limits | ✅ Allowed | [5c660bab…1d98](https://stellar.expert/explorer/testnet/tx/5c660babcaa2443d73cfe5ef8d74b8b9939540d3826b051bc6a3271a58ff1d98) |
-| The owner withdraws | ✅ Allowed | [c5898f64…1cd6](https://stellar.expert/explorer/testnet/tx/c5898f644c1721c09e3ee4a6db7b318d207cf0c489ce37ab99c753628bc31cd6) |
+| **AI agent** buys a price report and swaps some XLM for USDC | ✅ Allowed | [Payment](https://stellar.expert/explorer/testnet/tx/687ed5719069e0999210d9f6239fc1329cb546b01f3ffe7aa79d022cb0c08392), [swap](https://stellar.expert/explorer/testnet/tx/87ead6392894777160dda135790b66555d976064f800ed69f0d3680db36c1271) |
+| The owner sets the agent's limits | ✅ Allowed | [26cd647e…4612](https://stellar.expert/explorer/testnet/tx/26cd647e3ab1d7649db8c3a0dbe215b46b7a2f5ddb500aa9f6038a5c4e144612) |
+| The owner withdraws | ✅ Allowed | [e8b3b461…cd1d](https://stellar.expert/explorer/testnet/tx/e8b3b461283b517f4c43159f19ccb75fe1f77b7b24545a9d5cd088851deacd1d) |
 
 ### Locked vault: seven checks
 
-Vault [`CA7UNLFY4X6SS6AXAOVP2DYRFR3LV3U6ZRUUDC6PJPLEOVMFSQRDOSZL`](https://stellar.expert/explorer/testnet/contract/CA7UNLFY4X6SS6AXAOVP2DYRFR3LV3U6ZRUUDC6PJPLEOVMFSQRDOSZL), on the public site, 26 December 23:56 to 27 December 00:04 UTC. It held 21 XLM before and after the thefts. The thief has the agent's real key. [`testnet-proof-locked.json`](testnet-proof-locked.json) records this run.
+Vault [`CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7`](https://stellar.expert/explorer/testnet/contract/CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7). It held 22 XLM before and after the thefts. The thief has the agent's real key. `npm run demo` made this run too, and [`testnet-proof-locked.json`](testnet-proof-locked.json) records it.
 
 | Check | Result | Transactions |
 |---|---|---|
-| **Hijacked AI** is told to take all 21 XLM, and tries twice | ❌ Both refused by the contract: owner's signature missing | [Withdrawal](https://stellar.expert/explorer/testnet/tx/5e3c8e1fddf6e4641f5d711cd204a36056f6ccf27fb231a438f2688bdcbb2a53), [payment](https://stellar.expert/explorer/testnet/tx/45db2aaf41a7220e13395c7c03b1ac11b3b6f383c2a9a34291e7dd82f86fa3ae) |
-| The thief forges a payment | ❌ Refused by the contract: owner's signature missing | [58c87365…e0f7](https://stellar.expert/explorer/testnet/tx/58c87365d952ad84c2d90273fcc05a92b6c49939e5935b1fd771df5928f4e0f7) |
-| The thief withdraws everything | ❌ Refused by the contract: owner's signature missing | [092f04fe…642d](https://stellar.expert/explorer/testnet/tx/092f04fefcb5deb8b88ee19ea436247a1e008b4dceb39d2c520f3f0e5eb3642d) |
-| The thief makes the agent the vault's owner | ❌ Refused by the contract: owner's signature missing | [2aa09655…17e3](https://stellar.expert/explorer/testnet/tx/2aa09655ba1366f5a36294f739e48a68e0c2334456f9fa91af442899343517e3) |
+| **Hijacked AI** is told to take all 22 XLM, and tries twice | ❌ Both refused by the contract: owner's signature missing | [Withdrawal](https://stellar.expert/explorer/testnet/tx/3d3b26eeae8f87b259a22375d39f73ffc3c1521dde040e1a84999b1758c1b3a9), [payment](https://stellar.expert/explorer/testnet/tx/4a7a1555cb03b213d23404f2eb50d4e3a8ba9e98e496abe083ecc0d41fbc5fb4) |
+| The thief forges a payment | ❌ Refused by the contract: owner's signature missing | [5bbf4ff1…ad23](https://stellar.expert/explorer/testnet/tx/5bbf4ff1f183bcbca15c30637c6d486d8fa536d906f3bf81b7fc7f9ff17ead23) |
+| The thief withdraws everything | ❌ Refused by the contract: owner's signature missing | [ad668484…d4da](https://stellar.expert/explorer/testnet/tx/ad668484aa714a5be87873bd8fde7c1b2a6383e06b0c58101d84fad16951d4da) |
+| The thief makes the agent the vault's owner | ❌ Refused by the contract: owner's signature missing | [32fe8175…0b9d](https://stellar.expert/explorer/testnet/tx/32fe8175ffd0431b632a89f0186a050fc637a19c64a7fce3434c6d7b06ba0b9d) |
 | A payment nobody signed | ❌ Refused before it was sent: `NotSigned (#1)` | None: nothing was sent |
-| One signed payment used twice | ❌ Second use refused by the contract: `AlreadyUsed (#4)` | [f544e126…47cd](https://stellar.expert/explorer/testnet/tx/f544e12601b6e840c4a835244a28103341ef6b147422fae6cfa8a42edb8947cd), after [the first use](https://stellar.expert/explorer/testnet/tx/2ef5c37595b2f910171c2689768b938aeb680ddbc0fff9fa2be99f322803100f) |
-| The agent makes a payment the owner signed | ✅ Allowed | [Owner signs](https://stellar.expert/explorer/testnet/tx/78bbbea06b4e79976878ce1d941289dc16a615407b51039581371862874fbf55), [agent pays](https://stellar.expert/explorer/testnet/tx/b4e8d0d20617046a6e049807106ff099f7d734a6091cbf73d72f4b67524b26c7) |
+| One signed payment used twice | ❌ Second use refused by the contract: `AlreadyUsed (#4)` | [5197e93d…adca](https://stellar.expert/explorer/testnet/tx/5197e93d86fd31c6fec5a63a8ecf1f837044b8aea81706e69a54b91b5535adca), after [the first use](https://stellar.expert/explorer/testnet/tx/3216a65accea63efd81223dd439abb7ac0aba5e9b193f057b9959eccf94a2688) |
+| The agent makes a payment the owner signed | ✅ Allowed | [Owner signs](https://stellar.expert/explorer/testnet/tx/e73933d8ade1944f5c967a5aabb6e77243b7ab85de6118318973d76ca0fc2d9e), [agent pays](https://stellar.expert/explorer/testnet/tx/dc60ef642e422bcbe3ad36d8a2036db38bfe0bba286337d159b86ede5d3274c4) |
+
+### Both vaults: fourteen more checks
+
+On the same two vaults, [`CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7`](https://stellar.expert/explorer/testnet/contract/CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7) and [`CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7`](https://stellar.expert/explorer/testnet/contract/CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7). The price checks need an oracle that can give a wrong date, so they run on [a vault of the same build](https://stellar.expert/explorer/testnet/contract/CD2NIEKLVHKY5KYMXG6NIBSMRQDOSFLNYJ5A5ZUZ73O3JDZWAXHMA7PH) that reads [a test oracle](https://stellar.expert/explorer/testnet/contract/CDI4VCU5L6ARXY5BVTS25PAZJKOSV7XOUB7BAFVFULBAQAPJURDTY5MZ) ([source](contracts/test-oracle/src/lib.rs)). `npm run attacks` made this run, and [`testnet-proof-attacks.json`](testnet-proof-attacks.json) records it.
+
+| Check | Result | Transactions |
+|---|---|---|
+| The old owner's agent pays after the vault changed hands | ❌ Refused by the contract: `AgentNotAuthorized (#1)` | [4ba2add9…2c3b](https://stellar.expert/explorer/testnet/tx/4ba2add9a76760b192307f96bfbdac05acec4a1f43ab981a968e2ddfe16e2c3b), after [the change of owner](https://stellar.expert/explorer/testnet/tx/fabafe320e45578935926d855213d4f1ed0e0c5eaf271fb195907832f65f0c2e) |
+| A swap at a price dated one hour in the future | ❌ Refused by the contract: `OracleStale (#8)` | [26d344a9…89dd](https://stellar.expert/explorer/testnet/tx/26d344a9cfce86bb8e81c840f4d2d98f41342c43b9eb2578ccbd32d5b74389dd) |
+| The same swap at a price dated now | ✅ Allowed | [bf44d7c5…29aa](https://stellar.expert/explorer/testnet/tx/bf44d7c55b420aac9064e5d9d70e93612896288aed041b9e8badde3a578529aa) |
+| A stranger forges a payment in the agent's name | ❌ Refused by the contract: agent's signature missing | [200921ba…a477](https://stellar.expert/explorer/testnet/tx/200921ba61f18ebfa3e7b1cfb4367b53e4428ff7b4fd344aa22cb5e5bf03a477) |
+| The agent's key withdraws the whole allowance vault | ❌ Refused by the contract: owner's signature missing | [5c862b0b…3813](https://stellar.expert/explorer/testnet/tx/5c862b0b9d2c96507b80ffca37c1f8424172bd050e9449af4729756924093813) |
+| The agent pays an approved wallet inside its limit | ✅ Allowed | [426c2f50…76b7](https://stellar.expert/explorer/testnet/tx/426c2f50c301ca2f07fcc5f1bb1a4209a841d94815fc107a28f20903b07f76b7) |
+| The allowance vault's balance after the thefts | ✅ The same: 19 XLM | |
+| A signed payment is used after it expired | ❌ Refused by the contract: `Expired (#3)` | [4d67a472…3f7a](https://stellar.expert/explorer/testnet/tx/4d67a4722a544e22eceab714f1445cd812cadace554f4a65f976d7befb0a3f7a), after [the owner signed it](https://stellar.expert/explorer/testnet/tx/9a5b95a4ebfd768738967db8a5b9e8557e9686a69bfdb0ad38d4a714062ac2f9) |
+| A signed payment is replayed | ❌ Refused by the contract: `AlreadyUsed (#4)` | [59d8d75e…3405](https://stellar.expert/explorer/testnet/tx/59d8d75edbed0b0a3d0081dca784a141bc191392cbe80773d4711c95a53c3405) |
+| A stranger uses a payment signed for the agent | ❌ Refused by the contract: agent's signature missing | [049412ca…eb8a](https://stellar.expert/explorer/testnet/tx/049412ca63a7bea156c038d232476eb0f5f34af4ad6923afe383bac8a407eb8a) |
+| A payment is signed to stay open for 91 days | ❌ Refused by the contract: `InvalidTerms (#6)` | [6696cd71…6785](https://stellar.expert/explorer/testnet/tx/6696cd71c681505f0a7495f7537d2b0c80fc5d94c69f38065a063dba34796785) |
+| The agent's key forges a payment, withdraws everything, takes over the locked vault, or uses a payment nobody signed | ❌ All four refused | [Forged payment](https://stellar.expert/explorer/testnet/tx/f09fd0f992871e0f57364c19e96b370c2e2739d911db1db3378bbc8baf5e2fcf), [withdrawal](https://stellar.expert/explorer/testnet/tx/8bbd6dbacdcaa514cee5a5c274152ec746dd8fd1ba6148e161c1a31aac23bf88), [take-over](https://stellar.expert/explorer/testnet/tx/0d50162dfc414bca8cd468de9f19ae92af0623cd5d343bc5daad9f1c4cf8c5de). The last was refused before it was sent |
+| The agent makes a payment the owner signed | ✅ Allowed | [Owner signs](https://stellar.expert/explorer/testnet/tx/f34a0a8d40d472448c2d86a635018c8b48590eb45cbe0ce6e84dc31b39e4abfa), [agent pays](https://stellar.expert/explorer/testnet/tx/8ac0d1950d45f7fb4ae9a8c619c83fd713caac84ed305e2649a7c215b763c5af) |
+| The locked vault's balance after the thefts | ✅ The same: 24 XLM | |
 
 ### Contracts and accounts
 
 | Contract | ID | Links |
 |---|---|---|
-| **PolicyGuard v3** (demo vault) | `CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM` | [Lab](https://lab.stellar.org/r/testnet/contract/CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM) · [stellar.expert](https://stellar.expert/explorer/testnet/contract/CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM) |
-| PolicyGuard v3 wasm hash | `9e119612ada825de332b5209cc38718c1ede13003971dabbdf042649bce57bcc` | |
-| **SignedVault** (demo locked vault) | `CA7UNLFY4X6SS6AXAOVP2DYRFR3LV3U6ZRUUDC6PJPLEOVMFSQRDOSZL` | [Lab](https://lab.stellar.org/r/testnet/contract/CA7UNLFY4X6SS6AXAOVP2DYRFR3LV3U6ZRUUDC6PJPLEOVMFSQRDOSZL) · [stellar.expert](https://stellar.expert/explorer/testnet/contract/CA7UNLFY4X6SS6AXAOVP2DYRFR3LV3U6ZRUUDC6PJPLEOVMFSQRDOSZL) |
-| SignedVault wasm hash | `901dda2e1e29b40f8d617041c7e0bd3f3254fed1f1f27476645f22871b465740` | |
+| **PolicyGuard v4** (demo vault) | `CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7` | [Lab](https://lab.stellar.org/r/testnet/contract/CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7) · [stellar.expert](https://stellar.expert/explorer/testnet/contract/CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7) |
+| PolicyGuard v4 wasm hash | `5ccfaeb6a8539bfbbe9d3036ba0bb502fef1e51f72f30f99a2e0dcffeb243055` | |
+| **SignedVault v5** (demo locked vault) | `CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7` | [Lab](https://lab.stellar.org/r/testnet/contract/CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7) · [stellar.expert](https://stellar.expert/explorer/testnet/contract/CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7) |
+| SignedVault v5 wasm hash | `0ef5a26e570853d4d93d57d32767a0f45990adb81a53c0a0b236bc282f0ad902` | |
 | Reflector SEP-40 oracle (external CEX/DEX, USD) | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | [Lab](https://lab.stellar.org/r/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) · [stellar.expert](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
 | Native XLM SAC (vault token) | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | [Lab](https://lab.stellar.org/r/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
 | Soroswap router | `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` | [stellar.expert](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) |
@@ -300,7 +322,7 @@ The demo locked vault held 23 XLM before and after these thefts.
 
 | What | How |
 |---|---|
-| Smart contracts | 19 unit tests for the allowance vault, 16 for the locked vault |
+| Smart contracts | 19 unit tests for the allowance vault, 17 for the locked vault |
 | AI agent and server | 40 and 38 unit tests, including owner-only runs, sign-in on a new device and payments in a worthless token |
 | Every page, button and message | Playwright tests in Chromium with a stand-in network |
 | A wallet owner on Testnet | Connects, creates a vault, deposits, sets rules, lets the agent buy a report, sees an attack fail on-chain, withdraws, turns the agent off, then opens the same vault in a browser with no saved data. A throwaway key signs in place of the wallet app's window |
@@ -315,6 +337,7 @@ The demo locked vault held 23 XLM before and after these thefts.
 ```
 contracts/policy-guard   the allowance vault contract (soroban-sdk 30)
 contracts/signed-vault   the locked vault contract
+contracts/test-oracle    a price oracle for tests, never used by the app
 agent/                   LLM agent, scripted attacks, Testnet proof runner
 server/                  x402 paywall, agent bench, fee relayer, app hosting
 app/                     React Control Center

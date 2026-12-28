@@ -1,0 +1,20 @@
+[package]
+name = "test-oracle"
+description = "A price oracle for tests, whose price can be dated in the past or the future"
+edition.workspace = true
+license.workspace = true
+publish = false
+version.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[package.metadata.stellar]
+cargo_inherit = true
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "30.0.0"

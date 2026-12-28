@@ -14,9 +14,22 @@ RobProof was called OrbitGuard until 2026-12-27. Never rename these uses of `orb
 | Price oracle | Reflector SEP-40 (testnet, external CEX/DEX, USD base) `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` |
 
 Deploy txs: upload `b71cec981c4e57f5c1da88ee09072ae26c5666bdfae6cfd1dc0a36981115f561`, deploy `fab0d39977a06bdda523e7c8e753c6655c00a16c154ffff6ad347af297ba0133`, fund vault `d78f56369b7f3d68313b2b7c764f0d0d1c40fa43972ba599dbbddbe9a46d0f98`, set_policy `72823108cbffd8f56d817c0cfa495c36db1d501dc25059a6c05f14846b733d7e`.
-End-to-end proof hashes are written by `npm run demo` to `testnet-proof.json` (9 checks, see README). The locked vault's run is recorded by hand in `testnet-proof-locked.json` (7 checks); `npm run demo` leaves it alone. The README's **Proof** section shows both runs, and `server/test/readme.test.ts` fails when a check or transaction is missing there.
+End-to-end proof hashes are written by `npm run demo` to `testnet-proof.json` (9 checks) and `testnet-proof-locked.json` (7 checks), and by `npm run attacks` to `testnet-proof-attacks.json` (14 checks). The README's **Proof** section shows all three runs, and `server/test/readme.test.ts` fails when a check or transaction is missing there.
 
-### v3 (current — verified 2026-12-17)
+### Current builds: PolicyGuard v4 and SignedVault v5 (verified 2026-12-28)
+| Item | Value |
+|---|---|
+| **PolicyGuard v4 demo vault** | `CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7` (wasm `5ccfaeb6a8539bfbbe9d3036ba0bb502fef1e51f72f30f99a2e0dcffeb243055`, `version()` = 4) |
+| Deploy txs | upload `78f1d00d048a6ba2e33ea593682ebb2d83557c4a378625c5cfd956d23cfec6ad`, deploy `768f4bef52dbec7e3538523c73e0668bdd3323a322343766991bae11e3fe67dd` |
+| **SignedVault v5 demo vault** | `CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7` (wasm `0ef5a26e570853d4d93d57d32767a0f45990adb81a53c0a0b236bc282f0ad902`, `version()` = 5) |
+| Deploy txs | upload `e63f7177bd555732607c433df4c2e2f0894e69bfdce3ba5e80623ee7cabfcfca`, deploy `7621089d08f7c6ab357562c11b66a04d34d37cd08a121e2bfcf5fa21703a5627` |
+| Price test vault (v4) / test oracle | `CD2NIEKLVHKY5KYMXG6NIBSMRQDOSFLNYJ5A5ZUZ73O3JDZWAXHMA7PH` / `CDI4VCU5L6ARXY5BVTS25PAZJKOSV7XOUB7BAFVFULBAQAPJURDTY5MZ` |
+
+v4: a change of owner ends every earlier allowance, and a price dated in the future is refused (`OracleStale=8`). v5: a signed payment stays open for 90 days at most, and signing keeps it in storage for longer than that. Function signatures are the same as in v3 and SignedVault v4, so the app works with both. Earlier builds stay in `POLICY_GUARD_ACCEPTED_WASM_HASHES` and `SIGNED_VAULT_ACCEPTED_WASM_HASHES`, because people keep the vaults they made.
+
+`npm run attacks` hands the demo vault to a second key for a moment and takes it back. That key is derived from the owner's, so a run that stops halfway is put right by the next one.
+
+### v3 (previous — verified 2026-12-17)
 | Item | Value |
 |---|---|
 | **PolicyGuard v3 demo vault** | `CAHOKMGZ7LELPS3LWZDRJO4B6G7VNHOJ5UN5OVIHQXWAA2NTVQP6VXSM` (wasm `9e119612ada825de332b5209cc38718c1ede13003971dabbdf042649bce57bcc`, `version()` = 3) |
@@ -24,7 +37,7 @@ End-to-end proof hashes are written by `npm run demo` to `testnet-proof.json` (9
 
 v3 (2026-12-17) adds: `set_policy(agent, max_spend, cooldown_ms, payees: Vec<Address>)` — `pay` only to listed payees (`PayeeNotAllowed=11`, max `MAX_PAYEES` = 16, empty = swap-only); owner `withdraw(token, to, amount)` (recovers XLM and swap proceeds). Off-chain: the paywall requires `X-Payment-Sig` (agent's ed25519 signature over `orbitguard-x402:<tx hash>`), the agent validates 402 instructions against its own `MERCHANT_PUBLIC` / `AGENT_MAX_PRICE_STROOPS`, and the relayer only accepts caller-signed address-credential auth entries (never source-account auth, never the relayer itself). 18 unit tests. The app's owner deck uses the v3 spec, so owner actions on v2 vaults need v2 bindings.
 
-### SignedVault, the locked vault (verified 2026-12-26)
+### SignedVault v4 (previous — verified 2026-12-26)
 | Item | Value |
 |---|---|
 | **Demo locked vault** | `CA7UNLFY4X6SS6AXAOVP2DYRFR3LV3U6ZRUUDC6PJPLEOVMFSQRDOSZL` (wasm `901dda2e1e29b40f8d617041c7e0bd3f3254fed1f1f27476645f22871b465740`, `version()` = 4) |
@@ -53,10 +66,10 @@ Build **RobProof**, a passkey-controlled Smart Account vault that delegates boun
 Built and tested against **Protocol 30** on Stellar Testnet (RPC `getVersionInfo` → `protocolVersion: 30`):
 - **Stellar CLI:** `30.1.0`
 - **Rust toolchain:** `rust-toolchain.toml` → `channel = "stable"`, target `wasm32v1-none`. Build with `stellar contract build --package policy-guard`.
-- **Soroban Rust SDK:** `soroban-sdk = "30.0.0"` in `contracts/policy-guard/Cargo.toml`. The build must keep producing the deployed wasm hash (`9e119612…`).
+- **Soroban Rust SDK:** `soroban-sdk = "30.0.0"` in `contracts/policy-guard/Cargo.toml`. The builds must keep producing the deployed wasm hashes (`5ccfaeb6…` and `0ef5a26e…`).
 - **JavaScript/TypeScript SDK:** `@stellar/stellar-sdk@17.4.0` (exact pin). Note: v17 XDR objects are plain discriminated unions with properties (`ev.body.v0.topics`, `v.type === "scvError"`, `contractId?.value`), **not** the older method accessors (`ev.body().v0()`).
 - **Runtime:** Node.js `22.12`+ (verified on 22.23), TypeScript run via `tsx`.
-- **Workspace Structure:** `contracts/policy-guard` (Rust) plus npm workspaces `app/`, `server/`, `agent/` and `e2e/`.
+- **Workspace Structure:** `contracts/policy-guard`, `contracts/signed-vault` and `contracts/test-oracle` (Rust) plus npm workspaces `app/`, `server/`, `agent/` and `e2e/`.
 - **LLM agent:** provider-neutral loop in `agent/src/llm.ts`, backends in `agent/src/models.ts`: OpenRouter (`OPENROUTER_API_KEY`, default `anthropic/claude-sonnet-5.5`), OpenAI (`OPENAI_API_KEY`, default `gpt-4.1`, chat completions over `fetch`) or Anthropic (`ANTHROPIC_API_KEY`, `@anthropic-ai/sdk`, default `claude-opus-5-5`). The provider follows the key that is set; `LLM_PROVIDER` / `AGENT_MODEL` / `LLM_BASE_URL` override. Verified 2026-12-21 with `nvidia/nemotron-3.5-super-vl:free` (a free-tier OpenRouter key cannot reach paid models). Keep spending checks out of the tools: the contract is the guard.
 - **Smart Accounts & Wallets (Milestone 3):** `smart-account-kit` 0.11.1 (passkeys, multi-signer, spending-limit policies) + `Stellar Wallets Kit` (Varial/Freighter).
 - **Agent Payments:** x402-style HTTP 402 flow settled through `PolicyGuard.pay` on Testnet (see §3). This is *not* the facilitator-based x402 spec (`X-PAYMENT` header / signed auth entries); the payer is the PolicyGuard vault, so the server verifies the settled transaction instead. Tested 2026-12-20: the x402.org facilitator rejects the v3 vault as payer (no `__check_auth`) but settles for a contract account that has one (tx `d7d17eb42a521fc26c04ecf382c769722343bda8f9b13b867f3e827992665d25`).
@@ -65,7 +78,7 @@ Built and tested against **Protocol 30** on Stellar Testnet (RPC `getVersionInfo
 ## 3. Architecture & Deliverables
 - `/contracts/policy-guard` ✅ — vault holding the token; owner calls `set_policy(agent, max_spend, cooldown_ms, payees)` (resets the session) / `revoke(agent)` / `withdraw(token, to, amount)` / `transfer_ownership`; agent calls `pay(agent, to, amount)` and `swap(agent, amount_in, min_out)` (agent `require_auth`). Rejections: `AgentNotAuthorized=1`, `InvalidAmount=2`, `InvalidPolicy=3`, `ExceedsSpendLimit=4`, `CooldownActive=5`, `Overflow=6`, `OracleUnavailable=7`, `OracleStale=8`, `SwapFailed=9`, `InvalidConfig=10`, `PayeeNotAllowed=11`. Emits `agent_payment` event (topics: name, agent, to; data: `amount`, `spent`, `timestamp_ms`).
   - **Time:** Protocol 30 has no millisecond host clock (only `get_ledger_timestamp`, seconds). PolicyGuard uses `env.ledger().timestamp() * 1000` for cooldowns, so policies are in ms but effective resolution is the ledger close time (whole seconds, ~5 s/ledger).
-  - 19 unit tests (`cargo test -p policy-guard`), 16 for `signed-vault`. GitHub Actions (`.github/workflows/ci.yml`) runs formatting, clippy and `npm run check` (contract, agent and browser tests, typecheck, lint, build); run it before pushing too.
+  - 19 unit tests (`cargo test -p policy-guard`), 17 for `signed-vault`. GitHub Actions (`.github/workflows/ci.yml`) runs formatting, clippy and `npm run check` (contract, agent and browser tests, typecheck, lint, build); run it before pushing too.
 - `/server` ✅ — Express, `GET /api/premium-signal`:
   - No header → `402` JSON `{ contractId, function: "pay", payTo, asset, amount, network: "testnet", … }`.
   - `X-Payment-Tx: <hash>` + `X-Payment-Sig: <base64 ed25519 sig over "orbitguard-x402:<hash>">` → `getTransaction` on Testnet; requires `SUCCESS`, tx ≤ `MAX_PAYMENT_AGE_S` old, a PolicyGuard `agent_payment` event (emitting contract's wasm hash in `POLICY_GUARD_ACCEPTED_WASM_HASHES`) with `to == payTo`, `amount ≥ price`, a `transfer` event of at least the price from that vault to `payTo` by the token contract itself (`TOKEN_CONTRACT_ID`; a vault's own event doesn't name its token), and a signature by the event's `agent` (`402` otherwise); hash not previously used (replay store `server/.data/used-payments.json`, `409` on replay). Then returns a fresh Reflector XLM/USD signal.
