@@ -296,7 +296,7 @@ const QUESTIONS = [
 	["Do I need a crypto wallet to try it?", "Not to trick our AI. You need a Stellar wallet or a passkey only to make a vault of your own."],
 	["What if someone tricks my AI?", "It can still pay the wallets you approved, up to what is left of your limit, and nobody else. You can switch it off and take your money out at any time."],
 	["Who holds my money?", "The vault does, and it answers only to you. RobProof can’t change its rules or take money out of it."],
-	["Why Stellar?", "The rules live in a Stellar smart contract, so the network enforces them, not our website. Every refusal is on the public record."],
+	["Why Stellar?", "The rules live in a Stellar smart contract, so the network enforces them, not our website. When the vault refuses a payment on Stellar, anyone can look it up."],
 ] as const
 
 export function Questions() {
