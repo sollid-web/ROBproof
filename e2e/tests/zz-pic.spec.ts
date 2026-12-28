@@ -22,5 +22,6 @@ test("pic", async ({ page }) => {
 	await page.waitForTimeout(1500)
 	const box = page.locator(".trace").first()
 	await page.addStyleTag({ content: ".topbar,header{position:static!important}" })
-	await box.screenshot({ path: "pic/panel.png" })
+	const b = (await box.screenshot({ type: "jpeg", quality: 85 })).toString("base64")
+	for (let i = 0; i < b.length; i += 4000) console.log(`PIC ${b.slice(i, i + 4000)}`)
 })
