@@ -11,10 +11,12 @@ test("a computer signs in with a phone, and the phone signs what the computer as
 	let vault = ""
 	/** Presses a button on the computer and approves it on the phone, once the phone says what it is. */
 	const approved = async (pc: Page, button: string, says: string, success: string) => {
+		const answer = phone.waitForRequest(/\/answer$/)
 		const done = act(pc, button, success)
 		await expect(heading).toHaveText(says)
 		await phone.getByRole("button", { name: "Approve" }).click()
-		return done
+		await done
+		return ((await answer).postDataJSON() as { hash: string }).hash
 	}
 
 	await test.step("the phone has an account and a vault", async () => {
@@ -38,6 +40,7 @@ test("a computer signs in with a phone, and the phone signs what the computer as
 		await phone.getByRole("button", { name: "Yes, sign in on the computer" }).click()
 		await expect(heading).toHaveText("You’re signed in on your computer")
 		await expect(accountOnPage(page)).toHaveAttribute("title", address)
+		await page.locator(".toast", { hasText: "Signed in with your phone" }).getByRole("button", { name: "Dismiss" }).click()
 		expect(await copyVaultAddress(page)).toBe(vault)
 	})
 	await test.step("deposit, rules and withdrawal, each approved on the phone", async () => {

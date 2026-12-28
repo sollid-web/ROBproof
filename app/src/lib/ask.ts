@@ -49,7 +49,7 @@ export async function checkAsk(raw: string, chain: Chain, me: string): Promise<C
 	const { vault, args = {} } = ask
 	if (typeof vault !== "string" || !StrKey.isValidContract(vault)) throw refuse()
 	// Only RobProof can create a vault at these addresses, so a look-alike is never on the list.
-	const [allowance, locked, owner] = await Promise.all([findVaults(me, "vaults"), cfg.signed ? findVaults(me, "signed-vaults") : [], chain.read(vault, "owner").catch(() => undefined)])
+	const [allowance, locked, owner] = await Promise.all([findVaults(me, "vaults"), cfg.signed ? findVaults(me, "signed-vaults") : ([] as string[]), chain.read(vault, "owner").catch(() => undefined)])
 	const isLocked = locked.includes(vault)
 	if (owner !== me || (!isLocked && !allowance.includes(vault))) throw new Plain("Your computer asked about a vault that isn’t yours. Nothing was signed.")
 	const name = isLocked ? "your locked vault" : "your vault"
