@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { AttackConsole, GuardTests, ResetDemo } from "./components/AgentBench"
 import { ConnectButton } from "./components/ConnectOptions"
-import { EverydayExample, OwnerJourney, ProofIntro, WaysToPay } from "./components/FirstPage"
+import { Ending, Hero, HowItWorks, OtherCases, Questions, Replay, Story, YourTurn } from "./components/FirstPage"
 import { LockedVault } from "./components/LockedVault"
 import { OwnerDeck } from "./components/OwnerDeck"
 import { NextStep } from "./components/NextStep"
@@ -124,49 +124,34 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 
 			<main>
 				<div className="view" hidden={tab !== "demo"}>
-					<section className="hero">
-						<div className="hero-copy">
-							<h1>Give your AI agent a budget, not your wallet.</h1>
-							<p className="hero-lead">
-								RobProof is for people and teams whose AI agents pay for things, like data and online services. Your money stays in a vault you own. The
-								agent asks to pay, and the vault says yes only when your rules allow it.
-							</p>
-							<div className="hero-actions">
-								<button className="btn btn-primary" type="button" onClick={focusAttack}>
-									Try Demo Attack →
-								</button>
-								{connection.session ? (
-									<a className="btn btn-glass" href="#vault">
-										Open your vault
-									</a>
-								) : (
-									<button className="btn btn-glass" type="button" disabled={!!connection.connecting} onClick={() => sheetRef.current?.showModal()}>
-										Set up your vault
-									</button>
-								)}
-							</div>
-							<p className="hero-note">Runs on Stellar Testnet with free test money. The demo needs no wallet.</p>
+					<Hero onTry={focusAttack} onHow={() => document.getElementById("how-it-works")?.scrollIntoView()} />
+					<Story />
+					<div className="band night">
+						<Replay />
+						<YourTurn state={!vault ? "loading" : vault.policy ? "armed" : "unarmed"} own={!!own.id} />
+						{tab === "demo" && strip(false)}
+						<div className="grid grid-demo">
+							<AttackConsole cfg={cfg} bench={bench} agentAuthorized={agentAuthorized} />
+							{tab === "demo" && <Trace bench={bench} demoVault={cfg.demoVault} empty="Start an attack to see the real one here, step by step." example={DEMO_EXAMPLE} />}
 						</div>
-						<div className="hero-side">
-							<div className="visual-card visual-card-glow">
-								<div className="visual-media">
-									<img src="/images/hero-blocked.jpeg" width={1344} height={756} alt="Illustration: a robot with red eyes reaches for gold coins in a glass vault and is stopped by a glowing shield." fetchPriority="high" />
-									<div className="visual-caption">
-										<span className="visual-caption-title">The agent asks. The vault decides.</span>
-									</div>
-								</div>
-							</div>
-							<EverydayExample />
-						</div>
-					</section>
-					<WaysToPay locked={!!cfg.signed} />
-					<OwnerJourney locked={!!cfg.signed} />
-					<ProofIntro state={!vault ? "loading" : vault.policy ? "armed" : "unarmed"} own={!!own.id} />
-					{tab === "demo" && strip(false)}
-					<div className="grid grid-demo">
-						<AttackConsole cfg={cfg} bench={bench} agentAuthorized={agentAuthorized} />
-						{tab === "demo" && <Trace bench={bench} demoVault={cfg.demoVault} empty="Start an attack to see the real one here, step by step." example={DEMO_EXAMPLE} />}
 					</div>
+					<OtherCases />
+					<HowItWorks
+						locked={!!cfg.signed}
+						start={
+							connection.session ? (
+								<a className="btn btn-primary" href="#vault">
+									Open your vault
+								</a>
+							) : (
+								<button className="btn btn-primary" type="button" disabled={!!connection.connecting} onClick={() => sheetRef.current?.showModal()}>
+									Set up your vault
+								</button>
+							)
+						}
+					/>
+					<Questions />
+					<Ending onTry={focusAttack} />
 				</div>
 
 				{cfg.signed && (
@@ -225,7 +210,8 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 
 			<footer className="footer">
 				<a className="link" href="/guide/">User guide</a>
-				<span>Stellar Hacks: Full Orbit</span>
+				<span>Built for Stellar Hacks: Full Orbit</span>
+				<span>Runs on Stellar’s test network with free test money</span>
 			</footer>
 		</div>
 	)
@@ -318,9 +304,8 @@ function VaultPicker({ own }: { own: OwnVault }) {
 function Logo() {
 	return (
 		<svg className="logo" viewBox="0 0 32 32" aria-hidden>
-			<circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="1.6" opacity=".35" />
-			<ellipse cx="16" cy="16" rx="13" ry="5" fill="none" stroke="currentColor" strokeWidth="1.6" transform="rotate(-28 16 16)" />
-			<path d="M16 8.5l6 2.4v4.6c0 3.9-2.6 6.6-6 7.9-3.4-1.3-6-4-6-7.9v-4.6z" fill="currentColor" />
+			<circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="2" />
+			<path d="M16 8l6.4 2.5v4.8c0 4-2.7 6.7-6.4 8.1-3.7-1.4-6.4-4.1-6.4-8.1v-4.8z" fill="currentColor" />
 		</svg>
 	)
 }

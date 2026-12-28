@@ -1,0 +1,35 @@
+# Pictures of every screen while the new look is being made. Removed before the branch is merged.
+name: Look
+
+on:
+  push:
+    branches: ["fix/new-look"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: look-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint --workspace app
+      - run: npm run build --workspace app
+      - run: npx playwright test --config look.config.ts
+        working-directory: e2e
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: look
+          path: e2e/look-out
+          retention-days: 5

@@ -3,6 +3,7 @@ import { type Step } from "../lib/bench"
 import { needsSetup, plainDetail, plainLabel, plainReason, plainSummary, refusedOnChain } from "../lib/plain"
 import { type Bench } from "../lib/useBench"
 import { Icon, type IconName } from "./Icon"
+import { Morse } from "./Morse"
 import { Amounts, Spinner, SeeOnStellar, StatusDot, StatusPill } from "./ui"
 
 /** Who said no: the contract (a failed transaction), the paywall (HTTP 402/409) or the preflight check. */
@@ -82,6 +83,7 @@ export function Trace({ bench, empty, example, demoVault }: { bench: Bench; empt
 						<li key={s.id} className={`trace-step step-${s.status}`}>
 							<StatusDot status={s.status} />
 							<div className="trace-body">
+								{s.status === "blocked" && <Morse text="NO" />}
 								<div className="trace-label">
 									<span><Amounts>{plainLabel(s.label)}</Amounts></span>
 									{s.status === "blocked" && <StatusPill variant="blocked">{blockedBy(s)}</StatusPill>}

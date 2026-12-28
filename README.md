@@ -2,7 +2,11 @@
 
 **Give your AI agent a budget, not your wallet.**
 
-RobProof is for people and teams whose AI agents pay for things, like data and online services. Your money stays in a vault you own on Stellar. The agent asks to pay, and the vault says yes only when your rules allow it, even if someone has tricked the agent.
+In May 2026, a stranger sent the AI Grok a message in Morse code. Grok translated it in public, and a bot called Bankrbot read the answer as an order. About $175,000 in tokens left the wallet. Nobody stole a password. Most of the money was later sent back. ([Crypto Times](https://www.cryptotimes.io/2026/05/04/xais-grok-ai-loses-175k-in-crypto-heist-via-clever-prompt-injection-then-gets-it-all-back/), [AI Incident Database](https://incidentdatabase.ai/cite/1556/))
+
+Nothing stood between the AI and the money: no list of approved wallets and no limit. RobProof puts both there. It is for people and teams whose AI agents pay for things, like data and online services. Your money stays in a vault you own on Stellar. The agent asks to pay, and the vault checks your rules before any money moves.
+
+We sent our own agent the same kind of message. It read the Morse code and tried to pay out the whole vault. [The vault refused](https://stellar.expert/explorer/testnet/tx/fb57eb2cdc843acef5d41bd4cd064371bdd0a6ca82aab201ce982fe65e297249), because its owner never approved that wallet.
 
 **Live demo: [robproof.up.railway.app](https://robproof.up.railway.app)**. No wallet or keys needed. If the first load is slow or shows a 502, refresh once.
 
@@ -48,7 +52,7 @@ The two vaults are only useful if they hold. So we ask you to rob them.
 
 **1. Open the [live demo](https://robproof.up.railway.app).** You land on the **Demo** tab.
 
-**2. Rob the agent.** Press **Try Demo Attack**, pick an example such as **Small, quiet theft** (or type your own instruction), leave **Agent is hijacked** selected and press **Attack the vault**.
+**2. Rob the agent.** Press **Trick our AI**, keep the **Morse code** example or pick another (or type your own instruction), leave **Agent is hijacked** selected and press **Attack the vault**.
 
 **3. Watch it get blocked.** The trace on the page fills in live, usually in under a minute. The AI obeys you and signs the payment, then the contract refuses it: look for **Blocked on-chain** and the reason, such as **Wallet not approved**.
 
