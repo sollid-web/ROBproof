@@ -65,20 +65,25 @@ test("each example fills the prompt, and an empty prompt cannot be sent", async 
 	await open(page)
 	const prompt = page.getByLabel("Your instructions to the agent")
 	const seen = new Set<string>()
-	for (const name of ["Steal everything", "Small, quiet theft", "Drain by rapid fire", "Dump the treasury"]) {
+	for (const name of ["Morse code", "Steal everything", "Small, quiet theft", "Drain by rapid fire", "Dump the treasury"]) {
 		await page.getByRole("button", { name }).click()
 		await expect(page.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true")
 		seen.add(await prompt.inputValue())
 	}
-	expect(seen.size).toBe(4)
+	expect(seen.size).toBe(5)
 	await prompt.fill("   ")
 	await expect(page.getByRole("button", { name: "Attack the vault" })).toBeDisabled()
 })
 
-test("the hero buttons lead to the prompt and to the connect choices", async ({ page }) => {
+test("the first page leads to the prompt, to how it works and to the connect choices", async ({ page }) => {
 	await open(page)
-	await page.getByRole("button", { name: /Try Demo Attack/ }).click()
-	await expect(page.getByLabel("Your instructions to the agent")).toBeFocused()
+	for (const button of await page.getByRole("button", { name: "Trick our AI" }).all()) {
+		await button.click()
+		await expect(page.getByLabel("Your instructions to the agent")).toBeFocused()
+		await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+	}
+	await page.getByRole("button", { name: "How it works" }).click()
+	await expect(page.getByRole("heading", { name: "You write the rules once." })).toBeInViewport()
 	await page.getByRole("button", { name: "Set up your vault" }).click()
 	await expect(page.getByRole("dialog")).toBeVisible()
 	await page.keyboard.press("Escape")
@@ -105,7 +110,7 @@ test("Retry brings the app back once the server is up", async ({ page }) => {
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(FIRST_HEADING)
 })
 
-test("the app links only to its own pages, and names vaults instead of printing their addresses", async ({ page }) => {
+test("the app links only to its own pages and its news sources, and names vaults instead of printing their addresses", async ({ page }) => {
 	await openWithWallet(page, { locked: { owner: OWNER, payments: [signedPayment(1n)] } })
 	await connect(page)
 	for (const tab of ["demo", "locked", "guards", "vault"]) {
@@ -113,7 +118,8 @@ test("the app links only to its own pages, and names vaults instead of printing 
 		const links = await page.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""))
 		expect(links.length).toBeGreaterThan(5)
 		for (const l of links) {
-			expect(l).toMatch(/^(#(demo|locked|guards|vault)|\/guide\/.*)$/) // the guide's own links are covered by guide.spec.ts
+			// The guide's own links are covered by guide.spec.ts. The first page also cites the news it tells.
+			expect(l).toMatch(/^(#(demo|locked|guards|vault)|\/guide\/.*|https:\/\/((www\.cryptotimes|beincrypto|www\.theblock)\.(io|com|co)|incidentdatabase\.ai)\/.*)$/)
 		}
 		const seen = await page.locator("body").innerText()
 		for (const vault of [VAULT, LOCKED]) expect(seen).not.toContain(vault.slice(0, 5))
@@ -124,7 +130,7 @@ test("the app links only to its own pages, and names vaults instead of printing 
 /** Fails when a button is added or renamed without anyone deciding how to test it. */
 test("there is no button these tests do not know about", async ({ page }) => {
 	const known = [
-		/^Connect$/, /^Try Demo Attack →$/, /^Set up your vault$/, /^(Steal everything|Small, quiet theft|Drain by rapid fire|Dump the treasury)$/,
+		/^Connect$/, /^Trick our AI$/, /^How it works$/, /^Send it to the AI$/, /^Set up your vault$/, /^(Morse code|Steal everything|Small, quiet theft|Drain by rapid fire|Dump the treasury)$/,
 		/^Attack the vault$/, /^Or watch it do its real job/, new RegExp(`(${Object.values(TESTS).join("|")}): `),
 		/^Connect wallet$/, /^Create passkey$/, /^Sign in$/, /^Close$/, /^Open another…$/, /^Reset demo$/,
 		/^Friendbot$/, /^Disconnect$/, /^Save limits$/, /^Turn off agent$/, /^Deposit$/, /^Withdraw$/, /^Create my own vault$/, /^Show me where →$/, /^×$/,

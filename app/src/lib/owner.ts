@@ -3,7 +3,7 @@
  * Kit) or a passkey smart account (smart-account-kit, fees sponsored by the
  * RobProof relayer). Both sign PolicyGuard owner calls directly — no CLI keys.
  */
-import { Networks, StellarWalletsKit, SwkAppDarkTheme } from "@creit.tech/stellar-wallets-kit"
+import { Networks, StellarWalletsKit, SwkAppLightTheme } from "@creit.tech/stellar-wallets-kit"
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils"
 import { Address, BASE_FEE, Contract, contract, inspectAuthEntry, nativeToScVal, rpc, scValToNative, TransactionBuilder, WebAuth, xdr as XDR } from "@stellar/stellar-sdk"
 import { IndexedDBStorage, SmartAccountKit } from "smart-account-kit"
@@ -71,7 +71,7 @@ async function prove(address: string, approve: (c: Challenge) => Promise<Challen
 let walletKitReady = false
 function initWalletKit() {
 	if (walletKitReady) return
-	StellarWalletsKit.init({ modules: defaultModules(), network: Networks.TESTNET, theme: SwkAppDarkTheme })
+	StellarWalletsKit.init({ modules: defaultModules(), network: Networks.TESTNET, theme: SwkAppLightTheme })
 	walletKitReady = true
 }
 

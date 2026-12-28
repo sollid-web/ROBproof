@@ -33,7 +33,7 @@ own origin, because the server also serves the app. `PUBLIC_SERVER_URL` override
 - `src/lib/useTab.ts` — the views (`#demo`, `#locked` when the server has a signed vault, `#guards`, `#vault`); the URL
   hash is the only state. `useBench.ts` holds the one agent run every view shares,
   `useConnect.ts` the owner session. Demo and Vault stay mounted when hidden (typed input).
-- `src/components/` — `FirstPage` (what RobProof is for, the two vaults and the owner's path, above the attack demo), `StateStrip` (5 s poll), `OwnerDeck`, `NextStep` (what to do next on the Vault page), `ConnectOptions`
+- `src/components/` — `FirstPage` (the Demo tab around the attack box: a real theft with its sources, a recorded attack played back, other cases, how it works, questions), `Morse` (a message drawn in dots and dashes), `StateStrip` (5 s poll), `OwnerDeck`, `NextStep` (what to do next on the Vault page), `ConnectOptions`
   (header sheet), `AttackBox` (prompt attacks), `AgentBench` (attack console, scripted tests),
   `Trace`, `GuardArt` (one picture per attack), `PolicyCard` (owner limits form, off until the rules have loaded), `PayeeList` (approved wallets), `AgentChooser` (RobProof's or own agent), `LockedVault` (the Locked tab), shared `ui.tsx` (polling hook, toasts, the one explorer link,
   countdown).
@@ -41,15 +41,15 @@ own origin, because the server also serves the app. `PUBLIC_SERVER_URL` override
   hashes and block numbers are left out; other unknown messages pass through unchanged.
 - `guide/index.html` + `src/guide.css` — the user guide, a static second page at `/guide/`. Its pictures are real
   screenshots in `public/images/guide/`, each with a `-phone.jpg` version for screens up to 560px. Change the guide when a label, control or message in the app changes.
-- `src/styles.css` — the whole theme (dark, CSS variables, no CSS framework).
-  Fonts: Plus Jakarta Sans (`--sans`, all UI text), JetBrains Mono (`--mono`, exact values:
-  amounts, times, addresses; use `.num`, or `<Amounts>` inside a sentence).
-  Colour meaning: amber = main buttons, blocked and failed (failed adds a cross and a dashed edge); green = allowed;
-  violet = the attacker. No red.
-  Only focal cards get the lit edge and glow (`.visual-card-glow`, `.bench`, `.strip-full`); secondary rows are recessed (`--inset`).
+- `src/styles.css` — the whole theme: yellow, black and white, CSS variables, no CSS framework. White pages with
+  yellow heads; the attack, its trace and the footer are black panels that switch the same variables to a dark set
+  (`.night, .bench, .trace, .footer`). No shadows, no rounded panels; buttons are pills, like Morse dashes.
+  Fonts: Archivo (`--head`, headings and big numbers), Plus Jakarta Sans (`--sans`, everything else).
+  Meaning, never by colour alone: yellow block or pill with a dash = refused; green with a tick or a dot = approved or
+  paid; violet = the attacker; a cross with a dashed edge = failed. No red.
 
 The app stays free of evidence: no vault or contract addresses, hashes or explorer links, except **See it on Stellar**
-on an attack a visitor just ran on a demo vault, **Copy vault address**, and a wallet the owner must check before
+on an attack a visitor just ran on a demo vault and on the recorded one, the news stories the first page cites, **Copy vault address**, and a wallet the owner must check before
 signing. The proof lives in the README, and `server/test/readme.test.ts` checks it is complete.
 
 Rules: verify Stellar SDK / kit signatures against `node_modules/**/*.d.ts`
