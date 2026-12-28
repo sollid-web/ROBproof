@@ -78,6 +78,8 @@ test("the computer shows the same number as the phone", async ({ page, browser }
 	await pair(page, browser)
 	await scan(page)
 	await expect(page.locator(".phone-code")).toHaveText("4821")
+	await expect(page.locator(".phone-code")).toHaveCSS("font-size", "40px")
+	if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/qr.png` })
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
 
@@ -103,6 +105,9 @@ test("the phone shows the whole wallet when rules are saved", async ({ page, bro
 	await expect(phone.locator("main")).toContainText("It may spend 5 XLM in all.")
 	await expect(phone.locator("main")).toContainText("It must wait 10 seconds between payments.")
 	await expect(phone.locator("main")).toContainText(SHOP)
+	// The owner compares the whole address, so none of it may run off the screen.
+	expect(await phone.locator(".phone-wallets li").evaluate((el) => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth)).toBe(true)
+	if (process.env.SHOTS) await phone.screenshot({ path: `${process.env.SHOTS}/approve.png` })
 	await button(phone, "Approve").click()
 	await expect(page.locator(".toast-ok").last()).toContainText("Rules saved")
 	expect((await key.calls("set_policy"))[0]!.slice(0, 3)).toEqual([OWN_VAULT, "set_policy", { agent: config(true).agent, max_spend: `${POLICY.max_spend}n`, cooldown_ms: "10000n", payees: [SHOP] }])

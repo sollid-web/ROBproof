@@ -20,7 +20,7 @@
 	width: min(260px, 100%);
 	border-radius: 10px;
 }
-.phone-code {
+.phone-code.num {
 	display: block;
 	margin-top: 6px;
 	color: var(--live);
@@ -30,6 +30,8 @@
 }
 .phone-page {
 	display: grid;
+	/* Never wider than the screen: a whole wallet address must be readable. */
+	grid-template-columns: minmax(0, 1fr);
 	align-content: center;
 	gap: 16px;
 	min-height: 100svh;
@@ -58,6 +60,7 @@
 }
 .phone-wallets {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 8px;
 	margin: 8px 0 0;
 	padding: 0;
@@ -65,6 +68,7 @@
 	font-size: 15px;
 }
 .phone-wallets li {
+	white-space: normal;
 	padding: 10px 12px;
 	border-radius: 9px;
 	background: var(--well);
