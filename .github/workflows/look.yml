@@ -25,7 +25,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run lint --workspace app
       - run: npm run build --workspace app
-      - run: npx playwright test --config look.config.ts
+      - run: npx playwright test --config look.config.ts pictures
         working-directory: e2e
       # The pictures go to a branch of their own, look-pictures, which is replaced every time and never merged.
       - if: always()
