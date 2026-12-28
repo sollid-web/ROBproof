@@ -4,6 +4,9 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, mock, test } from "node:test";
 import { Address, Keypair, nativeToScVal, rpc, StrKey, xdr } from "@stellar/stellar-sdk";
 
@@ -15,7 +18,7 @@ process.env.RELAYER_SECRET = Keypair.random().secret();
 process.env.POLICY_GUARD_ACCEPTED_WASM_HASHES = sha256(ALLOWANCE_WASM);
 process.env.SIGNED_VAULT_WASM_HASH = sha256(LOCKED_WASM);
 const { MERCHANT, PRICE } = await import("../src/config.js");
-const { checkedOracleAge, checkedPaymentAge, OracleError, PaymentError, verifyPayment } = await import("../src/paywall.js");
+const { checkedOracleAge, checkedPaymentAge, OracleError, PaymentError, readHistory, verifyPayment } = await import("../src/paywall.js");
 const { paymentProofMessage, rpcServer, TOKEN } = await import("../../agent/src/stellar.js");
 
 const contractId = (fill: number) => StrKey.encodeContract(Buffer.alloc(32, fill));
@@ -83,22 +86,37 @@ test("the right token has to go from that vault to this API", async () => {
   await assert.rejects(redeem(moved(TOKEN, stranger), moved(WORTHLESS_TOKEN, vault), reported(vault)), PaymentError);
 });
 
-
-test("future oracle timestamps are rejected", () => {
-  assert.throws(() => checkedOracleAge(1_000, 1_001, 600), OracleError);
+test("a price or payment from the future is refused, but a clock a few seconds out is not", () => {
+  for (const [check, Refused] of [[checkedOracleAge, OracleError], [checkedPaymentAge, PaymentError]] as const) {
+    assert.throws(() => check(1_000, 1_031, 300), Refused);
+    assert.throws(() => check(1_000, NaN, 300), Refused);
+    assert.equal(check(1_000, 1_005, 300), 0);
+  }
 });
 
-test("oracle freshness boundary is inclusive", () => {
-  assert.equal(checkedOracleAge(1_000, 400, 600), 600);
-  assert.throws(() => checkedOracleAge(1_000, 399, 600), OracleError);
+test("a price or payment is good up to its exact age limit", () => {
+  for (const [check, Refused] of [[checkedOracleAge, OracleError], [checkedPaymentAge, PaymentError]] as const) {
+    assert.equal(check(1_000, 700, 300), 300);
+    assert.throws(() => check(1_000, 699, 300), Refused);
+  }
 });
 
-
-test("future-dated payment transactions are rejected", () => {
-  assert.throws(() => checkedPaymentAge(1_000, 1_001, 300), PaymentError);
+test("without a list of spent receipts, only payments made since the start count", () => {
+  assert.equal(checkedPaymentAge(1_000, 900, 300, 900), 100);
+  assert.throws(() => checkedPaymentAge(1_000, 899, 300, 900), PaymentError);
 });
 
-test("payment age accepts the exact maximum and rejects older receipts", () => {
-  assert.equal(checkedPaymentAge(1_000, 700, 300), 300);
-  assert.throws(() => checkedPaymentAge(1_000, 699, 300), PaymentError);
+test("only a complete list of spent receipts counts as history", () => {
+  const dir = mkdtempSync(join(tmpdir(), "robproof-"));
+  const file = join(dir, "used-payments.json");
+  mock.method(console, "error", () => {});
+  try {
+    assert.equal(readHistory(file), undefined, "no file");
+    for (const [text, expected] of [["[]", []], [JSON.stringify([HASH]), [HASH]], ["", undefined], ['["short"]', undefined], ["{}", undefined]] as const) {
+      writeFileSync(file, text);
+      assert.deepEqual(readHistory(file), expected, text);
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });

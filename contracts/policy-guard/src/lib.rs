@@ -1,4 +1,4 @@
-//! OrbitGuard PolicyGuard vault (v3).
+//! OrbitGuard PolicyGuard vault (v4).
 //!
 //! The owner (a wallet G-address or a passkey smart account C-address) funds
 //! this contract and delegates bounded authority to AI agents. Per agent:
@@ -17,6 +17,7 @@
 //!              skewed pool cannot drain the vault. Proceeds stay in the vault.
 //!
 //! The owner can `withdraw` any token (vault XLM, swap proceeds) at any time.
+//! When the vault gets a new owner, every agent's allowance ends with the old one.
 //!
 //! Time: Protocol 30 exposes only `env.ledger().timestamp()` (u64 seconds).
 //! Cooldowns are configured in ms and compared against `timestamp() * 1000`;
@@ -81,8 +82,10 @@ pub trait SoroswapRouter {
 pub enum DataKey {
     Config,
     Owner,
+    /// How many times the vault has changed hands.
     Generation,
     Policy(Address),
+    /// The `Generation` in which the policy was set. It counts only while the two are equal.
     PolicyGeneration(Address),
 }
 
@@ -233,20 +236,16 @@ fn current_generation(env: &Env) -> u32 {
         .unwrap_or(0)
 }
 
-fn load_policy(env: &Env, agent: &Address) -> Result<AgentPolicy, Error> {
-    let generation = current_generation(env);
-    let policy_generation: u32 = env
-        .storage()
-        .persistent()
+/// The agent's policy, unless it was set before the vault last changed hands.
+fn load_policy(env: &Env, agent: &Address) -> Option<AgentPolicy> {
+    let storage = env.storage().persistent();
+    let set_in: u32 = storage
         .get(&DataKey::PolicyGeneration(agent.clone()))
         .unwrap_or(0);
-    if policy_generation != generation {
-        return Err(Error::AgentNotAuthorized);
+    if set_in != current_generation(env) {
+        return None;
     }
-    env.storage()
-        .persistent()
-        .get(&DataKey::Policy(agent.clone()))
-        .ok_or(Error::AgentNotAuthorized)
+    storage.get(&DataKey::Policy(agent.clone()))
 }
 
 fn save_policy(env: &Env, agent: &Address, policy: &AgentPolicy) {
@@ -386,7 +385,7 @@ impl PolicyGuard {
         if amount <= 0 {
             return Err(Error::InvalidAmount);
         }
-        let mut policy = load_policy(&env, &agent)?;
+        let mut policy = load_policy(&env, &agent).ok_or(Error::AgentNotAuthorized)?;
         if !policy.payees.contains(&to) {
             return Err(Error::PayeeNotAllowed);
         }
@@ -424,7 +423,7 @@ impl PolicyGuard {
         if amount_in <= 0 || min_out < 0 {
             return Err(Error::InvalidAmount);
         }
-        let mut policy = load_policy(&env, &agent)?;
+        let mut policy = load_policy(&env, &agent).ok_or(Error::AgentNotAuthorized)?;
         let now = now_ms(&env)?;
         check_cooldown(policy.last_swap_ms, policy.cooldown_ms, now)?;
         let new_spent = add_spend(&policy, amount_in)?;
@@ -518,16 +517,7 @@ impl PolicyGuard {
     // ---------------------------------------------------------- views
 
     pub fn get_policy(env: Env, agent: Address) -> Option<AgentPolicy> {
-        let generation = current_generation(&env);
-        let policy_generation: u32 = env
-            .storage()
-            .persistent()
-            .get(&DataKey::PolicyGeneration(agent.clone()))
-            .unwrap_or(0);
-        if policy_generation != generation {
-            return None;
-        }
-        env.storage().persistent().get(&DataKey::Policy(agent))
+        load_policy(&env, &agent)
     }
 
     pub fn remaining(env: Env, agent: Address) -> i128 {

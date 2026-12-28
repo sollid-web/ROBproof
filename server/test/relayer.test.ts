@@ -12,7 +12,9 @@ process.env.DEPLOYER_SECRET = Keypair.random().secret();
 process.env.RELAYER_SECRET = Keypair.random().secret();
 process.env.POLICY_GUARD_ACCEPTED_WASM_HASHES = createHash("sha256").update(VAULT_WASM).digest("hex");
 const SIGNED_WASM = Buffer.from("signed vault wasm");
+const EARLIER_SIGNED_WASM = Buffer.from("signed vault wasm, one build earlier");
 process.env.SIGNED_VAULT_WASM_HASH = createHash("sha256").update(SIGNED_WASM).digest("hex");
+process.env.SIGNED_VAULT_ACCEPTED_WASM_HASHES = createHash("sha256").update(EARLIER_SIGNED_WASM).digest("hex");
 const { relayerKp } = await import("../src/config.js");
 const { assertCallerSigned, relay, RelayRefused } = await import("../src/relayer.js");
 const { rpcServer, TOKEN } = await import("../../agent/src/stellar.js");
@@ -21,6 +23,7 @@ const contractId = (fill: number) => StrKey.encodeContract(Buffer.alloc(32, fill
 const PASSKEY = contractId(1);
 const VAULT = contractId(2);
 const SIGNED_VAULT = contractId(4);
+const EARLIER_SIGNED_VAULT = contractId(5);
 const HASH = "ab".repeat(32);
 
 const call = (contract: string, functionName: string, args: xdr.ScVal[] = []) =>
@@ -57,6 +60,7 @@ function network(rejects?: string) {
   const sent: Transaction[] = [];
   mock.method(rpcServer, "getContractWasmByContractId", async (id: string) => {
     if (id === SIGNED_VAULT) return SIGNED_WASM;
+    if (id === EARLIER_SIGNED_VAULT) return EARLIER_SIGNED_WASM;
     if (id !== VAULT) throw new Error("not a vault");
     return VAULT_WASM;
   });
@@ -138,4 +142,11 @@ test("a passkey owner's signed-payment calls are paid for, and nothing the agent
   await assert.rejects(post(call(SIGNED_VAULT, "pay"), [v2(PASSKEY)]), RelayRefused);
   await assert.rejects(post(call(VAULT, "sign_payment"), [v2(PASSKEY)]), RelayRefused);
   assert.equal(sent.length, 4);
+});
+
+test("a passkey owner keeps signing payments on a locked vault made from an earlier build", async () => {
+  const sent = network();
+  await post(call(EARLIER_SIGNED_VAULT, "sign_payment"), [v2(PASSKEY)]);
+  assert.equal(sent.length, 1);
+  await assert.rejects(post(call(EARLIER_SIGNED_VAULT, "pay"), [v2(PASSKEY)]), RelayRefused);
 });

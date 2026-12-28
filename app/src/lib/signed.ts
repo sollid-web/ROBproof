@@ -47,7 +47,7 @@ const SECONDS = { hour: 3_600, day: 86_400, week: 604_800, month: 2_592_000 } as
 export type Span = keyof typeof SECONDS
 /** Limits of the contract (contracts/signed-vault/src/lib.rs). */
 const MAX_USES = 366
-const MAX_LIFETIME_S = 366 * 86_400
+const MAX_LIFETIME_S = 90 * 86_400
 const MAX_NOTE_BYTES = 140
 
 export type TermsForm = { agent: string; to: string; amount: string; note: string; lasts: Span; uses: string; every: Span }
@@ -69,7 +69,7 @@ export function checkTerms(f: TermsForm, vault: string, owner: string | undefine
 	if (!Number.isInteger(uses) || uses < 1 || uses > MAX_USES) return { error: `Choose between 1 and ${MAX_USES} payments.` }
 	const every = uses === 1 ? 0 : SECONDS[f.every]
 	const lifetime = Math.max(SECONDS[f.lasts], uses * every)
-	if (lifetime > MAX_LIFETIME_S) return { error: "A signed payment can stay open for a year at most. Choose fewer payments." }
+	if (lifetime > MAX_LIFETIME_S) return { error: "A signed payment can stay open for 90 days at most. Choose fewer payments." }
 	return { terms: { agent: agent.address, to: to.address, amount, note, expires_at: BigInt(nowS + lifetime), uses, every_s: BigInt(every) } }
 }
 

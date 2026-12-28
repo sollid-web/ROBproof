@@ -10,11 +10,17 @@ import type { Request, Response } from "express";
 
 const VAULT_WASM = Buffer.from("policy guard wasm");
 const LOCKED_WASM = Buffer.from("signed vault wasm");
+const EARLIER_VAULT_WASM = Buffer.from("policy guard wasm, one build earlier");
+const EARLIER_LOCKED_WASM = Buffer.from("signed vault wasm, one build earlier");
 const WEB_AUTH_WASM = Buffer.from("web auth wasm");
 const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 for (const name of ["DEPLOYER_SECRET", "RELAYER_SECRET", "AGENT_SECRET"]) process.env[name] = Keypair.random().secret();
 process.env.POLICY_GUARD_WASM_HASH = sha256(VAULT_WASM);
+process.env.POLICY_GUARD_ACCEPTED_WASM_HASHES = sha256(EARLIER_VAULT_WASM);
 process.env.SIGNED_VAULT_WASM_HASH = sha256(LOCKED_WASM);
+process.env.SIGNED_VAULT_ACCEPTED_WASM_HASHES = sha256(EARLIER_LOCKED_WASM);
+process.env.LLM_DAILY_RUNS = "3";
+process.env.LLM_DAILY_RUNS_PER_VISITOR = "2";
 process.env.WEB_AUTH_WASM_HASH = sha256(WEB_AUTH_WASM);
 process.env.AUTH_DOMAIN = "robproof.test";
 
@@ -23,11 +29,13 @@ const VAULT = contractId(1);
 const LOCKED_VAULT = contractId(2);
 const DEMO_LOCKED_VAULT = contractId(3);
 const PASSKEY = contractId(4);
+const EARLIER_VAULT = contractId(5);
+const EARLIER_LOCKED_VAULT = contractId(6);
 process.env.SIGNED_VAULT_CONTRACT_ID = DEMO_LOCKED_VAULT;
 
 const { relayerKp, WEB_AUTH_CONTRACT } = await import("../src/config.js");
 const { challenge, NotProven, prove, signedInAs } = await import("../src/ownerProof.js");
-const { handleControl } = await import("../src/control.js");
+const { handleControl, takeLlmRun } = await import("../src/control.js");
 const { DEMO_VAULT, NETWORK_PASSPHRASE, rpcServer } = await import("../../agent/src/stellar.js");
 
 const owner = Keypair.random();
@@ -85,6 +93,8 @@ beforeEach(() => {
   mock.method(rpcServer, "simulateTransaction", async (tx: Transaction, _resources: unknown, mode?: string) => answer(tx, mode));
   mock.method(rpcServer, "getContractWasmByContractId", async (id: string) => {
     if (id === WEB_AUTH_CONTRACT) return ledger.webAuthWasm;
+    if (id === EARLIER_VAULT) return EARLIER_VAULT_WASM;
+    if (id === EARLIER_LOCKED_VAULT) return EARLIER_LOCKED_WASM;
     return id === LOCKED_VAULT || id === DEMO_LOCKED_VAULT ? LOCKED_WASM : VAULT_WASM;
   });
   mock.method(rpcServer, "getAccountEntry", async () => ({ thresholds: { toBytes: () => new Uint8Array([ledger.masterWeight, 0, ledger.medium, 0]) }, signers: [] }));
@@ -211,6 +221,23 @@ for (const [kind, vault, action] of [
   });
 }
 
+test("vaults made from an earlier build keep working for their owner", async () => {
+  const token = await signIn(owner);
+  for (const [action, vault] of [["reset", EARLIER_VAULT], ["rob", EARLIER_LOCKED_VAULT]] as const) {
+    const r = await run(action, vault, token);
+    assert.equal(r.status, 200, r.error);
+    assert.match(r.body, /"type":"done"/);
+    assert.equal((await run(action, vault)).status, 401);
+  }
+});
+
+test("one kind of vault is not taken for the other", async () => {
+  const token = await signIn(owner);
+  for (const [action, vault] of [["reset", LOCKED_VAULT], ["reset", EARLIER_LOCKED_VAULT], ["rob", VAULT], ["rob", EARLIER_VAULT]] as const) {
+    assert.equal((await run(action, vault, token)).status, 400);
+  }
+});
+
 test("a vault that changed hands follows the ledger", async () => {
   const token = await signIn(owner);
   ledger.vaultOwner = stranger.publicKey();
@@ -223,4 +250,15 @@ test("the two demo vaults need no sign-in, but only for their own tests", async 
     assert.equal(r.status, 200);
     assert.match(r.body, /"type":"done"/);
   }
+});
+
+test("AI runs stop at the visitor's limit, then at everyone's, and start again the next day", () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.UTC(2027, 0, 1, 12) });
+  assert.deepEqual([takeLlmRun("a"), takeLlmRun("a")], [undefined, undefined]);
+  assert.match(takeLlmRun("a") ?? "", /You've used your/);
+  assert.equal(takeLlmRun("b"), undefined, "a refused run doesn't count");
+  assert.match(takeLlmRun("c") ?? "", /Today's AI runs/);
+  mock.timers.tick(24 * 3_600_000);
+  assert.equal(takeLlmRun("a"), undefined);
+  mock.timers.reset();
 });

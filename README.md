@@ -133,7 +133,9 @@ Contract work also needs stable Rust with `wasm32v1-none` and Stellar CLI 30.1+.
 | `npm run demo` | Full Testnet proof run; rewrites `testnet-proof.json`. Update [Proof](#proof) after it |
 | `npm run check` | Contract, agent and browser tests, typecheck, lint and build. No keys needed |
 
-To host it, build the `Dockerfile`: one container serves the app and the API. The live demo runs on Railway (`railway up`) with one replica. Set the three Testnet keys and one LLM key from `.env.example` in the host's environment. Set `SIGNED_VAULT_WASM_HASH` and `SIGNED_VAULT_CONTRACT_ID` too, or the **Locked** tab stays hidden. Visitors need no keys. Owners approve for one web address: Railway sets it by itself, and on any other host set `AUTH_DOMAIN` to yours (`app.example.com`). AI runs are limited per visitor IP and UTC day (`LLM_DAILY_RUNS`). Mount a persistent volume at `/srv/server/.data` (or set `DATA_DIR` to a persistent path): redeemed payment hashes are stored there. Without persistent storage, a redeploy can lose replay history and allow a previously used receipt to be redeemed again. Keep one replica because the agent account and replay file are single-writer resources., and the demo session renews itself when its budget runs low. Run a single instance, because the agent account has one sequence number.
+To host it, build the `Dockerfile`: one container serves the app and the API. The live demo runs on Railway (`railway up`) with one replica. Set the three Testnet keys and one LLM key from `.env.example` in the host's environment. Set `SIGNED_VAULT_WASM_HASH` and `SIGNED_VAULT_CONTRACT_ID` too, or the **Locked** tab stays hidden. Visitors need no keys. Owners approve for one web address: Railway sets it by itself, and on any other host set `AUTH_DOMAIN` to yours (`app.example.com`). AI runs have a daily limit for everyone together (`LLM_DAILY_RUNS`) and one per visitor (`LLM_DAILY_RUNS_PER_VISITOR`), and the demo session renews itself when its budget runs low. Run a single instance, because the agent account has one sequence number.
+
+Spent payment receipts are kept in `DATA_DIR` (`server/.data` unless you set it). On a host whose disk is new after every deploy, the API accepts only payments made since it started, so a receipt never works twice. Mount a volume there to keep the whole list.
 
 ## How it works
 
@@ -192,7 +194,7 @@ The locked vault's rules, and the attacks it is tested against, are in [docs/sig
 
 ## Proof
 
-The committed proof files are historical snapshots: the allowance-vault run is dated 21 December 2026 and the locked-vault run is dated 27 December 2026. They verify those deployed Testnet builds at those times; they do not verify contract changes in this branch. The PolicyGuard and SignedVault source changes require new Wasm builds and deployments before the live demo can claim those protections.
+Sixteen recorded checks: nine on the allowance vault and seven on the locked vault. All of them passed. Twelve attacks were refused, and four normal uses went through.
 
 **How to check one:** open its transaction. The explorer isn't ours. A refused attack is marked as failed, which means no money moved.
 
@@ -289,9 +291,9 @@ The demo locked vault held 23 XLM before and after these thefts.
 
 - **Payments are x402-style.** The vault itself pays and the API verifies the settled transaction on-chain, instead of using the x402 facilitator protocol.
 - **Waiting times follow the ledger clock**, which moves about every 5 seconds.
-- **Oracle freshness rejects future-dated timestamps** as well as stale prices.
-- **PolicyGuard ownership transfer invalidates every previous agent grant**; the new owner must explicitly grant policies again.
-- **SignedVault payment expiry is capped at 90 days**, below its 120-day storage extension.
+- **A new owner starts with no agents.** When an allowance vault changes hands, every earlier allowance ends, and the new owner decides again.
+- **A swap needs a current price.** The contract refuses a price that is too old, and one dated in the future.
+- **A signed payment stays open for 90 days at most.** Signing keeps it, and its vault, in the ledger's storage for longer than that.
 - **Keys:** the server holds the demo vault's owner key, the agent's key and a fee relayer that only accepts a fixed list of calls. A visitor's own vault is controlled only by that visitor's wallet or passkey, and only that visitor can run our agent on it. Passes are kept in memory, so after a restart the owner approves once more.
 
 ## How it's tested
@@ -306,7 +308,7 @@ The demo locked vault held 23 XLM before and after these thefts.
 | Locked vault on Testnet | Thefts fail on-chain and the balance stays the same. A wallet owner and a passkey owner each sign a payment and the agent makes it. A cancelled one can't be used. On a device with no saved data, the same wallet or passkey brings the vault back and the owner withdraws from it |
 | Your own agent on Testnet | It pays an approved wallet, is refused on any other, and can't pay once it is turned off |
 
-`npm run check` runs everything except the Testnet journeys, which are `npm run test:testnet`.
+`npm run check` runs everything except the Testnet journeys, which are `npm run test:testnet`. GitHub runs it too, on every push to `main` and every pull request.
 
 ## Repository
 

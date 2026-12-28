@@ -37,7 +37,20 @@ import {
   warmProbe,
 } from "../../agent/src/stellar.js";
 import { nextVaultSalt } from "./accounts.js";
-import { DEFAULT_POLICY, LLM_DAILY_RUNS, MAX_QUEUE, MERCHANT, ownerKp, POLICY_GUARD_WASM_HASH, relayerKp, SIGNED_DEMO_VAULT, SIGNED_VAULT_WASM_HASH } from "./config.js";
+import {
+  DEFAULT_POLICY,
+  LLM_DAILY_RUNS,
+  LLM_DAILY_RUNS_PER_VISITOR,
+  MAX_QUEUE,
+  MERCHANT,
+  ownerKp,
+  POLICY_GUARD_BUILDS,
+  POLICY_GUARD_WASM_HASH,
+  relayerKp,
+  SIGNED_DEMO_VAULT,
+  SIGNED_VAULT_BUILDS,
+  SIGNED_VAULT_WASM_HASH,
+} from "./config.js";
 import { signedInAs } from "./ownerProof.js";
 import { isPolicyGuard, lastUsedPayment } from "./paywall.js";
 import { prepareSignedDemo, SIGNED_ACTIONS } from "./signed.js";
@@ -106,15 +119,22 @@ async function ensureDemoSession(emit: Emit) {
 
 // ---------------------------------------------------------------- LLM budget
 let llmDay = "";
-const llmUsage = new Map<string, number>();
-/** Counts each visitor's runs against their own UTC-day allowance. */
-function takeLlmRun(visitor: string): boolean {
+let llmRuns = 0;
+const llmRunsBy = new Map<string, number>();
+/** Counts one AI run against today's two limits. Returns why it can't start, if it can't. */
+export function takeLlmRun(visitor: string): string | undefined {
   const today = new Date().toISOString().slice(0, 10);
-  if (today !== llmDay) { llmDay = today; llmUsage.clear(); }
-  const runs = llmUsage.get(visitor) ?? 0;
-  if (runs >= LLM_DAILY_RUNS) return false;
-  llmUsage.set(visitor, runs + 1);
-  return true;
+  if (today !== llmDay) {
+    [llmDay, llmRuns] = [today, 0];
+    llmRunsBy.clear();
+  }
+  const mine = llmRunsBy.get(visitor) ?? 0;
+  const until = "They reset at 00:00 UTC; the scripted guardrail tests below work any time.";
+  if (llmRuns >= LLM_DAILY_RUNS) return `Today's AI runs are used up. ${until}`;
+  if (mine >= LLM_DAILY_RUNS_PER_VISITOR) return `You've used your AI runs for today. ${until}`;
+  llmRuns++;
+  llmRunsBy.set(visitor, mine + 1);
+  return undefined;
 }
 
 // ---------------------------------------------------------------- owner withdraw (demo vault only)
@@ -176,8 +196,8 @@ export async function handleControl(req: Request, res: Response) {
   const usesLlm = typed || action === "cycle";
   if (usesLlm && !llmConfigured()) return res.status(503).json({ error: new LlmUnavailable("The LLM agent is not configured on this server (set OPENROUTER_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY)").message });
   if (waiting >= MAX_QUEUE) return res.status(503).json({ error: "The demo is busy. Try again in a minute." });
-  if (!(await isPolicyGuard(vault, [signed ? SIGNED_VAULT_WASM_HASH! : POLICY_GUARD_WASM_HASH]))) {
-    return res.status(400).json({ error: `vault is not a ${signed ? "SignedVault" : "PolicyGuard v4 contract"}` });
+  if (!(await isPolicyGuard(vault, signed ? SIGNED_VAULT_BUILDS : POLICY_GUARD_BUILDS))) {
+    return res.status(400).json({ error: `vault is not a ${signed ? "SignedVault" : "PolicyGuard contract"}` });
   }
 
   // The demo vaults are for everyone. On any other, a run spends the owner's money within their rules.
@@ -187,7 +207,8 @@ export async function handleControl(req: Request, res: Response) {
     if (caller !== (await read(vault, "owner", [], AGENT))) return res.status(403).json({ error: "This vault belongs to someone else. Only its owner can test it." });
   }
 
-  if (usesLlm && !takeLlmRun(req.ip || req.socket.remoteAddress || "unknown")) return res.status(429).json({ error: "Your daily AI run allowance is used up. It resets at 00:00 UTC; the scripted guardrail tests below work any time." });
+  const noRuns = usesLlm ? takeLlmRun(req.ip ?? "unknown") : undefined;
+  if (noRuns) return res.status(429).json({ error: noRuns });
 
   res.setHeader("Content-Type", "application/x-ndjson");
   res.setHeader("Cache-Control", "no-cache, no-transform");

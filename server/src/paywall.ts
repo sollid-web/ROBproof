@@ -38,22 +38,26 @@ export async function isPolicyGuard(contractId: string, hashes = ACCEPTED_WASM_H
 
 // ---------------------------------------------------------------- replay store
 const STORE = `${DATA_DIR}/used-payments.json`;
-if (process.env.NODE_ENV === "production" && !process.env.DATA_DIR) {
-  throw new Error("DATA_DIR must point to a persistent mounted volume in production; refusing to start with ephemeral replay storage");
-}
-const used: string[] = (() => {
+
+/** The receipts spent so far, or undefined if there is no complete list to read. */
+export function readHistory(file: string): string[] | undefined {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(STORE, "utf8"));
-    if (!Array.isArray(parsed) || parsed.some((h) => typeof h !== "string" || !/^[0-9a-f]{64}$/.test(h))) {
-      throw new Error("used-payments.json is malformed; refusing to start without replay history");
-    }
-    return parsed;
+    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+    if (Array.isArray(parsed) && parsed.every((h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h))) return parsed as string[];
+    console.error(`[paywall] ${file} is not a list of transaction hashes`);
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw e;
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") console.error(`[paywall] can't read ${file}:`, e);
   }
-})();
+  return undefined;
+}
+const history = readHistory(STORE);
+const used = history ?? [];
 const usedSet = new Set(used);
+/**
+ * Without a history (first start, or a host whose disk is new after every deploy), an older payment
+ * may already have been spent. So only payments made since this start count, and no receipt works twice.
+ */
+const OLDEST_PAYMENT_S = history ? 0 : Math.floor(Date.now() / 1000);
 const inFlight = new Set<string>();
 
 export const isUsed = (h: string) => usedSet.has(h) || inFlight.has(h);
@@ -69,26 +73,39 @@ export function consume(h: string, vault: string) {
   mkdirSync(dirname(STORE), { recursive: true });
   const temporary = `${STORE}.${process.pid}.tmp`;
   writeFileSync(temporary, JSON.stringify(next, null, 2), { mode: 0o600 });
-  const fd = openSync(temporary, "r");
-  try { fsyncSync(fd); } finally { closeSync(fd); }
+  flush(temporary);
   renameSync(temporary, STORE);
   used.push(h);
   usedSet.add(h);
   lastFrom.set(vault, h);
-  const directoryFd = openSync(dirname(STORE), "r");
-  try { fsyncSync(directoryFd); } finally { closeSync(directoryFd); }
+  flush(dirname(STORE));
+}
+/** Waits until a file, or a folder's list of files, is really on the disk. */
+function flush(path: string) {
+  const fd = openSync(path, "r");
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
 }
 
-export function release(h: string) { inFlight.delete(h); }
+export function release(h: string) {
+  inFlight.delete(h);
+}
 
 // ---------------------------------------------------------------- verification
 export class PaymentError extends Error {}
 
-export function checkedPaymentAge(nowS: number, createdS: number, maxAgeS: number): number {
+/** This server's clock and the ledger's are never exactly the same. A real payment must not fail over a few seconds. */
+const CLOCK_SKEW_S = 30;
+
+export function checkedPaymentAge(nowS: number, createdS: number, maxAgeS: number, oldestS = 0): number {
   const ageS = nowS - createdS;
-  if (!Number.isFinite(ageS) || ageS < 0) throw new PaymentError("Transaction timestamp is in the future or invalid");
+  if (!Number.isFinite(ageS) || ageS < -CLOCK_SKEW_S) throw new PaymentError("Transaction timestamp is in the future or invalid");
   if (ageS > maxAgeS) throw new PaymentError(`Payment is too old (${ageS}s > ${maxAgeS}s)`);
-  return ageS;
+  if (createdS < oldestS) throw new PaymentError("This payment was made before the API last started. Make a new one.");
+  return Math.max(0, ageS);
 }
 
 export type VerifiedPayment = {
@@ -137,7 +154,7 @@ export async function verifyPayment(hash: string, sigB64?: string): Promise<Veri
   if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) throw new PaymentError("Transaction not found on Stellar Testnet (yet)");
   if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new PaymentError("Transaction failed on-chain; no payment was made");
 
-  const ageS = checkedPaymentAge(Math.floor(Date.now() / 1000), tx.createdAt, MAX_PAYMENT_AGE_S);
+  const ageS = checkedPaymentAge(Math.floor(Date.now() / 1000), tx.createdAt, MAX_PAYMENT_AGE_S, OLDEST_PAYMENT_S);
 
   let mismatch: string | undefined;
   const events = tx.events.contractEventsXdr.flat();
@@ -190,9 +207,9 @@ export class OracleError extends Error {}
 
 export function checkedOracleAge(nowS: number, publishedS: number, maxAgeS: number): number {
   const ageS = nowS - publishedS;
-  if (!Number.isFinite(ageS) || ageS < 0) throw new OracleError("Oracle timestamp is in the future or invalid");
+  if (!Number.isFinite(ageS) || ageS < -CLOCK_SKEW_S) throw new OracleError("Oracle timestamp is in the future or invalid");
   if (ageS > maxAgeS) throw new OracleError(`Oracle price is stale: ${ageS}s old (max ${maxAgeS}s)`);
-  return ageS;
+  return Math.max(0, ageS);
 }
 
 const XLM_ASSET = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol("XLM")]);

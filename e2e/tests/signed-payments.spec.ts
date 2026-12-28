@@ -35,7 +35,8 @@ test.describe("what the owner signs", () => {
 		expect(check({ note: "  " })).toHaveProperty("error")
 		expect(check({ note: "é".repeat(71) }), "140 bytes, not 140 letters").toHaveProperty("error")
 		for (const uses of ["0", "1.5", "367"]) expect(check({ uses }), uses).toHaveProperty("error")
-		expect(check({ uses: "366", every: "week" }), "longer than a year").toHaveProperty("error")
+		expect(check({ uses: "3", every: "month" }), "90 days").toHaveProperty("terms")
+		expect(check({ uses: "4", every: "month" }), "longer than 90 days").toHaveProperty("error")
 	})
 	test("the sentence above the button says who, how much and how often", () => {
 		const one = check({})

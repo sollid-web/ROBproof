@@ -4,7 +4,10 @@ extern crate std;
 use super::*;
 use soroban_sdk::{
     Address, Env, IntoVal, String, Val, Vec,
-    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
+    testutils::{
+        Address as _, Ledger, MockAuth, MockAuthInvoke,
+        storage::{Instance as _, Persistent as _},
+    },
     token::{StellarAssetClient, TokenClient},
 };
 
@@ -325,6 +328,24 @@ fn terms_that_make_no_sense_cannot_be_signed() {
     let long = (UNIT, String::from_str(&s.env, &long), START + HOUR, 1, 0);
     assert_eq!(sign(&s.shop, long), bad);
     assert!(sign(&s.shop, ok).is_ok());
+}
+
+#[test]
+fn a_payment_and_its_vault_stay_in_storage_until_it_expires() {
+    let open = (MAX_LIFETIME_S / 86_400) as u32 * DAY_IN_LEDGERS;
+    let s = setup();
+    // A network that keeps new records for less time than a payment may stay open.
+    s.env
+        .ledger()
+        .set_min_persistent_entry_ttl(40 * DAY_IN_LEDGERS);
+    let vault = new_vault(&s.env, &s.owner, &s.xlm.address);
+    let until = START + MAX_LIFETIME_S;
+    let id = vault.sign_payment(&s.agent, &s.shop, &UNIT, &s.note(), &until, &1, &0);
+    s.env.as_contract(&vault.address, || {
+        let storage = s.env.storage();
+        assert!(storage.persistent().get_ttl(&DataKey::Payment(id)) >= open);
+        assert!(storage.instance().get_ttl() >= open);
+    });
 }
 
 #[test]

@@ -1,27 +1,31 @@
-# Security Policy
+# Security policy
 
-## Scope and deployment status
-
-RobProof contains Soroban contracts, a Node.js API, an agent runner and a browser client. The committed proof artifacts document specific Stellar Testnet deployments; they are historical evidence, not a third-party audit and not proof that the current source has been deployed.
-
-The project is a Testnet demonstration. Do not deposit real or production funds. Contract changes require new Wasm builds and deployments; existing contract instances do not inherit source changes.
+RobProof runs on Stellar Testnet. It has Soroban contracts, a Node.js API, an AI agent and a browser app.
 
 ## Reporting a vulnerability
 
-Report suspected vulnerabilities privately through GitHub's **Report a vulnerability** action in the repository's Security tab (GitHub Security Advisories). Do not open a public issue or publish exploit details before a fix is available.
+Report it privately with **Report a vulnerability** in this repository's **Security** tab (GitHub Security Advisories). Please don't open a public issue until a fix is out.
 
-Include the affected component and commit or contract ID, impact and prerequisites, and a minimal reproduction or transaction link where safe. State whether the issue affects current source, a historical Testnet deployment, or both.
+Tell us:
 
-Do not include secrets, seed phrases, private keys or personal data. Do not access, alter or retain assets or data belonging to others while investigating.
+- the part it affects, with the commit or the contract ID
+- what an attacker could do, and what they need for it
+- the shortest way to see it happen, or a transaction link
 
-## Response expectations
+Leave out secret keys, seed phrases and personal data, and don't use or keep anything that belongs to someone else while you look into it.
 
-Maintainers will acknowledge reports as soon as practical, assess severity and affected versions, and coordinate remediation and disclosure with the reporter. No response or remediation SLA is guaranteed.
+We answer every report, work out which versions it affects, and agree with you when to publish it.
 
-## Security limitations
+## Where the rules are enforced
 
-- The project has not undergone an independent security audit.
-- Testnet proof runs are not a substitute for adversarial review or production monitoring.
-- The API replay store is file-backed and requires persistent storage at `DATA_DIR`; the documented deployment is single-replica.
-- The server's per-IP daily AI quota is in-memory and resets when the process restarts.
-- Contract protections apply only to vault instances deployed from the corresponding fixed Wasm build. Existing instances must be redeployed or migrated as appropriate.
+| Rule | Enforced by |
+|---|---|
+| An agent stays inside its limit, waiting time and approved wallets | `PolicyGuard` contract |
+| A new owner starts with no agents: every earlier allowance ends when a vault changes hands | `PolicyGuard` contract |
+| A swap needs a price that is neither old nor dated in the future | `PolicyGuard` contract |
+| Only payments the owner signed can leave a locked vault, for 90 days at most | `SignedVault` contract |
+| A payment receipt works once, and only for the agent that paid | API |
+| Only a vault's owner can run our agent on it. This is checked again just before each run | API, from the ledger |
+| Visitors share a daily number of AI runs, and each has their own limit | API |
+
+A vault keeps the contract build it was made from. [Proof](README.md#proof) lists the current builds and the transactions that test them.
