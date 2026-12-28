@@ -4,8 +4,6 @@ name: Fresh copy
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["fix/judge-first-run"]
 
 permissions:
   contents: read
