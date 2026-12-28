@@ -5,7 +5,7 @@
  */
 import { Networks, StellarWalletsKit, SwkAppLightTheme } from "@creit.tech/stellar-wallets-kit"
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils"
-import { Address, BASE_FEE, Contract, contract, inspectAuthEntry, nativeToScVal, rpc, scValToNative, TransactionBuilder, WebAuth, xdr as XDR } from "@stellar/stellar-sdk"
+import { Address, Contract, contract, inspectAuthEntry, nativeToScVal, rpc, scValToNative, TransactionBuilder, WebAuth, xdr as XDR } from "@stellar/stellar-sdk"
 import { IndexedDBStorage, SmartAccountKit } from "smart-account-kit"
 import type { Chain } from "./chain"
 import { SERVER_URL, type AppConfig } from "./config"
@@ -27,7 +27,9 @@ export interface OwnerSession {
 	disconnect(): Promise<void>
 }
 
-type Methods = Record<string, (args: Record<string, unknown>) => Promise<contract.AssembledTransaction<unknown>>>
+/** The most a wallet offers for its place in a ledger: 0.1 test XLM. Only the going rate is charged, and the lowest offer waits when Testnet is busy. */
+const MAX_FEE = "1000000"
+type Methods = Record<string, (args: Record<string, unknown>, options: contract.MethodOptions) => Promise<contract.AssembledTransaction<unknown>>>
 
 const clients = new Map<string, Promise<contract.Client>>()
 function policyGuardClient(cfg: AppConfig, vault: string, publicKey: string, signTransaction?: contract.ClientOptions["signTransaction"], wasmHash = cfg.policyGuardWasmHash) {
@@ -96,7 +98,7 @@ export async function connectWallet(cfg: AppConfig, chain: Chain): Promise<Owner
 		label: "Browser wallet",
 		async invoke(vault, method, args, wasmHash) {
 			const client = (await policyGuardClient(cfg, vault, address, signTransaction, wasmHash)) as unknown as Methods
-			const tx = await client[method]!(args)
+			const tx = await client[method]!(args, { fee: MAX_FEE })
 			const sent = await tx.signAndSend()
 			const hash = sent.sendTransactionResponse?.hash
 			if (!hash) throw new Error("No transaction hash returned")
@@ -104,7 +106,7 @@ export async function connectWallet(cfg: AppConfig, chain: Chain): Promise<Owner
 		},
 		async fund(vault, amountXlm) {
 			const source = await chain.server.getAccount(address)
-			const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: cfg.networkPassphrase })
+			const tx = new TransactionBuilder(source, { fee: MAX_FEE, networkPassphrase: cfg.networkPassphrase })
 				.addOperation(
 					new Contract(cfg.token).call(
 						"transfer",
@@ -163,7 +165,7 @@ function passkeySession(cfg: AppConfig, k: SmartAccountKit, contractId: string):
 			// Simulate with the relayer as source; the passkey signs only the
 			// owner's auth entry and the relayer pays the fee.
 			const client = (await policyGuardClient(cfg, vault, cfg.relayer, undefined, wasmHash)) as unknown as Methods
-			const tx = await client[method]!(args)
+			const tx = await client[method]!(args, { fee: MAX_FEE })
 			const res = await k.signAndSubmit(tx)
 			if (!res.success) throw new Error(res.error.message)
 			return res.hash

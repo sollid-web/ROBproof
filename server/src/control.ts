@@ -23,6 +23,7 @@ import { robWithAi } from "../../agent/src/signed-llm.js";
 import {
   DEMO_VAULT,
   errorText,
+  MAX_FEE,
   NETWORK_PASSPHRASE,
   payArgs,
   prepareCall,
@@ -266,6 +267,7 @@ export async function deployVault(owner: string) {
       rpcUrl: RPC_URL,
       networkPassphrase: NETWORK_PASSPHRASE,
       publicKey: relayerKp.publicKey(),
+      fee: MAX_FEE,
       signTransaction,
     },
   );

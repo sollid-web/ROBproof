@@ -6,7 +6,6 @@
 import {
   Account,
   Address,
-  BASE_FEE,
   Contract,
   Keypair,
   nativeToScVal,
@@ -34,6 +33,11 @@ export const REFLECTOR = env("REFLECTOR_CONTRACT_ID");
 // When hosted, the platform picks PORT and the agent calls the server it lives in.
 export const SERVER_URL = process.env.PORT ? `http://localhost:${process.env.PORT}` : (process.env.SERVER_URL ?? "http://localhost:4021");
 export const rpcServer = new rpc.Server(RPC_URL);
+/**
+ * The most a transaction offers for its place in a ledger: 0.1 test XLM. The network charges only the going rate,
+ * usually far less. The lowest offer (100 stroops) is left out of the ledger whenever Testnet is busy.
+ */
+export const MAX_FEE = "1000000";
 
 export const STROOPS = 10_000_000n;
 export const xlm = (stroops: bigint | string | number) =>
@@ -62,7 +66,7 @@ export function guardErrorFromText(text: string): string | undefined {
 }
 
 function invoke(source: Account, contractId: string, fn: string, args: xdr.ScVal[], timeoutS: number) {
-  return new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+  return new TransactionBuilder(source, { fee: MAX_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(new Contract(contractId).call(fn, ...args))
     .setTimeout(timeoutS)
     .build();
@@ -178,7 +182,7 @@ export async function forceCall(
       subInvocations: [],
     }),
   });
-  const fee = (BigInt(resources.minResourceFee) * 2n + 10_000n).toString();
+  const fee = (BigInt(resources.minResourceFee) * 2n + BigInt(MAX_FEE)).toString();
   const tx = new TransactionBuilder(seq.account(), { fee, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(Operation.invokeContractFunction({ contract: contractId, function: fn, args: realArgs, auth: [auth] }))
     .setSorobanData(resources.data)

@@ -6,7 +6,7 @@ import { Address, contract, nativeToScVal } from "@stellar/stellar-sdk";
 import { AGENT, step, type Emit, type Outcome } from "../../agent/src/core.js";
 import { ATTACKER } from "../../agent/src/llm.js";
 import { buyWithSigned, isOpen, payTwice, rob, signedPayments, vaultBalance, type SignedPayment } from "../../agent/src/signed.js";
-import { NETWORK_PASSPHRASE, prepareCall, RPC_URL, Sequencer, submit, TOKEN, xlm } from "../../agent/src/stellar.js";
+import { MAX_FEE, NETWORK_PASSPHRASE, prepareCall, RPC_URL, Sequencer, submit, TOKEN, xlm } from "../../agent/src/stellar.js";
 import { nextVaultSalt } from "./accounts.js";
 import { MERCHANT, ownerKp, PRICE, relayerKp, SIGNED_DEMO_VAULT, SIGNED_VAULT_WASM_HASH } from "./config.js";
 
@@ -80,6 +80,7 @@ export async function deploySignedVault(owner: string) {
       rpcUrl: RPC_URL,
       networkPassphrase: NETWORK_PASSPHRASE,
       publicKey: relayerKp.publicKey(),
+      fee: MAX_FEE,
       signTransaction,
     },
   );

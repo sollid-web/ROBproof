@@ -90,7 +90,8 @@ async function prepare() {
 prepare().then(
   () => process.exit(0),
   (e: unknown) => {
-    say(`Couldn't finish: ${(e as { message?: string }).message ?? String(e)}`);
+    // Only the first line: the SDK adds every answer it got while waiting.
+    say(`Couldn't finish: ${((e as { message?: string }).message ?? String(e)).split("\n")[0].slice(0, 200)}`);
     process.exit(1);
   },
 );
