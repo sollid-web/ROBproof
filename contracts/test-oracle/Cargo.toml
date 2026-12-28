@@ -1,0 +1,21 @@
+[package]
+name = "test-oracle"
+description = "A price oracle that says what it is told, to test PolicyGuard on Testnet"
+edition.workspace = true
+license.workspace = true
+publish = false
+version.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[package.metadata.stellar]
+cargo_inherit = true
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "30.0.0"
+
