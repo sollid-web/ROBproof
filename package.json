@@ -44,7 +44,12 @@
     },
     "@creit.tech/stellar-wallets-kit": {
       "@stellar/stellar-sdk": "17.4.0"
-    }
+    },
+    "@reown/appkit-wallet": {
+      "zod": "4.6.7"
+    },
+    "axios": "1.23.0",
+    "es-toolkit": "1.54.0"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"

@@ -1,0 +1,23 @@
+# Findings `cargo audit` may pass over, each with its reason.
+[advisories]
+ignore = [
+    # Pinned by the Soroban SDK 30: its native test host or its build-time macros. Not compiled into the contracts:
+    # `cargo tree -i <crate> --target wasm32v1-none` finds nothing.
+    "RUSTSEC-2026-0387", # crypto-bigint 0.5.5, through k256 and p256
+    "RUSTSEC-2026-0620", # curve25519-dalek 4.1.3, through ed25519-dalek
+    "RUSTSEC-2026-0543", # chrono, unmaintained, no fixed release
+    "RUSTSEC-2024-0436", # paste, unmaintained, no fixed release
+
+    # heapless stays at 0.9.3: 0.9.4 changes PolicyGuard's wasm, which must keep the deployed hash (see AGENTS.md).
+    # Its only user, stellar-strkey, takes String and Vec of plain bytes. These are about Deque, the maps, the lists,
+    # the queue and the pool, and (0577) about elements whose Drop panics. Move to 0.9.4 with the next deployment.
+    "RUSTSEC-2026-0574",
+    "RUSTSEC-2026-0575",
+    "RUSTSEC-2026-0576",
+    "RUSTSEC-2026-0577",
+    "RUSTSEC-2026-0578",
+    "RUSTSEC-2026-0579",
+    "RUSTSEC-2026-0580",
+    "RUSTSEC-2026-0581",
+    "RUSTSEC-2026-0582",
+]
