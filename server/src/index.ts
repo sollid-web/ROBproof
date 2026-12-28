@@ -50,6 +50,7 @@ import {
 import { lookupAccount, vaultsOf } from "./accounts.js";
 import { deployVault, handleControl } from "./control.js";
 import { challenge, isAccount, NotProven, prove } from "./ownerProof.js";
+import { answerAsk, approveLink, askPhone, claimAsk, dropAsk, endLink, linkCode, LinkError, readLink, refuseLink, startLink } from "./phoneLink.js";
 import { deploySignedVault } from "./signed.js";
 import {
   claim,
@@ -194,6 +195,28 @@ app.post("/api/auth", limit(20, 60_000), (req: Request, res: Response) => {
     .then((session) => res.json(session))
     .catch((e) => proofFailed(res, e));
 });
+
+// Sign in with phone. Nothing here signs or moves money; see phoneLink.ts.
+const link = (run: (req: Request, id: string, n: number) => object) => (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    res.json(run(req, String(req.params.id), Number(req.params.n)));
+  } catch (e) {
+    if (!(e instanceof LinkError)) console.error(e);
+    res.status(e instanceof LinkError ? e.status : 500).json({ error: e instanceof LinkError ? e.message : "Something went wrong. Please try again." });
+  }
+};
+const bearer = (req: Request) => req.header("Authorization");
+app.post("/api/phone", limit(10, 60_000), link(() => startLink()));
+app.get("/api/phone/:id/code", limit(30, 60_000), link((_req, id) => linkCode(id)));
+app.post("/api/phone/:id/approve", limit(10, 60_000), link((req, id) => approveLink(id, req.body)));
+app.post("/api/phone/:id/refuse", limit(10, 60_000), link((_req, id) => refuseLink(id)));
+app.get("/api/phone/:id", limit(240, 60_000), link((req, id) => readLink(id, bearer(req))));
+app.post("/api/phone/:id/end", limit(10, 60_000), link((req, id) => endLink(id, bearer(req))));
+app.post("/api/phone/:id/asks", limit(30, 60_000), link((req, id) => askPhone(id, bearer(req), req.body)));
+app.post("/api/phone/:id/asks/:n/drop", limit(30, 60_000), link((req, id, n) => dropAsk(id, bearer(req), n)));
+app.post("/api/phone/:id/asks/:n/claim", limit(30, 60_000), link((req, id, n) => claimAsk(id, bearer(req), n)));
+app.post("/api/phone/:id/asks/:n/answer", limit(30, 60_000), link((req, id, n) => answerAsk(id, bearer(req), n, req.body)));
 
 // ---------------------------------------------------------------- agent bench
 // Every run costs testnet fees, and the AI ones cost real API credit.
