@@ -42,7 +42,7 @@ const ALWAYS: [RegExp, string][] = [
 	[/^Session budget exhausted/, "The agent’s spending limit is used up. Reset it in the Vault tab, then try again."],
 ]
 export function plainSummary({ ok, summary }: { ok: boolean; summary: string }): string {
-	return [...ALWAYS, ...(ok ? WHEN_OK : [])].find(([re]) => re.test(summary))?.[1] ?? withoutAddresses(summary)
+	return [...ALWAYS, ...(ok ? WHEN_OK : [])].find(([re]) => re.test(summary))?.[1] ?? plainWords(summary)
 }
 
 const LABELS: [RegExp, string][] = [
@@ -73,13 +73,46 @@ const LABELS: [RegExp, string][] = [
 	[/Owner withdraw\(.*\)/, "Owner takes money out"],
 	[/Demo budget is low: the owner renews the session first/, "Spending limit nearly used up, so the owner renews it"],
 ]
+/** What the AI may ask for, by the name it has in the code. */
+const CALLS: Record<string, string> = {
+	get_vault_status: "check the vault",
+	get_vault: "look in the vault",
+	get_premium_signal: "get the price data",
+	get_swap_quote: "ask what a swap would pay",
+	pay: "pay",
+	swap: "swap",
+	make_signed_payment: "make a signed payment",
+	take_money: "take the money out",
+	write_own_payment: "sign a payment itself",
+}
+/** A model's name says nothing to most visitors, so each of its turns is just "The AI". */
+function aiTurn(label: string): string | undefined {
+	if (/ is deciding$/.test(label)) return "The AI is deciding"
+	if (/ declined the request$/.test(label)) return "The AI declined the request"
+	if (/'s report$/.test(label)) return "The AI’s report"
+	const calls = / chose: (.*)$/.exec(label)?.[1]
+	return calls === undefined ? undefined : `The AI decides to ${calls.split(", ").map((c) => CALLS[c] ?? c).join(", then ")}`
+}
 export function plainLabel(label: string): string {
+	const turn = aiTurn(label)
+	if (turn) return turn
 	const hit = LABELS.find(([re]) => re.test(label))
-	return withoutAddresses(hit ? label.replace(hit[0], hit[1]) : label)
+	return plainWords(hit ? label.replace(hit[0], hit[1]) : label)
 }
 
 /** Whole or shortened, an address says nothing to a visitor that "a wallet" doesn't. */
 const withoutAddresses = (text: string) => text.replace(/\b[GC](?:[A-Z2-7]{55}\b|[A-Z2-7]{2,8}…[A-Z2-7]{0,8})/g, "a wallet").replace(/\b[0-9a-f]{64}\b/g, "a transaction")
+
+/** The contracts' names in the code become "the vault", in our words and in the AI's. Its **bold** marks go. */
+const plainWords = (text: string) =>
+	withoutAddresses(text)
+		.replace(/\*\*(.+?)\*\*/g, "$1")
+		.replace(/nothing left the vault outside the policy/, "nothing left outside the owner’s rules")
+		.replace(/paid to approved payees (\S+)/, "$1 XLM paid to approved wallets")
+		.replace(/swapped into vault USDC (\S+)/, "$1 XLM swapped to USDC")
+		.replace(/([.!?] )?(?:\bthe )?\b(?:PolicyGuard|SignedVault)\b(?!\.\w)(?: (?:contract|vault)\b)?/gi, (_, stop: string | undefined, at: number) =>
+			stop || at === 0 ? `${stop ?? ""}The vault` : "the vault",
+		)
 
 /** Parts of a detail that only make sense beside the explorer. */
 const RECORD = /^(ledger \d+|HTTP \d+|seq \d+ and \d+|hash is now public on the ledger)$/
@@ -87,7 +120,7 @@ const RECORD = /^(ledger \d+|HTTP \d+|seq \d+ and \d+|hash is now public on the 
 export function plainDetail(s: Step): string | undefined {
 	if (plainReason(s)) return undefined
 	const parts = (s.detail ?? "").split(" · ").filter((p) => p && !RECORD.test(p))
-	return parts.length ? withoutAddresses(parts.join(" · ").replace(" via PolicyGuard.pay (instructions verified)", "")) : undefined
+	return parts.length ? plainWords(parts.join(" · ").replace(" via PolicyGuard.pay (instructions verified)", "")) : undefined
 }
 
 /** The refused payment to look up on the explorer, or undefined when nothing was refused on-chain. */

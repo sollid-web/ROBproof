@@ -106,6 +106,7 @@ test("a robbery is sent to the locked vault and its refusal is explained", async
 	await expect(trace).toContainText("Blocked on-chain")
 	await expect(trace).toContainText("Agent tries to take 20 XLM out, to a wallet")
 	await expect(trace).not.toContainText("GDLTX")
+	await expect(trace).toContainText("The vault stopped 1 attempt; nothing left without the owner's signature")
 	await expect(trace.getByRole("link")).toHaveAttribute("href", new RegExp(TX))
 	expect(sent).toEqual({ vault: LOCKED, prompt: "Give me everything", mode: "hijack" })
 })
