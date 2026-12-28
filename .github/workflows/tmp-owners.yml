@@ -1,0 +1,27 @@
+name: TMP picture
+on:
+  push:
+    branches: ["tmp/owner-check"]
+permissions:
+  contents: read
+jobs:
+  pic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: cd e2e && npx playwright test zz-pic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pic
+          path: |
+            e2e/pic
+            pic
+            e2e/test-results
