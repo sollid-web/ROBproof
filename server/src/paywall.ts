@@ -78,11 +78,12 @@ export function consume(h: string, vault: string) {
   used.push(h);
   usedSet.add(h);
   lastFrom.set(vault, h);
-  flush(dirname(STORE));
+  // Windows can't flush a folder, and doesn't let a program open one.
+  if (process.platform !== "win32") flush(dirname(STORE), "r");
 }
-/** Waits until a file, or a folder's list of files, is really on the disk. */
-function flush(path: string) {
-  const fd = openSync(path, "r");
+/** Waits until a file, or a folder's list of files, is really on the disk. Windows only flushes a file open for writing. */
+function flush(path: string, flags = "r+") {
+  const fd = openSync(path, flags);
   try {
     fsyncSync(fd);
   } finally {

@@ -48,6 +48,7 @@ The owner signs each payment (`sign_payment`, `cancel`, `cancel_all`, `withdraw`
 | Relayer (fee payer, allowlisted) | `GCMCTO3O54IESJ3JMZ3YA4RTKBDOFIKULDIRAP67QGN44A7KAWLNJ5AI` (`RELAYER_SECRET`) |
 
 v2 adds `swap(agent, amount_in, min_out)`: shared spend cap, per-capability cooldowns (`last_payment_ms`, `last_swap_ms`), Reflector `lastprice` staleness check (`OracleStale=8`), oracle floor `max(min_out, value × (1 − max_slippage_bps))`, `authorize_as_current_contract` for the router's `transfer(vault, pair)`, failures → `SwapFailed=9`. Constructor `__constructor(owner, Config)`; `InvalidConfig=10`, `OracleUnavailable=7`. 13 unit tests.
+
 ### v1 (first deployment — verified 2026-12-16)
 | Item | Value |
 |---|---|
