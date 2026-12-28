@@ -193,6 +193,17 @@ A vault's address and history stay public on Stellar, like every contract's. The
 The locked vault's rules, and the attacks it is tested against, are in [docs/signed-payments.md](docs/signed-payments.md).
 
 ## Proof
+### Updated security-audit contracts (28 December 2026)
+
+The audit branch has new Testnet deployments built from commit `52781ae`. These are **not yet used by the live website**; the hosted app remains configured for the previous contract instances.
+
+| Contract | Testnet contract | Wasm SHA-256 | Upload transaction | Deploy transaction |
+|---|---|---|---|---|
+| PolicyGuard v4 | [`CAHJ2JTI…2UF7KY7`](https://stellar.expert/explorer/testnet/contract/CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7) | `5ccfaeb6a8539bfbbe9d3036ba0bb502fef1e51f72f30f99a2e0dcffeb243055` | [upload](https://stellar.expert/explorer/testnet/tx/78f1d00d048a6ba2e33ea593682ebb2d83557c4a378625c5cfd956d23cfec6ad) | [deploy](https://stellar.expert/explorer/testnet/tx/768f4bef52dbec7e3538523c73e0668bdd3323a322343766991bae11e3fe67dd) |
+| SignedVault v5 | [`CARBYO…3ZKZP7`](https://stellar.expert/explorer/testnet/contract/CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7) | `0ef5a26e570853d4d93d57d32767a0f45990adb81a53c0a0b236bc282f0ad902` | [upload](https://stellar.expert/explorer/testnet/tx/e63f7177bd555732607c433df4c2e2f0894e69bfdce3ba5e80623ee7cabfcfca) | [deploy](https://stellar.expert/explorer/testnet/tx/7621089d08f7c6ab357562c11b66a04d34d37cd08a121e2bfcf5fa21703a5627) |
+
+The deployer reports **30/30 adversarial checks passed** on these new instances, including ownership-transfer invalidation, future-oracle-timestamp rejection, signed-payment expiry and replay, unauthorized withdrawals and forged payments. Individual check logs and per-check transaction hashes have not yet been published; this is recorded as deployer-reported evidence in [`testnet-proof-security-fixes.json`](testnet-proof-security-fixes.json), not as an independently reproduced result.
+
 
 Sixteen recorded checks: nine on the allowance vault and seven on the locked vault. All of them passed. Twelve attacks were refused, and four normal uses went through.
 
