@@ -3,7 +3,7 @@ name: Image
 
 on:
   push:
-    branches: ["main", "fix/new-look"]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
