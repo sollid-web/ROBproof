@@ -1,5 +1,7 @@
 /** What went wrong with an owner's request, in words an owner can act on. Raw errors go to the console only. */
 export type Failure = { cancelled: boolean; text: string }
+/** An error whose message is already written for the owner. */
+export class Plain extends Error {}
 
 /** The passkey prompt, the wallet picker and the wallets each say "the person closed me" in their own way. */
 const CANCELLED = /not allowed by the user agent|timed out or was not allowed|closed the modal|(user|request|operation).{0,30}(rejected|declined|denied|cancell?ed|aborted)|(rejected|declined|denied|cancell?ed) by (the )?user/i
@@ -40,6 +42,7 @@ function messageOf(e: unknown): string {
 
 export function explainFailure(e: unknown, otherwise: string, vault: keyof typeof BY_VAULT = "allowance"): Failure {
 	const raw = messageOf(e)
+	if (e instanceof Plain) return { cancelled: false, text: raw }
 	if (CANCELLED.test(raw)) return { cancelled: true, text: "" }
 	console.error("[RobProof]", e)
 	return { cancelled: false, text: [...BY_VAULT[vault], ...KNOWN].find(([re]) => re.test(raw))?.[1] ?? otherwise }

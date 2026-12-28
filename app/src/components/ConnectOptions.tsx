@@ -1,4 +1,4 @@
-import { type RefObject } from "react"
+import { useState, type RefObject } from "react"
 import { short } from "../lib/config"
 import  { type Connection, type ConnectKind } from "../lib/useConnect"
 import { goTo } from "../lib/useTab"
@@ -6,6 +6,7 @@ import { Spinner, StatusPill } from "./ui"
 
 /** The two ways to become an owner. Used by the header sheet and the owner deck. */
 export function ConnectOptions({ connecting, onPick }: { connecting: ConnectKind | null; onPick: (kind: ConnectKind) => void }) {
+	const [signingIn, setSigningIn] = useState(false)
 	return (
 		<div className="connect-grid">
 			<div className="connect-card">
@@ -21,17 +22,30 @@ export function ConnectOptions({ connecting, onPick }: { connecting: ConnectKind
 			<div className="connect-card">
 				<div className="connect-card-head">
 					<h3>Passkey smart account</h3>
-					{connecting?.startsWith("passkey") && <StatusPill variant="pending">Pending</StatusPill>}
+					{connecting && connecting !== "wallet" && <StatusPill variant="pending">Pending</StatusPill>}
 				</div>
 				<p className="muted">No seed phrase. You approve with your device’s own screen lock, and RobProof pays the network fees.</p>
 				<div className="row">
 					<button className="btn btn-primary" type="button" disabled={!!connecting} onClick={() => onPick("passkey-new")}>
 						{connecting === "passkey-new" ? <><Spinner /> Creating…</> : "Create passkey"}
 					</button>
-					<button className="btn" type="button" disabled={!!connecting} onClick={() => onPick("passkey-in")}>
-						{connecting === "passkey-in" ? <><Spinner /> Signing in…</> : "Sign in"}
+					<button className="btn" type="button" aria-expanded={signingIn} disabled={!!connecting} onClick={() => setSigningIn(!signingIn)}>
+						Sign in
 					</button>
 				</div>
+				{signingIn && (
+					<div className="sign-in-where" role="group" aria-label="Where is your passkey?">
+						<p>Where is your passkey?</p>
+						<div className="row">
+							<button className="btn" type="button" disabled={!!connecting} onClick={() => onPick("passkey-in")}>
+								{connecting === "passkey-in" ? <><Spinner /> Signing in…</> : "On this device"}
+							</button>
+							<button className="btn" type="button" disabled={!!connecting} onClick={() => onPick("phone")}>
+								{connecting === "phone" ? <><Spinner /> Waiting…</> : "On my phone"}
+							</button>
+						</div>
+					</div>
+				)}
 			</div>
 		</div>
 	)

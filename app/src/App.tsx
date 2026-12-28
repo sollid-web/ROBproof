@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { AttackConsole, GuardTests, ResetDemo } from "./components/AgentBench"
 import { ConnectButton } from "./components/ConnectOptions"
 import { EverydayExample, OwnerJourney, ProofIntro, WaysToPay } from "./components/FirstPage"
 import { LockedVault } from "./components/LockedVault"
 import { OwnerDeck } from "./components/OwnerDeck"
 import { NextStep } from "./components/NextStep"
+import { PhoneDialog } from "./components/PhoneDialog"
 import { StateStrip } from "./components/StateStrip"
 import { Trace, type ExampleStep } from "./components/Trace"
 import { CopyVaultAddress, usePoll } from "./components/ui"
 import { Chain } from "./lib/chain"
 import { loadConfig, SERVER_URL, type AppConfig } from "./lib/config"
+import { usePhoneId } from "./lib/phoneLink"
 import { useAgent } from "./lib/useAgent"
 import { useBench } from "./lib/useBench"
 import { useConnect } from "./lib/useConnect"
@@ -17,6 +19,7 @@ import { otherVaults, useOwnVault, type OwnVault } from "./lib/useOwnVault"
 import { TABS, useTab, type Tab } from "./lib/useTab"
 
 const VAULT_KEY = "orbitguard.vault"
+const PhonePage = lazy(() => import("./components/PhonePage"))
 
 export default function App() {
 	const [cfg, setCfg] = useState<AppConfig>()
@@ -28,6 +31,7 @@ export default function App() {
 			.catch((e: unknown) => setCfgError(e instanceof Error ? e.message : String(e)))
 	}, [])
 	useEffect(load, [load])
+	const phoneId = usePhoneId()
 
 	if (!cfg) {
 		return (
@@ -47,6 +51,14 @@ export default function App() {
 					<p className="muted">Connecting to RobProof…</p>
 				)}
 			</div>
+		)
+	}
+	// Opened from the QR code on a computer: this device only approves.
+	if (phoneId) {
+		return (
+			<Suspense fallback={null}>
+				<PhonePage key={phoneId} id={phoneId} cfg={cfg} />
+			</Suspense>
 		)
 	}
 	return <ControlCenter cfg={cfg} />
@@ -222,6 +234,8 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 					</div>
 				</div>
 			</main>
+
+			<PhoneDialog view={connection.phone} />
 
 			<footer className="footer">
 				<a className="link" href="/guide/">User guide</a>

@@ -14,6 +14,8 @@ import { signedInAs } from "./ownerProof.js";
 const WAIT_MS = 5 * 60_000;
 const IDLE_MS = 30 * 60_000;
 const LIFE_MS = 8 * 3_600_000;
+/** A phone that took a request and went quiet. The computer stops waiting after the same time. */
+const SIGNING_MS = 2 * 60_000;
 const MAX_LINKS = 2_000;
 const MAX_ACTION = 8_000;
 
@@ -26,7 +28,7 @@ const ended = () => new LinkError(404, "The link between your computer and your 
 
 export type Pass = { token: string; until: number };
 export type Answer = { ok: true; hash?: string; pass?: Pass } | { ok: false; cancelled: boolean; error?: string };
-type Ask = { n: number; action: string; state: "asked" | "signing" | "answered"; answer?: Answer };
+type Ask = { n: number; action: string; state: "asked" | "signing" | "answered"; claimed?: number; answer?: Answer };
 type Link = {
   code: string;
   computer: Buffer;
@@ -128,7 +130,7 @@ export function askPhone(id: string, header: string | undefined, body: unknown) 
   if (!link.address) throw ended();
   const action = (body as { action?: unknown } | undefined)?.action;
   if (typeof action !== "string" || action.length > MAX_ACTION) throw new LinkError(400, "Missing or oversized action");
-  if (link.ask?.state === "signing") throw new LinkError(409, "Your phone is still busy with the last request. Finish it there first.");
+  if (link.ask?.state === "signing" && Date.now() - link.ask.claimed! < SIGNING_MS) throw new LinkError(409, "Your phone is still busy with the last request. Finish it there first.");
   link.ask = { n: ++link.asked, action, state: "asked" };
   return { n: link.ask.n };
 }
@@ -143,6 +145,7 @@ export function claimAsk(id: string, header: string | undefined, n: number) {
   const link = only("phone", id, header);
   if (link.ask?.n !== n || link.ask.state !== "asked") throw new LinkError(409, "Your computer took that request back. Nothing was signed.");
   link.ask.state = "signing";
+  link.ask.claimed = Date.now();
   return {};
 }
 export function answerAsk(id: string, header: string | undefined, n: number, body: unknown) {

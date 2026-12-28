@@ -25,6 +25,8 @@ export interface OwnerSession {
 	/** Opens the wallet or passkey prompt once. Nothing is sent to the network and no money moves. */
 	prove(): Promise<OwnerPass>
 	disconnect(): Promise<void>
+	/** Only when signed in with a phone: false once the phone or the server has ended it. */
+	stillLinked?(): Promise<boolean>
 }
 
 type Methods = Record<string, (args: Record<string, unknown>) => Promise<contract.AssembledTransaction<unknown>>>
