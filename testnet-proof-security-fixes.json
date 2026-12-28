@@ -54,8 +54,8 @@
   "deploymentScope": {
     "builtFrom": "fix/security-and-reliability-audit",
     "commit": "52781ae85bf740f06ea8a4f8317020439265bcb4",
-    "liveWebsiteUpdated": false,
-    "mainMerged": false,
-    "note": "These are new Testnet contract instances. The live website still uses the previous contract instances until its configuration is updated and redeployed."
+    "liveWebsiteUpdated": true,
+    "mainMerged": true,
+    "note": "The live website has used these two contract instances since 28 December 2026. Vaults made on earlier builds keep working."
   }
 }

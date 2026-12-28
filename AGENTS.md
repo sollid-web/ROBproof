@@ -17,7 +17,7 @@ Deploy txs: upload `b71cec981c4e57f5c1da88ee09072ae26c5666bdfae6cfd1dc0a36981115
 End-to-end proof hashes are written by `npm run demo` to `testnet-proof.json` (9 checks) and `testnet-proof-locked.json` (7 checks), and by `npm run attacks` to `testnet-proof-attacks.json` (14 checks). The README's **Proof** section shows all three runs, and `server/test/readme.test.ts` fails when a check or transaction is missing there.
 
 ### Current builds: PolicyGuard v4 and SignedVault v5 (verified 2026-12-28)
-Built from commit `52781ae`. The public site still runs v3 and SignedVault v4 until this build is deployed there with the new `SIGNED_VAULT_*` settings.
+Built from commit `52781ae`. Live on the public site since 2026-12-28. There the allowance vault comes from `.env.example` and the locked vault from the `SIGNED_VAULT_*` variables on Railway.
 
 | Item | Value |
 |---|---|

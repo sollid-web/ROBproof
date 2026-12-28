@@ -254,7 +254,7 @@ On the same two vaults, [`CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7K
 
 ### Deployment, 28 December 2026
 
-Built from commit `52781ae`. The public site moves to these two vaults when this build goes live there.
+Built from commit `52781ae`. The public site uses these two vaults.
 
 | Contract | Upload | Deploy |
 |---|---|---|
