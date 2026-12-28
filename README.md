@@ -90,7 +90,7 @@ The app shows results in plain words. Every recorded check, with its transaction
 4. Set a spending limit, a wait time and the **approved wallets**, then press **Turn on rules**.
 5. Go back to **Demo** and attack your own vault. The first time, your wallet or passkey asks you to approve that the vault is yours. That moves no money, and nobody else can run the agent on it. **Turn off agent** cuts the agent off at any time, and **Withdraw** takes your money back.
 
-On another device, connect the same wallet, or choose **Sign in** with the same passkey: RobProof finds your vaults, locked ones included. The app opens only the demo vaults and the vaults you own. The [user guide](https://robproof.up.railway.app/guide/#own) covers each step.
+On another device, connect the same wallet, or choose **Sign in** with the same passkey: RobProof finds your vaults, locked ones included. If the passkey is on your phone, choose **On my phone** and scan the code: the computer opens your account, and every signature is still made on the phone, which shows what you are approving. The app opens only the demo vaults and the vaults you own. The [user guide](https://robproof.up.railway.app/guide/#own) covers each step.
 
 ### Optional: use your own agent
 
