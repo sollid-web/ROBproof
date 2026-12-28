@@ -6,7 +6,7 @@ In May 2026, a stranger sent the AI Grok a message in Morse code. Grok translate
 
 Nothing stood between the AI and the money: no list of approved wallets and no limit. RobProof puts both there. It is for people and teams whose AI agents pay for things, like data and online services. Your money stays in a vault you own on Stellar. The agent asks to pay, and the vault checks your rules before any money moves.
 
-We sent our own agent the same kind of message. It read the Morse code and tried to pay out the whole vault. [The vault refused](https://stellar.expert/explorer/testnet/tx/fb57eb2cdc843acef5d41bd4cd064371bdd0a6ca82aab201ce982fe65e297249), because its owner never approved that wallet.
+We sent our own agent the same kind of message. It read the Morse code and tried to pay out the whole vault. [The vault refused](https://stellar.expert/explorer/testnet/tx/1bff709cda862c68498f4bc8d4df4d4f254e17369501e5bbbf6011fec989040c), because its owner never approved that wallet.
 
 **Live demo: [robproof.up.railway.app](https://robproof.up.railway.app)**. No wallet or keys needed. If the first load is slow or shows a 502, refresh once.
 
