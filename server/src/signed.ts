@@ -6,7 +6,7 @@ import { Address, contract, nativeToScVal } from "@stellar/stellar-sdk";
 import { AGENT, step, type Emit, type Outcome } from "../../agent/src/core.js";
 import { ATTACKER } from "../../agent/src/llm.js";
 import { buyWithSigned, isOpen, payTwice, rob, signedPayments, vaultBalance, type SignedPayment } from "../../agent/src/signed.js";
-import { NETWORK_PASSPHRASE, prepareCall, RPC_URL, Sequencer, submit, TOKEN, xlm } from "../../agent/src/stellar.js";
+import { MAX_FEE, NETWORK_PASSPHRASE, prepareCall, RPC_URL, Sequencer, submit, TOKEN, xlm } from "../../agent/src/stellar.js";
 import { nextVaultSalt } from "./accounts.js";
 import { MERCHANT, ownerKp, PRICE, relayerKp, SIGNED_DEMO_VAULT, SIGNED_VAULT_WASM_HASH } from "./config.js";
 
@@ -15,11 +15,11 @@ const FULL = 25n * 10_000_000n;
 const DAY_S = 86_400;
 
 /** Keep money in the shared demo vault, so there is always something to steal. */
-async function topUp(emit: Emit) {
-  const balance = await vaultBalance(SIGNED_DEMO_VAULT!);
+export async function topUp(emit: Emit, vault = SIGNED_DEMO_VAULT!) {
+  const balance = await vaultBalance(vault);
   if (balance >= LOW) return;
   await step(emit, "topup", "Top up demo vault", async () => {
-    const args = [new Address(ownerKp.publicKey()).toScVal(), new Address(SIGNED_DEMO_VAULT!).toScVal(), nativeToScVal(FULL - balance, { type: "i128" })];
+    const args = [new Address(ownerKp.publicKey()).toScVal(), new Address(vault).toScVal(), nativeToScVal(FULL - balance, { type: "i128" })];
     const r = await submit(await prepareCall(ownerKp, await Sequencer.load(ownerKp.publicKey()), TOKEN, "transfer", args));
     if (r.status !== "SUCCESS") throw new Error(`could not top up the demo vault: ${r.error}`);
     return { txHash: r.hash, detail: `+${xlm(FULL - balance)} XLM` };
@@ -80,6 +80,7 @@ export async function deploySignedVault(owner: string) {
       rpcUrl: RPC_URL,
       networkPassphrase: NETWORK_PASSPHRASE,
       publicKey: relayerKp.publicKey(),
+      fee: MAX_FEE,
       signTransaction,
     },
   );

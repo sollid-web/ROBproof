@@ -1,9 +1,8 @@
 # Contributing
 
 ```bash
-cp .env.example .env   # fill in the secrets
 npm install
-npm run launch         # server on :4021, app on :5173
+npm run launch         # makes .env, keys and vaults the first time; server on :4021, app on :5173
 npm run check          # everything that must pass before a push
 ```
 

@@ -8,8 +8,8 @@
  *   - owner calls on a SignedVault (sign_payment / cancel / cancel_all / transfer_ownership / withdraw)
  *   - native-XLM transfers whose destination is one of these vaults (funding)
  */
-import { Address, BASE_FEE, Operation, rpc, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import { NETWORK_PASSPHRASE, rpcServer, TOKEN } from "../../agent/src/stellar.js";
+import { Address, Operation, rpc, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { MAX_FEE, NETWORK_PASSPHRASE, rpcServer, TOKEN } from "../../agent/src/stellar.js";
 import { relayerKp, SIGNED_VAULT_BUILDS, SMART_ACCOUNT_WASM_HASH } from "./config.js";
 import { isPolicyGuard } from "./paywall.js";
 
@@ -86,7 +86,7 @@ export async function relay(funcB64: string, authB64: string[]) {
   const purpose = await allowed(func);
 
   const source = await rpcServer.getAccount(relayerKp.publicKey());
-  const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+  const tx = new TransactionBuilder(source, { fee: MAX_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(Operation.invokeHostFunction({ func, auth }))
     .setTimeout(60)
     .build();

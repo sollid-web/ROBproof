@@ -23,6 +23,7 @@ import { robWithAi } from "../../agent/src/signed-llm.js";
 import {
   DEMO_VAULT,
   errorText,
+  MAX_FEE,
   NETWORK_PASSPHRASE,
   payArgs,
   prepareCall,
@@ -75,17 +76,17 @@ function exclusive<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 // ---------------------------------------------------------------- owner reset (demo vault only)
-async function resetDemoSession(emit: Emit): Promise<Outcome> {
+export async function resetDemoSession(emit: Emit, vault = DEMO_VAULT): Promise<Outcome> {
   const txHashes: Record<string, string> = {};
   const seq = await Sequencer.load(ownerKp.publicKey());
-  const bal = (await read(TOKEN, "balance", [new Address(DEMO_VAULT).toScVal()], AGENT)) as bigint;
+  const bal = (await read(TOKEN, "balance", [new Address(vault).toScVal()], AGENT)) as bigint;
   if (bal < 15n * 10_000_000n) {
     emit({ id: "topup", label: "Top up demo vault", status: "running" });
     const amount = 25n * 10_000_000n - bal;
     const r = await submit(
       await prepareCall(ownerKp, seq, TOKEN, "transfer", [
         new Address(ownerKp.publicKey()).toScVal(),
-        new Address(DEMO_VAULT).toScVal(),
+        new Address(vault).toScVal(),
         nativeToScVal(amount, { type: "i128" }),
       ]),
     );
@@ -95,7 +96,7 @@ async function resetDemoSession(emit: Emit): Promise<Outcome> {
   const label = "Owner set_policy(agent, 5 XLM, 10 000 ms, payees = [merchant])";
   emit({ id: "reset", label, status: "running" });
   const r = await submit(
-    await prepareCall(ownerKp, seq, DEMO_VAULT, "set_policy", [
+    await prepareCall(ownerKp, seq, vault, "set_policy", [
       new Address(AGENT).toScVal(),
       nativeToScVal(DEFAULT_POLICY.maxSpend, { type: "i128" }),
       nativeToScVal(DEFAULT_POLICY.cooldownMs, { type: "u64" }),
@@ -266,6 +267,7 @@ export async function deployVault(owner: string) {
       rpcUrl: RPC_URL,
       networkPassphrase: NETWORK_PASSPHRASE,
       publicKey: relayerKp.publicKey(),
+      fee: MAX_FEE,
       signTransaction,
     },
   );

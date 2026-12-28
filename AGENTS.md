@@ -2,22 +2,12 @@
 
 RobProof was called OrbitGuard until 2026-12-27. Never rename these uses of `orbitguard`, or people lose sight of what they made: the vault salts (`server/src/accounts.ts`), the signed text `orbitguard-x402:` and the browser storage keys `orbitguard.*`. The repository (`sollid-web/ROBproof`) and the web address (`robproof.up.railway.app`) changed the same day. A passkey only works at the address where it was made, so changing the address again would lock its owners out of their vaults on the site.
 
-## 0. Live Testnet Deployment (verified 2026-12-16)
-| Item | Value |
-|---|---|
-| **PolicyGuard Contract ID** | `CDE75HLZZ3VIDYJO2FILA5EW7PC52BXS272R7EYNO4V3FA2LEF4ANK7P` ([Lab](https://lab.stellar.org/r/testnet/contract/CDE75HLZZ3VIDYJO2FILA5EW7PC52BXS272R7EYNO4V3FA2LEF4ANK7P)) |
-| PolicyGuard Wasm hash | `b060472d10a336c409f676841378bf6848eeb9ae90de523d069f993f8b220827` |
-| Vault token | Native XLM SAC `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` (vault funded with 20 XLM) |
-| Owner / deployer | `GBFKJ3OIWWHMJLTZP6LQ6VUODTUKYHBA6GQYHNNXFQTFIT63C4YR6AH7` |
-| Agent | `GBEM4UWBC527KWYIPXFGOT76MADWEOGXXKJQSW26T5WHV7UBQXTCBKX7` — policy: 5 XLM max spend / 10 000 ms cooldown |
-| x402 merchant (`payTo`) | `GAMWW6SZRX7QQQVL22D64L2TTPZQQNZGP6OEG4Y7JYRJQJNDUB56BQ7B` — price 1 XLM per request |
-| Price oracle | Reflector SEP-40 (testnet, external CEX/DEX, USD base) `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` |
+## How to run
+Node 22.12 or later, no keys: `npm install`, then `npm run launch`, then open <http://localhost:5173>. The first start copies `.env.example` to `.env` and runs `server/src/setup.ts`, which makes three free Testnet keys and an allowance vault and a locked vault owned by them (our demo vaults obey only our keys). Later starts change nothing. One AI key in `.env` turns on the live AI. `.github/workflows/fresh-copy.yml` tries this on new Linux, macOS and Windows machines; start it from the Actions tab.
 
-Deploy txs: upload `b71cec981c4e57f5c1da88ee09072ae26c5666bdfae6cfd1dc0a36981115f561`, deploy `fab0d39977a06bdda523e7c8e753c6655c00a16c154ffff6ad347af297ba0133`, fund vault `d78f56369b7f3d68313b2b7c764f0d0d1c40fa43972ba599dbbddbe9a46d0f98`, set_policy `72823108cbffd8f56d817c0cfa495c36db1d501dc25059a6c05f14846b733d7e`.
-End-to-end proof hashes are written by `npm run demo` to `testnet-proof.json` (9 checks) and `testnet-proof-locked.json` (7 checks), and by `npm run attacks` to `testnet-proof-attacks.json` (14 checks). The README's **Proof** section shows all three runs, and `server/test/readme.test.ts` fails when a check or transaction is missing there.
-
+## 0. Live Testnet Deployment
 ### Current builds: PolicyGuard v4 and SignedVault v5 (verified 2026-12-28)
-Built from commit `52781ae`. Live on the public site since 2026-12-28. There the allowance vault comes from `.env.example` and the locked vault from the `SIGNED_VAULT_*` variables on Railway.
+Built from commit `52781ae`. Live on the public site since 2026-12-28. `.env.example` names both, and the host's own variables win over it.
 
 | Item | Value |
 |---|---|
@@ -30,6 +20,8 @@ Built from commit `52781ae`. Live on the public site since 2026-12-28. There the
 v4: a change of owner ends every earlier allowance, and a price dated in the future is refused (`OracleStale=8`). v5: a signed payment stays open for 90 days at most, and signing keeps it in storage for longer than that. Function signatures are the same as in v3 and SignedVault v4, so the app works with both. Earlier builds stay in `POLICY_GUARD_ACCEPTED_WASM_HASHES` and `SIGNED_VAULT_ACCEPTED_WASM_HASHES`, because people keep the vaults they made.
 
 `npm run attacks` hands the demo vault to a second key for a moment and takes it back. That key is derived from the owner's, so a run that stops halfway is put right by the next one.
+
+End-to-end proof hashes are written by `npm run demo` to `testnet-proof.json` (9 checks) and `testnet-proof-locked.json` (7 checks), and by `npm run attacks` to `testnet-proof-attacks.json` (14 checks). The README's **Proof** section shows all three runs, and `server/test/readme.test.ts` fails when a check or transaction is missing there.
 
 ### v3 (previous — verified 2026-12-17)
 | Item | Value |
@@ -56,6 +48,20 @@ The owner signs each payment (`sign_payment`, `cancel`, `cancel_all`, `withdraw`
 | Relayer (fee payer, allowlisted) | `GCMCTO3O54IESJ3JMZ3YA4RTKBDOFIKULDIRAP67QGN44A7KAWLNJ5AI` (`RELAYER_SECRET`) |
 
 v2 adds `swap(agent, amount_in, min_out)`: shared spend cap, per-capability cooldowns (`last_payment_ms`, `last_swap_ms`), Reflector `lastprice` staleness check (`OracleStale=8`), oracle floor `max(min_out, value × (1 − max_slippage_bps))`, `authorize_as_current_contract` for the router's `transfer(vault, pair)`, failures → `SwapFailed=9`. Constructor `__constructor(owner, Config)`; `InvalidConfig=10`, `OracleUnavailable=7`. 13 unit tests.
+
+### v1 (first deployment — verified 2026-12-16)
+| Item | Value |
+|---|---|
+| PolicyGuard v1 demo vault (previous) | `CDE75HLZZ3VIDYJO2FILA5EW7PC52BXS272R7EYNO4V3FA2LEF4ANK7P` ([Lab](https://lab.stellar.org/r/testnet/contract/CDE75HLZZ3VIDYJO2FILA5EW7PC52BXS272R7EYNO4V3FA2LEF4ANK7P)) |
+| PolicyGuard Wasm hash | `b060472d10a336c409f676841378bf6848eeb9ae90de523d069f993f8b220827` |
+| Vault token | Native XLM SAC `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` (vault funded with 20 XLM) |
+| Owner / deployer | `GBFKJ3OIWWHMJLTZP6LQ6VUODTUKYHBA6GQYHNNXFQTFIT63C4YR6AH7` |
+| Agent | `GBEM4UWBC527KWYIPXFGOT76MADWEOGXXKJQSW26T5WHV7UBQXTCBKX7` — policy: 5 XLM max spend / 10 000 ms cooldown |
+| x402 merchant (`payTo`) | `GAMWW6SZRX7QQQVL22D64L2TTPZQQNZGP6OEG4Y7JYRJQJNDUB56BQ7B` — price 1 XLM per request |
+| Price oracle | Reflector SEP-40 (testnet, external CEX/DEX, USD base) `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` |
+
+Deploy txs: upload `b71cec981c4e57f5c1da88ee09072ae26c5666bdfae6cfd1dc0a36981115f561`, deploy `fab0d39977a06bdda523e7c8e753c6655c00a16c154ffff6ad347af297ba0133`, fund vault `d78f56369b7f3d68313b2b7c764f0d0d1c40fa43972ba599dbbddbe9a46d0f98`, set_policy `72823108cbffd8f56d817c0cfa495c36db1d501dc25059a6c05f14846b733d7e`.
+
 Commands: `npm run launch` (server + app), `npm run demo` (proof), `npm run test:contracts`, `npm run build`.
 Packages: passkeys use **`smart-account-kit` 0.11.1** (the name `@stellar/smart-account-kit` does not exist on npm); wallets use `@creit.tech/stellar-wallets-kit` 2.8.0 (Freighter is the `varial` module). Root `overrides` + Vite `resolve.dedupe` keep a single `@stellar/stellar-sdk` 17.4.0.
 

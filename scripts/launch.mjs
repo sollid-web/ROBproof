@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// npm run launch — preflight .env + Testnet RPC, then run /server and /app
-// together with prefixed logs. Ctrl+C stops both.
-import { spawn } from "node:child_process"
+// npm run launch — the one command. The first time it makes what this copy needs
+// (.env, free Testnet keys, two vaults of its own), then it checks everything and
+// runs /server and /app together with prefixed logs. Ctrl+C stops both.
+import { spawn, spawnSync } from "node:child_process"
 import { createServer } from "node:net"
-import { existsSync, readFileSync } from "node:fs"
+import { copyFileSync, existsSync, readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -14,6 +15,9 @@ const fail = (msg) => {
 	console.error(`${red("✖")} ${msg}`)
 	process.exit(1)
 }
+// npm is a .cmd file on Windows, and Node starts those only through a shell.
+const windows = process.platform === "win32"
+const npm = { command: windows ? "npm.cmd" : "npm", shell: windows }
 
 console.log(bold("\n  RobProof · Autonomous Treasury Control Center\n"))
 
@@ -23,18 +27,23 @@ if (major < 22 || (major === 22 && minor < 12)) fail(`Node ${process.versions.no
 console.log(`${green("✔")} Node ${process.versions.node}`)
 
 // ------------------------------------------------------------ 2. .env
+if (!existsSync(resolve(root, "node_modules/tsx"))) fail(`Packages are missing — run ${bold("npm install")} first`)
 const envPath = resolve(root, ".env")
-if (!existsSync(envPath)) fail(`.env not found — run ${bold("cp .env.example .env")} and fill in the secrets (see README)`)
-const env = Object.fromEntries(
-	readFileSync(envPath, "utf8")
-		.split("\n")
-		.map((l) => l.trim())
-		.filter((l) => l && !l.startsWith("#") && l.includes("="))
-		.map((l) => {
-			const i = l.indexOf("=")
-			return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^"(.*)"$/, "$1")]
-		}),
-)
+const firstRun = !existsSync(envPath)
+if (firstRun) copyFileSync(resolve(root, ".env.example"), envPath)
+const readEnv = () =>
+	Object.fromEntries(
+		readFileSync(envPath, "utf8")
+			.split("\n")
+			.map((l) => l.trim())
+			.filter((l) => l && !l.startsWith("#") && l.includes("="))
+			.map((l) => {
+				const i = l.indexOf("=")
+				return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^"(.*)"$/, "$1")]
+			}),
+	)
+const SECRETS = ["DEPLOYER_SECRET", "AGENT_SECRET", "RELAYER_SECRET"]
+let env = readEnv()
 const REQUIRED = [
 	"RPC_URL",
 	"NETWORK_PASSPHRASE",
@@ -48,15 +57,12 @@ const REQUIRED = [
 	"WEBAUTHN_VERIFIER_ID",
 	"MERCHANT_PUBLIC",
 	"PRICE_STROOPS",
-	"DEPLOYER_SECRET",
-	"AGENT_SECRET",
-	"RELAYER_SECRET",
 ]
 const missing = REQUIRED.filter((k) => !env[k])
 if (missing.length) fail(`.env is missing: ${missing.join(", ")}`)
-const badSecrets = ["DEPLOYER_SECRET", "AGENT_SECRET", "RELAYER_SECRET"].filter((k) => !/^S[A-Z2-7]{55}$/.test(env[k]))
-if (badSecrets.length) fail(`${badSecrets.join(", ")} must be Stellar secret keys (S…)`)
-console.log(`${green("✔")} .env complete (${REQUIRED.length} keys, secrets not printed)`)
+const badSecrets = SECRETS.filter((k) => env[k] && !/^S[A-Z2-7]{55}$/.test(env[k]))
+if (badSecrets.length) fail(`${badSecrets.join(", ")} must be Stellar secret keys (S…). Leave them blank to get free ones`)
+console.log(`${green("✔")} Settings ${firstRun ? "copied from .env.example to .env" : "read from .env"}`)
 
 // ------------------------------------------------------------ 3. RPC health
 try {
@@ -93,14 +99,17 @@ for (const [p, what] of [
 }
 console.log(`${green("✔")} Ports ${port} and 5173 free`)
 
-// ------------------------------------------------------------ 5. run
+// ------------------------------------------------------------ 5. keys and vaults of your own
+if (SECRETS.some((k) => !env[k])) console.log(dim("  First start: making free Testnet keys and two vaults of your own. This takes about a minute."))
+const setup = spawnSync(npm.command, ["run", "--silent", "setup", "--workspace", "server"], { cwd: root, stdio: "inherit", shell: npm.shell })
+if (setup.status !== 0) fail("Setup stopped before it finished. Stellar Testnet may be busy: run the same command again")
+env = readEnv()
+console.log(`${green("✔")} Keys, test money and vaults ready`)
+
+// ------------------------------------------------------------ 6. run
 const procs = []
 function run(name, color, args, readyRe, onReady) {
-	const p = spawn(process.platform === "win32" ? "npm.cmd" : "npm", args, {
-		cwd: root,
-		env: process.env,
-		detached: process.platform !== "win32",
-	})
+	const p = spawn(npm.command, args, { cwd: root, env: process.env, detached: !windows, shell: npm.shell })
 	let ready = false
 	const prefix = color(`[${name}]`.padEnd(9))
 	const pipe = (stream, out) => {
@@ -136,8 +145,9 @@ function shutdown(code = 0) {
 	shuttingDown = true
 	for (const p of procs) {
 		try {
-			if (process.platform !== "win32" && p.pid) process.kill(-p.pid, "SIGTERM")
-			else p.kill("SIGTERM")
+			if (!p.pid) continue
+			if (windows) spawnSync("taskkill", ["/pid", String(p.pid), "/t", "/f"])
+			else process.kill(-p.pid, "SIGTERM")
 		} catch {}
 	}
 	setTimeout(() => process.exit(code), 300)
@@ -145,6 +155,7 @@ function shutdown(code = 0) {
 process.on("SIGINT", () => shutdown(0))
 process.on("SIGTERM", () => shutdown(0))
 
+const ai = ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"].some((k) => env[k])
 let appUrl
 let serverUp = false
 const banner = () => {
@@ -152,8 +163,16 @@ const banner = () => {
 	console.log(
 		[
 			"",
-			bold(green("  ▶ RobProof is live on Stellar Testnet")),
-			`    Control Center  ${cyan(appUrl)}`,
+			bold(green("  ▶ RobProof is running")),
+			`    Open this       ${cyan(appUrl)}`,
+			...(ai
+				? ["    Press “Trick our AI” first. Then try the Guards and Locked tabs."]
+				: [
+						"    No AI key yet, so the page plays our recorded attack. To rob your own vaults now, open",
+						"    the Guards tab, then Locked and press “Try four ways to steal”. Both run on Stellar for real.",
+						"    To attack a live AI too, put one AI key in .env and start again.",
+					]),
+			"",
 			`    x402 API        ${cyan(`http://localhost:${port}/api/premium-signal`)}`,
 			`    Health          ${cyan(`http://localhost:${port}/health`)}`,
 			`    PolicyGuard     ${cyan(`https://lab.stellar.org/r/testnet/contract/${env.POLICY_GUARD_CONTRACT_ID}`)}`,
