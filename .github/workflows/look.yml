@@ -25,12 +25,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run lint --workspace app
       - run: npm run build --workspace app
-      - run: npx playwright test --config look.config.ts pictures
+      - run: npx playwright test --config look.config.ts pictures 2>&1 | tee look-log.txt
+        shell: bash
         working-directory: e2e
       # The pictures go to a branch of their own, look-pictures, which is replaced every time and never merged.
       - if: always()
         working-directory: e2e/look-out
         run: |
+          cp ../look-log.txt .
           git init -q -b look-pictures
           git add .
           git -c user.name=look -c user.email=look@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}"

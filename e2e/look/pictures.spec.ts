@@ -16,7 +16,7 @@ const live = async (page: Page) => {
 }
 const phone = { width: 390, height: 844 }
 const desktop = { width: 1280, height: 800 }
-test.describe.configure({ mode: "serial", timeout: 240_000 })
+test.describe.configure({ timeout: 240_000 })
 for (const [size, viewport, scale] of [["", desktop, 1], ["-phone", phone, 2]] as const) {
 	test.describe(`pictures${size}`, () => {
 		test.use({ viewport, deviceScaleFactor: scale, contextOptions: { reducedMotion: "reduce" } })
