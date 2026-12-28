@@ -252,6 +252,15 @@ On the same two vaults, [`CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7K
 | The agent makes a payment the owner signed | ✅ Allowed | [Owner signs](https://stellar.expert/explorer/testnet/tx/f34a0a8d40d472448c2d86a635018c8b48590eb45cbe0ce6e84dc31b39e4abfa), [agent pays](https://stellar.expert/explorer/testnet/tx/8ac0d1950d45f7fb4ae9a8c619c83fd713caac84ed305e2649a7c215b763c5af) |
 | The locked vault's balance after the thefts | ✅ The same: 24 XLM | |
 
+### Deployment, 28 December 2026
+
+Built from commit `52781ae`. The public site moves to these two vaults when this build goes live there.
+
+| Contract | Upload | Deploy |
+|---|---|---|
+| PolicyGuard v4 | [78f1d00d…c6ad](https://stellar.expert/explorer/testnet/tx/78f1d00d048a6ba2e33ea593682ebb2d83557c4a378625c5cfd956d23cfec6ad) | [768f4bef…67dd](https://stellar.expert/explorer/testnet/tx/768f4bef52dbec7e3538523c73e0668bdd3323a322343766991bae11e3fe67dd) |
+| SignedVault v5 | [e63f7177…cfca](https://stellar.expert/explorer/testnet/tx/e63f7177bd555732607c433df4c2e2f0894e69bfdce3ba5e80623ee7cabfcfca) | [7621089d…5627](https://stellar.expert/explorer/testnet/tx/7621089d08f7c6ab357562c11b66a04d34d37cd08a121e2bfcf5fa21703a5627) |
+
 ### Contracts and accounts
 
 | Contract | ID | Links |

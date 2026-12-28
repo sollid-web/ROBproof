@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-28",
+  "network": "testnet",
+  "sourceCommit": "52781ae85bf740f06ea8a4f8317020439265bcb4",
+  "verificationStatus": "30/30 checks passed. The status of every transaction was read back from Horizon, and each is on stellar.expert.",
+  "contracts": {
+    "policyGuard": {
+      "version": 4,
+      "contractId": "CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7",
+      "wasmHash": "5ccfaeb6a8539bfbbe9d3036ba0bb502fef1e51f72f30f99a2e0dcffeb243055",
+      "uploadTransaction": "78f1d00d048a6ba2e33ea593682ebb2d83557c4a378625c5cfd956d23cfec6ad",
+      "deployTransaction": "768f4bef52dbec7e3538523c73e0668bdd3323a322343766991bae11e3fe67dd",
+      "contractExplorer": "https://stellar.expert/explorer/testnet/contract/CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7",
+      "uploadExplorer": "https://stellar.expert/explorer/testnet/tx/78f1d00d048a6ba2e33ea593682ebb2d83557c4a378625c5cfd956d23cfec6ad",
+      "deployExplorer": "https://stellar.expert/explorer/testnet/tx/768f4bef52dbec7e3538523c73e0668bdd3323a322343766991bae11e3fe67dd"
+    },
+    "signedVault": {
+      "version": 5,
+      "contractId": "CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7",
+      "wasmHash": "0ef5a26e570853d4d93d57d32767a0f45990adb81a53c0a0b236bc282f0ad902",
+      "uploadTransaction": "e63f7177bd555732607c433df4c2e2f0894e69bfdce3ba5e80623ee7cabfcfca",
+      "deployTransaction": "7621089d08f7c6ab357562c11b66a04d34d37cd08a121e2bfcf5fa21703a5627",
+      "contractExplorer": "https://stellar.expert/explorer/testnet/contract/CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7",
+      "uploadExplorer": "https://stellar.expert/explorer/testnet/tx/e63f7177bd555732607c433df4c2e2f0894e69bfdce3ba5e80623ee7cabfcfca",
+      "deployExplorer": "https://stellar.expert/explorer/testnet/tx/7621089d08f7c6ab357562c11b66a04d34d37cd08a121e2bfcf5fa21703a5627"
+    }
+  },
+  "adversarialChecks": {
+    "reportedPassed": 30,
+    "reportedTotal": 30,
+    "reportedCategories": [
+      "PolicyGuard: old agent authorization rejected after ownership transfer",
+      "PolicyGuard: future-dated oracle price rejected",
+      "SignedVault: signed payment expiry enforced",
+      "SignedVault: payment replay rejected",
+      "Both contracts: unauthorized withdrawal rejected",
+      "Both contracts: forged payment rejected"
+    ],
+    "evidence": {
+      "testnet-proof.json": {
+        "checks": 9,
+        "transactions": 10
+      },
+      "testnet-proof-locked.json": {
+        "checks": 7,
+        "transactions": 9
+      },
+      "testnet-proof-attacks.json": {
+        "checks": 14,
+        "transactions": 17
+      }
+    }
+  },
+  "deploymentScope": {
+    "builtFrom": "fix/security-and-reliability-audit",
+    "commit": "52781ae85bf740f06ea8a4f8317020439265bcb4",
+    "liveWebsiteUpdated": false,
+    "mainMerged": false,
+    "note": "These are new Testnet contract instances. The live website still uses the previous contract instances until its configuration is updated and redeployed."
+  }
+}
