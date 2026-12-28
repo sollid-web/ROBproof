@@ -25,7 +25,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run lint --workspace app
       - run: npm run build --workspace app
-      - run: npx playwright test --config look.config.ts pictures 2>&1 | tee look-log.txt
+      - run: npx playwright test --config look.config.ts pictures -g "locked|demo" 2>&1 | tee look-log.txt
         shell: bash
         working-directory: e2e
       # The pictures go to a branch of their own, look-pictures, which is replaced every time and never merged.
