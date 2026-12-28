@@ -1,0 +1,11 @@
+
+Running 3 tests using 1 worker
+
+phone pictures in the guide: 4 problems: []
+  ✓  1 live/live.spec.ts:7:3 › phone › pages (13.0s)
+small pictures in the guide: 4 problems: []
+  ✓  2 live/live.spec.ts:7:3 › small › pages (12.9s)
+desktop pictures in the guide: 4 problems: []
+  ✓  3 live/live.spec.ts:7:3 › desktop › pages (13.8s)
+
+  3 passed (40.4s)
