@@ -44,6 +44,17 @@ v2 adds `swap(agent, amount_in, min_out)`: shared spend cap, per-capability cool
 Commands: `npm run launch` (server + app), `npm run demo` (proof), `npm run test:contracts`, `npm run build`.
 Packages: passkeys use **`smart-account-kit` 0.11.1** (the name `@stellar/smart-account-kit` does not exist on npm); wallets use `@creit.tech/stellar-wallets-kit` 2.8.0 (Freighter is the `varial` module). Root `overrides` + Vite `resolve.dedupe` keep a single `@stellar/stellar-sdk` 17.4.0.
 
+## 0.1 Security-audit deployments (deployer-reported, 2026-12-28)
+
+Built from `fix/security-and-reliability-audit` at commit `52781ae85bf740f06ea8a4f8317020439265bcb4`.
+
+| Contract | Contract ID | Wasm SHA-256 | Upload tx | Deploy tx |
+|---|---|---|---|---|
+| PolicyGuard v4 | `CAHJ2JTI4YU3G456YORQXPYQO6W7ZI42MVIKTLFPCPZ7GXQSS2UF7KY7` | `5ccfaeb6a8539bfbbe9d3036ba0bb502fef1e51f72f30f99a2e0dcffeb243055` | `78f1d00d048a6ba2e33ea593682ebb2d83557c4a378625c5cfd956d23cfec6ad` | `768f4bef52dbec7e3538523c73e0668bdd3323a322343766991bae11e3fe67dd` |
+| SignedVault v5 | `CARBYOXCPNCNVGAMMLETKVBFMBJAZXYJ7KRQSTW4QJA4J2XVOM3ZKZP7` | `0ef5a26e570853d4d93d57d32767a0f45990adb81a53c0a0b236bc282f0ad902` | `e63f7177bd555732607c433df4c2e2f0894e69bfdce3ba5e80623ee7cabfcfca` | `7621089d08f7c6ab357562c11b66a04d34d37cd08a121e2bfcf5fa21703a5627` |
+
+The deployer reports 30/30 adversarial checks passed against these instances. The detailed per-check output and transaction hashes were not provided, so this result is recorded as deployer-reported rather than independently reproduced. The live website is still configured for the previous contract IDs; these new instances are not live until its deployment configuration is updated and redeployed. See `testnet-proof-security-fixes.json` for the structured deployment record and explorer URLs.
+
 ## 1. Project Overview & Goal
 Build **RobProof**, a passkey-controlled Smart Account vault that delegates bounded spending authority to an autonomous AI agent on Stellar Testnet (Protocol 30 "Bell").
 - **User Flow:** A user creates a seedless Passkey Smart Account, sets a strict spending policy (e.g., max 5 XLM/USDC per session + millisecond cooldown), and authorizes an AI Agent.
