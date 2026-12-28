@@ -1,6 +1,6 @@
-# Findings `cargo audit` may pass over. All four come in through soroban-sdk's native test host (soroban-env-host 30),
-# which pins them. None is compiled into the contracts: `cargo tree -i <crate> --target wasm32v1-none` finds nothing.
-# Remove an entry as soon as a Soroban SDK release brings the fixed version.
+# Findings `cargo audit` may pass over. All four are pinned by
+# the Soroban SDK 30: its native test host or its build-time macros. None is compiled into the contracts:
+# `cargo tree -i <crate> --target wasm32v1-none` finds nothing.
 [advisories]
 ignore = [
     "RUSTSEC-2026-0387", # crypto-bigint 0.5.5, through k256 and p256
