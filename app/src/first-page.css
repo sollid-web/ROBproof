@@ -57,7 +57,7 @@
 	font-size: 18px;
 }
 .hero .morse {
-	--u: clamp(8px, 1.72vw, 22px);
+	--u: clamp(8px, 1.22vw, 15.5px);
 	margin-top: clamp(38px, 4.4vw, 56px);
 }
 .hero-note {
@@ -127,9 +127,6 @@
 .letter .morse {
 	margin: 18px 0 28px;
 	color: var(--threat);
-}
-.replay-steps {
-	min-height: 480px;
 }
 .replay-steps ol {
 	margin: 0;
@@ -306,9 +303,6 @@
 	.cases,
 	.how {
 		grid-template-columns: minmax(0, 1fr);
-	}
-	.replay-steps {
-		min-height: 0;
 	}
 }
 @media (max-width: 760px) {

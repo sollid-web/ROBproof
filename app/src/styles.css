@@ -122,8 +122,12 @@ p {
 }
 /* Exact values: amounts and times. */
 .num {
-	font-variant-numeric: tabular-nums;
 	font-weight: 700;
+}
+/* Digits that change while you look keep their width. */
+.countdown .num,
+.trace-head .num {
+	font-variant-numeric: tabular-nums;
 }
 code,
 .mono {
@@ -920,6 +924,9 @@ label span {
 	padding-top: 18px;
 	border-top: 1px solid var(--line);
 }
+.fund-row > .btn:nth-child(2):last-child {
+	grid-column: 2 / -1;
+}
 .owner-group h3 + p + .fund-row {
 	margin-top: 0;
 	padding-top: 0;
@@ -1206,7 +1213,6 @@ label span {
 .trace {
 	scroll-margin-top: 90px;
 	overflow: hidden;
-	font-variant-numeric: tabular-nums;
 }
 .night .trace {
 	border: 1px solid var(--line);
@@ -1321,9 +1327,13 @@ label span {
 .step-blocked {
 	--muted: #12110d;
 	--text: #12110d;
-	padding-block: 22px;
+	grid-template-columns: minmax(0, 1fr);
+	padding-block: 24px;
 	background: var(--sun);
 	color: var(--ink);
+}
+.step-blocked > .dot {
+	display: none;
 }
 .step-blocked .morse {
 	--u: 13px;
@@ -1359,7 +1369,7 @@ label span {
 .trace-result.bad {
 	color: var(--bad);
 }
-/* A dot went through, a dash was stopped. */
+/* A dot went through. What was stopped gets its own yellow block, and a failure a cross. */
 .dot {
 	display: inline-block;
 	flex: none;
@@ -1372,14 +1382,13 @@ label span {
 .dot-ok {
 	background: var(--ok);
 }
-.dot-blocked {
-	width: 22px;
-	margin-left: 0;
-	background: var(--ink);
-}
 .dot-fail {
-	border: 3px solid var(--bad);
 	background: none;
+	color: var(--bad);
+	font: 800 16px/12px var(--sans);
+}
+.dot-fail::before {
+	content: "✕";
 }
 .dot-running {
 	background: var(--sun);
@@ -1430,7 +1439,7 @@ label span {
 	margin: 0;
 }
 .toast-error .dot {
-	border-color: var(--ink);
+	color: var(--ink);
 }
 .toast-detail {
 	font-size: 16px;
@@ -1593,6 +1602,9 @@ label span {
 	}
 	.fund-row {
 		grid-template-columns: 1fr;
+	}
+	.fund-row > .btn:nth-child(2):last-child {
+		grid-column: auto;
 	}
 	.fund-row .btn,
 	.fund-row select {
