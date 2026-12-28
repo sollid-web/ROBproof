@@ -1,0 +1,24 @@
+name: TMP owners
+on:
+  push:
+    branches: ["tmp/owner-check"]
+permissions:
+  contents: read
+jobs:
+  owners:
+    strategy:
+      fail-fast: false
+      matrix:
+        spec: [wallet-owner, passkey-owner, locked-vault, own-agent]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: cp .env.example .env && npm run setup --workspace server
+      - run: npx playwright install chromium
+      - run: npx playwright test --config e2e/playwright.testnet.config.ts ${{ matrix.spec }}
