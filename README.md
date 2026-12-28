@@ -101,7 +101,7 @@ The first start takes about a minute. It copies `.env.example` to `.env`, makes 
 
 **To attack a live AI on your copy,** put one key in `.env` (`OPENROUTER_API_KEY`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`) and start again. The AI agent runs on OpenRouter (Claude by default; free models work too), OpenAI or Anthropic, and the provider follows the key. Everything else works without one.
 
-The [Fresh copy](.github/workflows/fresh-copy.yml) check follows these same steps on new Linux, macOS and Windows computers, then runs the attacks on the vaults it made.
+The [Fresh copy](.github/workflows/fresh-copy.yml) check follows these same steps on new Linux and Windows computers, then runs the attacks on the vaults it made.
 
 `npm run launch` also checks your settings, the network and the ports. It runs the website on `localhost:5173` and the server on `localhost:4021`. Contract work also needs stable Rust with `wasm32v1-none` and Stellar CLI 30.1+.
 
@@ -352,7 +352,7 @@ The demo locked vault held 23 XLM before and after these thefts.
 | A passkey owner on Testnet | The same trip with a passkey. Strangers can't run the agent on either owner's vault |
 | Locked vault on Testnet | Thefts fail on-chain and the balance stays the same. A wallet owner and a passkey owner each sign a payment and the agent makes it. A cancelled one can't be used. On a device with no saved data, the same wallet or passkey brings the vault back and the owner withdraws from it |
 | Your own agent on Testnet | It pays an approved wallet, is refused on any other, and can't pay once it is turned off |
-| A computer that never had RobProof | Clone, `npm install`, `npm run launch`, then the attacks, on new Linux, macOS and Windows machines ([Fresh copy](.github/workflows/fresh-copy.yml)) |
+| A computer that never had RobProof | Clone, `npm install`, `npm run launch`, then the attacks, on new Linux and Windows machines ([Fresh copy](.github/workflows/fresh-copy.yml)) |
 
 `npm run check` runs everything except the Testnet journeys, which are `npm run test:testnet`. GitHub runs it too, on every push to `main` and every pull request.
 
