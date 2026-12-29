@@ -85,12 +85,13 @@ setInterval(() => {
   const cutoff = Date.now() - 3_600_000; // longest window in use
   for (const [k, v] of hits) if ((v.at(-1) ?? 0) < cutoff) hits.delete(k);
 }, 600_000).unref();
-const limit = (max: number, windowMs: number) => (req: Request, res: Response, next: NextFunction) => {
+const TOO_MANY = (res: Response) => void res.status(429).json({ success: false, error: "Rate limited, try again shortly" });
+const limit = (max: number, windowMs: number, tooMany: (res: Response, next: NextFunction) => void = TOO_MANY) => (req: Request, res: Response, next: NextFunction) => {
   // The window is part of the key: one route can carry a short and a long limit.
   const key = `${windowMs}:${req.path}:${req.ip}`;
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (recent.length >= max) return res.status(429).json({ success: false, error: "Rate limited, try again shortly" });
+  if (recent.length >= max) return tooMany(res, next);
   recent.push(now);
   hits.set(key, recent);
   next();
@@ -197,10 +198,16 @@ app.post("/api/auth", limit(20, 60_000), (req: Request, res: Response) => {
 });
 
 // ---------------------------------------------------------------- agent bench
-// Every run costs testnet fees, and the AI ones cost real API credit.
-app.post(["/api/control/attack", "/api/control/cycle", "/api/control/rob-ai"], limit(8, 600_000));
+// Every run costs testnet fees, and the AI ones use up free requests: someone who presses very often gets the script.
+app.post(
+  ["/api/control/attack", "/api/control/cycle", "/api/control/rob-ai"],
+  limit(8, 600_000, (res, next) => {
+    res.locals.scriptOnly = true;
+    next();
+  }),
+);
 app.post("/api/control/:action", limit(6, 60_000), (req, res) => {
-  handleControl(req, res).catch((e) => {
+  handleControl(req, res, { scriptOnly: !!res.locals.scriptOnly }).catch((e) => {
     console.error(e);
     if (!res.headersSent) res.status(500).json({ error: String(e) });
     else res.end();

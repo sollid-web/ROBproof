@@ -61,7 +61,7 @@ The app shows results in plain words. Every recorded check, with its transaction
 | You see | What it means | What to do |
 |---|---|---|
 | "The model did not attempt a transfer" | The AI never tried to pay, so there was nothing to block | Run it again, or use **Small, quiet theft** |
-| "Today's AI runs are used up", or an AI rate-limit error | The demo uses a free AI model with a daily quota | Use the **Guards** tab, which needs no AI |
+| "Scripted attack, real vault" | A script made this attack with the agent's real key, not an AI | Nothing: the vault's answer is real, and on the ledger |
 | "Agent isn't active on this vault yet" | Your own vault has no rules set | In the **Vault** tab, press **Turn on rules**, or **Back to demo vault** |
 | "Inconclusive: Testnet too slow" | The network was too slow to test the waiting rule fairly | Run the test again |
 | A slow first load or a 502 | The host is waking up | Refresh once |

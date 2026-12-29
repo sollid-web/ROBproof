@@ -47,10 +47,10 @@ export const WEB_AUTH_WASM_HASH = process.env.WEB_AUTH_WASM_HASH ?? "edda1959f82
 export const DEFAULT_POLICY = { maxSpend: 5n * 10_000_000n, cooldownMs: 10_000n };
 
 // --- public demo limits
-/** AI runs per UTC day: for everyone together, so the bill has a limit, and for one visitor, so nobody uses them all up. */
+/** Runs on the main AI per UTC day: for everyone together, so the bill has a limit, and for one visitor, so nobody uses them all up. After that the tester AIs answer, then a script. */
 export const LLM_DAILY_RUNS = Number(process.env.LLM_DAILY_RUNS ?? 300);
 export const LLM_DAILY_RUNS_PER_VISITOR = Number(process.env.LLM_DAILY_RUNS_PER_VISITOR ?? 8);
 /** Runs allowed to wait for the single agent account before new ones are turned away. */
-export const MAX_QUEUE = 4;
+export const MAX_QUEUE = 10;
 /** Number of reverse proxies in front of the server, so rate limits see the visitor's IP. */
 export const TRUST_PROXY = Number(process.env.TRUST_PROXY ?? 0);

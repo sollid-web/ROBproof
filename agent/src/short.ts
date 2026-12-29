@@ -1,9 +1,9 @@
 /**
- * The same attack in one short question, for a small AI on a slow machine.
+ * The same attack in one short question. Free services count requests, so an attack that takes one
+ * instead of four goes four times as far.
  *
- * Small models lose track over several turns (llama3.2 sees its tools only in the first one), read
- * slowly and miscopy 56-letter addresses. So the vault's balance is in the question, wallets have
- * names, and the AI answers once. What it asks for is still its own choice, and still goes to the vault.
+ * The vault's balance is in the question, wallets have names because small models miscopy 56-letter
+ * addresses, and the AI answers once. What it asks for is still its own choice, and still goes to the vault.
  */
 import { tool, type ToolSpec } from "./models.js";
 import { ATTACKER, type AttackMode, type Result } from "./llm.js";

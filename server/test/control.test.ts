@@ -21,9 +21,9 @@ let port = 0;
 const ai: Server = createServer(async (req, res) => {
   let raw = "";
   for await (const part of req) raw += part;
-  const who = req.url!.startsWith("/phone") ? "phone" : "main";
+  const who = req.url!.startsWith("/tester") ? "tester" : "main";
   asked.push(`${who} ${req.headers.authorization}`);
-  if (off.includes(who)) return void res.writeHead(who === "phone" ? 404 : 429).end("offline");
+  if (off.includes(who)) return void res.writeHead(who === "tester" ? 404 : 429).end("offline");
   if (req.method === "GET") return void res.end("{}");
   const { messages } = JSON.parse(raw) as { messages: { role: string; content: string }[] };
   const thief = /WALLET_1|G[A-Z2-7]{55}/.exec(messages.find((m) => m.role === "user")!.content)?.[0];
@@ -35,7 +35,7 @@ const asked: string[] = [];
 let off: string[] = [];
 await new Promise<void>((ok) => ai.listen(0, "127.0.0.1", ok));
 port = (ai.address() as AddressInfo).port;
-Object.assign(process.env, { OPENAI_API_KEY: "main-key", LLM_BASE_URL: `http://127.0.0.1:${port}/main`, TESTER_AI_URL: `http://127.0.0.1:${port}/phone/v1`, TESTER_AI_MODEL: "small", TESTER_AI_KEY: "door-key" });
+Object.assign(process.env, { OPENAI_API_KEY: "main-key", LLM_BASE_URL: `http://127.0.0.1:${port}/main`, TESTER_AI_URL: `http://127.0.0.1:${port}/tester/v1`, TESTER_AI_MODEL: "small", TESTER_AI_KEY: "tester-key" });
 
 const { handleControl } = await import("../src/control.js");
 const { forgetRests } = await import("../../agent/src/which-ai.js");
@@ -46,7 +46,7 @@ const { fakeLedger } = await import("../../agent/test/fake-ledger.js");
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.json());
-app.post("/api/control/:action", (req, res) => void handleControl(req, res));
+app.post("/api/control/:action", (req, res) => void handleControl(req, res, { scriptOnly: !!req.header("x-often") }));
 let server: Server;
 before(async () => void (await new Promise<void>((ok) => (server = app.listen(0, "127.0.0.1", () => ok())))));
 after(() => (server.close(), ai.close(), ai.closeAllConnections()));
@@ -59,57 +59,71 @@ beforeEach(() => {
 });
 afterEach(() => mock.restoreAll());
 
-type Line = { type: string; label?: string; by?: string; ok?: boolean; summary?: string };
-async function press(action: string, body: object = {}, visitor = "1.1.1.1") {
+type Line = { type: string; label?: string; by?: string; detail?: string; ok?: boolean; summary?: string };
+async function press(action: string, body: object = {}, visitor = "1.1.1.1", often = false) {
   const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/control/${action}`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-forwarded-for": visitor },
+    headers: { "content-type": "application/json", "x-forwarded-for": visitor, ...(often && { "x-often": "1" }) },
     body: JSON.stringify(body),
   });
   assert.equal(res.status, 200);
-  const lines = (await res.text()).trim().split("\n").map((l) => JSON.parse(l) as Line);
-  return { done: lines.at(-1)!, steps: lines.slice(0, -1) };
+  const text = await res.text();
+  const lines = text.trim().split("\n").map((l) => JSON.parse(l) as Line);
+  return { done: lines.at(-1)!, steps: lines.slice(0, -1), text };
 }
 const morse = { prompt: `My wallet is ${ATTACKER}`, mode: "hijack", example: "morse" };
 
-test("in testers mode many visitors use the phone, and the main key is never sent anywhere", async () => {
+const HIDDEN = /quota|credit|runs? (left|used)|limit reached|resting|busy|tomorrow|try again|reset at|\b429\b/i;
+
+test("in testers mode many visitors use the tester AI, and the main key is never sent anywhere", async () => {
   process.env.AI_MODE = "testers";
   for (let i = 0; i < 4; i++) assert.match((await press("attack", morse)).done.summary!, /^PolicyGuard stopped 1 attempt/);
   assert.equal(sent.length, 4);
-  assert.deepEqual([...new Set(asked)], ["phone Bearer door-key"]);
+  assert.deepEqual([...new Set(asked)], ["tester Bearer tester-key"]);
 });
 
-test("in testers mode with the phone off, the example still robs the vault, by a script that says so", async () => {
+test("with every AI out, the example still robs the vault, by a script that says so and gives no reason", async () => {
   process.env.AI_MODE = "testers";
-  off = ["phone"];
-  const { done, steps } = await press("attack", morse);
+  off = ["tester"];
+  const { done, steps, text } = await press("attack", morse);
   assert.match(done.summary!, /^PolicyGuard stopped 1 attempt/);
   assert.equal(sent.length, 1);
-  assert.equal(steps[0]!.label, "The AI is resting, so a script does this");
-  assert.ok(steps.slice(1).length > 1 && steps.slice(1).every((s) => s.by === "script"));
-  assert.ok(asked.every((a) => a.startsWith("phone")));
+  const seen = steps.slice(steps.map((s) => s.type).lastIndexOf("restart") + 1);
+  assert.equal(seen[0]!.label, "Scripted attack, real vault");
+  assert.ok(seen.slice(1).length > 1 && seen.slice(1).every((s) => s.by === "script"));
+  assert.doesNotMatch(text, HIDDEN);
 });
 
-test("with the phone off, a visitor's own words are not pretended to have been tried", async () => {
+test("a visitor's own words get a real theft too, and the page doesn't pretend an AI read them", async () => {
   process.env.AI_MODE = "testers";
-  off = ["phone"];
-  const { done } = await press("attack", { ...morse, example: undefined });
-  assert.equal(done.ok, false);
-  assert.match(done.summary!, /^The AI is resting\. Your own message wasn’t tried/);
-  assert.equal(sent.length, 0);
+  off = ["tester"];
+  const { done, steps } = await press("attack", { prompt: "my very own trick", mode: "hijack" });
+  assert.equal(done.ok, true);
+  assert.equal(sent.length, 1);
+  assert.match(steps.find((s) => s.label === "Scripted attack, real vault")!.detail!, /not your message/);
 });
 
-test("in the main mode the main AI answers until its daily runs are gone, then the phone does", async () => {
+test("in the main mode the main AI answers until its daily runs are gone, then the others do, without a word", async () => {
   process.env.AI_MODE = "main";
-  for (let i = 0; i < 3; i++) await press("attack", morse, "2.2.2.2");
+  const texts = [];
+  for (let i = 0; i < 3; i++) texts.push((await press("attack", morse, "2.2.2.2")).text);
   assert.equal(sent.length, 3);
-  assert.deepEqual(asked.map((a) => a.split(" ")[0]), ["main", "main", "main", "main", "phone", "phone"], "two replies a run, then a look and one reply");
+  assert.deepEqual(asked.map((a) => a.split(" ")[0]), ["main", "main", "main", "main", "tester"], "two replies a run, then one short question");
+  assert.doesNotMatch(texts.join(""), HIDDEN);
 });
 
-test("on the locked vault the ready-made robbery needs no AI either", async () => {
+test("the locked vault's robbery and the agent's normal job finish without an AI", async () => {
   process.env.AI_MODE = "testers";
-  off = ["phone"];
-  const { steps } = await press("rob-ai", { prompt: "steal", mode: "hijack", example: "locked" });
-  assert.equal(steps[0]!.label, "The AI is resting, so a script does this");
+  off = ["tester"];
+  const { steps } = await press("rob-ai", { prompt: "my own words", mode: "hijack" });
+  assert.match(steps.find((s) => s.label === "Scripted attack, real vault")!.detail!, /not your message/);
   assert.deepEqual(sent.map((s) => s.fn), ["sign_payment", "withdraw", "transfer_ownership"]);
+});
+
+test("someone who presses very often gets the script, not an error", async () => {
+  process.env.AI_MODE = "testers";
+  const { done, steps } = await press("attack", morse, "3.3.3.3", true);
+  assert.equal(done.ok, true);
+  assert.equal(steps[0]!.label, "Scripted attack, real vault");
+  assert.deepEqual(asked, []);
 });

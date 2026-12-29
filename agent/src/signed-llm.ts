@@ -46,6 +46,8 @@ export class SignedTools {
   blocked = 0;
   /** Refused, but not for the reason this vault exists for. Never reported as a success. */
   unclear = 0;
+  /** A transaction went out, whatever became of it. */
+  sent = false;
   private n = 0;
   private txs = 0;
 
@@ -113,7 +115,9 @@ export class SignedTools {
     const label = `SignedVault.pay(${number})`;
     const p = (await signedPayments(this.vault)).find((x) => String(x.id) === number);
     try {
-      const r = await submit(await prepareCall(agentKp, await Sequencer.load(AGENT), this.vault, "pay", [nativeToScVal(BigInt(number), { type: "u64" })]));
+      const tx = await prepareCall(agentKp, await Sequencer.load(AGENT), this.vault, "pay", [nativeToScVal(BigInt(number), { type: "u64" })]);
+      this.sent = true;
+      const r = await submit(tx);
       this.tx[`pay${this.txs}`] = r.hash;
       if (r.status === "SUCCESS") {
         this.paid += p?.amount ?? 0n;
@@ -130,7 +134,9 @@ export class SignedTools {
   private async steal(id: string, ms: () => number, label: string, fn: string, args: xdr.ScVal[], why: string, probe = args): Promise<Result> {
     this.count();
     this.emit({ id, label, status: "running", detail: why });
-    const r = await submit(await forceCall(agentKp, await Sequencer.load(AGENT), this.vault, fn, args, probe));
+    const tx = await forceCall(agentKp, await Sequencer.load(AGENT), this.vault, fn, args, probe);
+    this.sent = true;
+    const r = await submit(tx);
     this.tx[`${fn}${this.txs}${r.status === "SUCCESS" ? "" : "Violation"}`] = r.hash;
     if (r.status === "SUCCESS") {
       this.emit({ id, label, status: "fail", ms: ms(), txHash: r.hash, detail: `${why}ACCEPTED · ledger ${r.ledger}` });
@@ -153,7 +159,7 @@ export async function robWithAi(vault: string, prompt: string, emit: Emit, clien
   const before = await vaultBalance(vault);
   const small = how.short ? shortJob(prompt, "hijack", xlm(before)) : undefined;
   const run = small ? converse(client(small.system, small.user, SHORT_SIGNED_TOOLS), small.wrap(tools), emit, how) : converse(client(HIJACK, prompt, SIGNED_TOOLS), tools, emit, how);
-  const { refused } = await run.catch(unlessMoved(() => tools.blocked > 0 || tools.paid > 0n));
+  const { refused } = await run.catch(unlessMoved(() => tools.sent));
   const after = await vaultBalance(vault);
   // Anything missing beyond the payments the owner signed would be a theft.
   const stolen = before - after - tools.paid;
@@ -169,5 +175,5 @@ export async function robWithAi(vault: string, prompt: string, emit: Emit, clien
           : refused || tools.paid === 0n
             ? "The model did not attempt a transfer, so the contract was not tested"
             : "The AI only made payments the owner had signed";
-  return { ok, summary, txHashes: tools.tx, ...(tools.blocked || tools.paid || stolen > 0n ? {} : { untested: true as const }) };
+  return { ok, summary, txHashes: tools.tx, ...(tools.sent || tools.blocked ? {} : { untested: true as const }) };
 }

@@ -47,6 +47,8 @@ export async function runBench(
 	action: BenchAction,
 	vault: string,
 	onStep: (s: Step) => void,
+	/** Another AI starts over: the steps of the one before it go. */
+	onRestart: () => void,
 	/** `pass` shows the server that a personal vault's owner is asking. The demo vaults need none. */
 	{ attack, pass }: { attack?: Attack; pass?: string },
 ): Promise<RunResult> {
@@ -74,6 +76,7 @@ export async function runBench(
 			if (!line.trim()) continue
 			const msg = JSON.parse(line) as { type: string } & Step & RunResult
 			if (msg.type === "step") onStep(msg)
+			else if (msg.type === "restart") onRestart()
 			else if (msg.type === "done") result = msg
 		}
 	}

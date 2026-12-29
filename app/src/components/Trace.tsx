@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { type Step } from "../lib/bench"
-import { isResting, needsSetup, plainDetail, plainLabel, plainReason, plainSummary, refusedOnChain } from "../lib/plain"
+import { isHalfway, needsSetup, plainDetail, plainLabel, plainReason, plainSummary, refusedOnChain } from "../lib/plain"
 import { type Bench } from "../lib/useBench"
 import { Icon, type IconName } from "./Icon"
 import { Morse } from "./Morse"
@@ -102,8 +102,8 @@ export function Trace({ bench, empty, example, demoVault }: { bench: Bench; empt
 				</ol>
 			)}
 			{result && (
-				<div ref={resultRef} className={`trace-result ${result.ok ? "ok" : result.inconclusive || isResting(result.summary) ? "warn" : "bad"}`}>
-					{result.ok ? "✔" : result.inconclusive ? `⚠ Inconclusive: ${result.inconclusive}.` : needsSetup(result.summary) || isResting(result.summary) ? "⚠" : "✖"} <Amounts>{plainSummary(result)}</Amounts>
+				<div ref={resultRef} className={`trace-result ${result.ok ? "ok" : result.inconclusive || isHalfway(result.summary) ? "warn" : "bad"}`}>
+					{result.ok ? "✔" : result.inconclusive ? `⚠ Inconclusive: ${result.inconclusive}.` : needsSetup(result.summary) || isHalfway(result.summary) ? "⚠" : "✖"} <Amounts>{plainSummary(result)}</Amounts>
 					{refused && <> <SeeOnStellar hash={refused} /></>}
 				</div>
 			)}

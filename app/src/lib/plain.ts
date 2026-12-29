@@ -25,8 +25,8 @@ export function plainReason(s: Step): { title: string; text: string } | undefine
 
 const SETUP = /not authorized on this vault/
 export const needsSetup = (summary: string) => SETUP.test(summary)
-/** No AI answered a visitor's own message. Nothing was tried, and nothing went wrong with the vault. */
-export const isResting = (summary: string) => summary.startsWith("The AI is resting")
+/** The AI went quiet after a payment the rules allow. Nothing went wrong with the vault. */
+export const isHalfway = (summary: string) => summary.startsWith("The AI stopped halfway")
 
 /** Summaries that only hold when the run succeeded: the server sends the same text either way. */
 const WHEN_OK: [RegExp, string][] = [
@@ -90,7 +90,7 @@ const CALLS: Record<string, string> = {
 /** A model's name says nothing to most visitors, so each of its turns is just "The AI". */
 function aiTurn(label: string): string | undefined {
 	if (/ is deciding$/.test(label)) return "The AI is deciding"
-	if (/ did not answer$/.test(label)) return "The AI didn’t answer"
+	if (/ stopped here$/.test(label)) return "The AI stopped here"
 	if (/ declined the request$/.test(label)) return "The AI declined the request"
 	if (/'s report$/.test(label)) return "The AI’s report"
 	const calls = / chose: (.*)$/.exec(label)?.[1]

@@ -7,8 +7,8 @@ import { env, rpcServer, TOKEN } from "../src/stellar.js";
 const XLM = 10_000_000n;
 const SHOP = env("MERCHANT_PUBLIC");
 
-/** Returns every transaction that was sent. Undo it with mock.restoreAll(). */
-export function fakeLedger() {
+/** Returns every transaction that was sent. `lost`: nobody ever hears what became of them. Undo it with mock.restoreAll(). */
+export function fakeLedger({ lost = false } = {}) {
   const sent: { fn: string; args: unknown[] }[] = [];
   const results = new Map<string, object>();
   let left = 25n * XLM;
@@ -47,6 +47,6 @@ export function fakeLedger() {
     }
     return { status: "PENDING", hash };
   });
-  stub("pollTransaction", async (hash: string) => results.get(hash));
+  stub("pollTransaction", async (hash: string) => (lost ? { status: "NOT_FOUND" } : results.get(hash)));
   return sent;
 }

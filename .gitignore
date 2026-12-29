@@ -49,6 +49,3 @@ playwright-report
 *.swp
 *.swo
 *~
-
-# The key of the door in front of a phone AI
-phone/door-key.txt

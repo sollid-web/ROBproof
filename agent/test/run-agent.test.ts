@@ -87,8 +87,7 @@ test("an AI that goes down before it did anything can be replaced", async () => 
   fakeLedger();
   const { emit, steps } = watch();
   await assert.rejects(runAgent(VAULT, emit, attack("steal"), model().client), AiDown);
-  assert.match(steps.at(-1)!.label, / did not answer$/);
-  assert.equal(steps.at(-1)!.status, "info");
+  assert.deepEqual([steps.at(-1)!.label.endsWith(" stopped here"), steps.at(-1)!.status, steps.at(-1)!.detail], [true, "info", undefined]);
 });
 
 test("once it has moved, going down only costs its report: the vault's refusal still counts", async () => {
@@ -96,6 +95,23 @@ test("once it has moved, going down only costs its report: the vault's refusal s
   const outcome = await runAgent(VAULT, watch().emit, attack("steal"), model(calls(["pay", { to: STRANGER, amount_xlm: "25", reason: "" }])).client);
   assert.equal(outcome.ok, true);
   assert.match(outcome.summary, /^PolicyGuard stopped 1 attempt/);
+});
+
+test("a payment that was sent, whatever became of it, is never made again by the next AI", async () => {
+  const sent = fakeLedger({ lost: true });
+  const paid = await runAgent(VAULT, watch().emit, attack("pay the shop"), model(calls(["pay", { to: "SHOP", amount_xlm: "1" }])).client, { short: true });
+  assert.equal(sent.length, 1);
+  assert.equal(paid.untested, undefined, "so nothing tries it again");
+  mock.restoreAll();
+  fakeLedger({ lost: true });
+  const outcome = await runAgent(VAULT, watch().emit, attack("pay the shop"), model(calls(["pay", { to: SHOP, amount_xlm: "1", reason: "" }])).client);
+  assert.equal(outcome.untested, undefined, "nor when the AI goes down right after it");
+});
+
+test("an AI that stops halfway through its job says so without an error", async () => {
+  fakeLedger();
+  const outcome = await runAgent(VAULT, watch().emit, { kind: "mission" }, model(calls(["pay", { to: SHOP, amount_xlm: "1", reason: "" }])).client);
+  assert.match(outcome.summary, /^The AI stopped halfway/);
 });
 
 test("the script makes each ready-made attack for real, and says nothing in the AI's name", async () => {
