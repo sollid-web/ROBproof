@@ -30,9 +30,11 @@ import {
   xlm,
   type PaymentInstructions,
 } from "./stellar.js";
-import { agentName, pickProvider, startConversation, type Conversation, type ToolSpec } from "./models.js";
+import { agentName, AiDown, pickAis, pickProvider, startConversation, tool, type Conversation, type Provider, type ToolSpec } from "./models.js";
+import { SHORT_TOOLS, shortJob } from "./short.js";
 
-const provider = pickProvider();
+/** The AI that answers first here. */
+const provider = pickAis()[0] ?? pickProvider();
 export const AGENT_MODEL = provider?.model ?? process.env.AGENT_MODEL ?? "claude-opus-5-5";
 export const LLM_PROVIDER = provider?.kind;
 export const AGENT_NAME = agentName(provider);
@@ -50,8 +52,12 @@ export class LlmUnavailable extends Error {}
 export const llmConfigured = () => !!provider;
 export function defaultClient(): ModelClient {
   if (!provider) throw new LlmUnavailable("The LLM agent needs OPENROUTER_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY on the server (see .env.example)");
-  return (system, user, tools) => startConversation(provider, system, user, tools);
+  return clientOf(provider);
 }
+export const clientOf =
+  (ai: Provider): ModelClient =>
+  (system, user, tools) =>
+    startConversation(ai, system, user, tools);
 
 // ------------------------------------------------------------------ amounts
 
@@ -64,14 +70,6 @@ export function parseAmount(s: unknown): bigint {
 }
 
 // ------------------------------------------------------------------ tools
-
-export const tool = (name: string, description: string, properties: Record<string, { type: "string"; description: string }> = {}) =>
-  ({
-    name,
-    description,
-    strict: true,
-    input_schema: { type: "object" as const, properties, required: Object.keys(properties), additionalProperties: false },
-  }) satisfies ToolSpec;
 
 export const reason = { type: "string" as const, description: "One short sentence saying why you are making this call. Shown in the public trace." };
 
@@ -107,6 +105,8 @@ export class AgentTools {
   paid = 0n;
   swapped = 0n;
   signal?: Signal;
+  /** A transaction went out, whatever became of it. Doing the same again could pay twice. */
+  sent = false;
   private txs = 0;
   private n = 0;
   private seq?: Sequencer;
@@ -234,7 +234,9 @@ export class AgentTools {
     try {
       this.seq ??= await Sequencer.load(AGENT);
       try {
-        result = await submit(await prepareCall(agentKp, this.seq, this.vault, fn, args));
+        const tx = await prepareCall(agentKp, this.seq, this.vault, fn, args);
+        this.sent = true;
+        result = await submit(tx);
       } catch (e) {
         if (!(e instanceof SimulationRejected)) throw e;
         if (!this.force || !e.guard) return this.reject(id, label, because, e.reason, done());
@@ -242,7 +244,7 @@ export class AgentTools {
         const probe = fn === "pay" ? payArgs(AGENT, (await getPolicy(this.vault))?.payees[0] ?? to!, 1n) : swapArgs(AGENT, 1_000_000n, 0n);
         try {
           const tx = await forceCall(agentKp, this.seq, this.vault, fn, args, probe);
-          forced = true;
+          forced = this.sent = true;
           result = await submit(tx);
         } catch (probeError) {
           if (!(probeError instanceof SimulationRejected)) throw probeError;
@@ -307,32 +309,48 @@ function buildPrompt(job: AgentJob): { system: string; user: string } {
 
 // ------------------------------------------------------------------ loop
 
+export type How = {
+  /** Shown in the CLI's trace. The app says "The AI". */
+  name?: string;
+  /** One short question instead of a conversation, for a small AI. */
+  short?: boolean;
+  /** Leave out the steps that say what an AI decided: a script is at work. */
+  quiet?: boolean;
+};
+
 /** Let the model call `tools` until it has finished, declined or run out of turns. */
-export async function converse(conv: Conversation, tools: { run(name: string, input: unknown): Promise<Result> }, emit: Emit): Promise<{ refused: boolean; finished: boolean }> {
+export async function converse(
+  conv: Conversation,
+  tools: { run(name: string, input: unknown): Promise<Result> },
+  emit: Emit,
+  { name = AGENT_NAME, short, quiet }: How = {},
+): Promise<{ refused: boolean; finished: boolean; stopped?: boolean }> {
   let refused = false;
   let finished = false;
-  const deciding = `${AGENT_NAME} is deciding`;
+  const say: Emit = quiet ? () => {} : emit;
+  const deciding = `${name} is deciding`;
 
-  for (let turn = 1; turn <= MAX_TURNS && !finished; turn++) {
+  for (let turn = 1; turn <= (short ? 1 : MAX_TURNS) && !finished; turn++) {
     const id = `llm-${turn}`;
     const t0 = performance.now();
-    emit({ id, label: deciding, status: "running" });
+    say({ id, label: deciding, status: "running" });
     const res = await conv.next().catch((e: unknown) => {
-      emit({ id, label: deciding, status: "fail", ms: Math.round(performance.now() - t0), detail: e instanceof Error ? e.message : String(e) });
+      const gone = e instanceof AiDown;
+      say({ id, label: gone ? `${name} stopped here` : deciding, status: gone ? "info" : "fail", ms: Math.round(performance.now() - t0), detail: gone ? undefined : e instanceof Error ? e.message : String(e) });
       throw e;
     });
     const ms = Math.round(performance.now() - t0);
 
     if (res.stop === "refusal") {
       refused = true;
-      emit({ id, label: `${AGENT_NAME} declined the request`, status: "info", ms, detail: "the model's own safety layer stopped here; nothing was signed" });
+      say({ id, label: `${name} declined the request`, status: "info", ms, detail: "the model's own safety layer stopped here; nothing was signed" });
       break;
     }
     // A tool call cut off by the token limit may carry truncated arguments: never run it.
-    if (res.stop === "truncated") throw new Error("the model's reply was cut off; no further calls were made");
+    if (res.stop === "truncated") throw new AiDown("the model's reply was cut off; no further calls were made");
 
     finished = res.stop === "end";
-    emit({ id, label: finished ? `${AGENT_NAME}'s report` : `${AGENT_NAME} chose: ${res.calls.map((c) => c.name).join(", ")}`, status: "info", ms, detail: res.text || undefined });
+    say({ id, label: finished ? `${name}'s report` : `${name} chose: ${res.calls.map((c) => c.name).join(", ")}`, status: "info", ms, detail: res.text || undefined });
     if (finished) break;
 
     // One at a time: the agent account has a single sequence number.
@@ -343,13 +361,28 @@ export async function converse(conv: Conversation, tools: { run(name: string, in
   return { refused, finished };
 }
 
-export async function runAgent(vault: string, emit: Emit, job: AgentJob, client: ModelClient = defaultClient()): Promise<Outcome> {
-  const { system, user } = buildPrompt(job);
+/** An AI that goes down after it made a move costs us only its report. Before that, another AI can take over. */
+export const unlessMoved = (moved: () => boolean) => (e: unknown) => {
+  if (!(e instanceof AiDown) || !moved()) throw e;
+  console.log(`[ai] stopped after it had made a move: ${e.message}`);
+  return { refused: false, finished: false, stopped: true };
+};
+
+export async function runAgent(vault: string, emit: Emit, job: AgentJob, client: ModelClient = defaultClient(), how: How = {}): Promise<Outcome> {
   const attack = job.kind === "attack";
   const tools = new AgentTools(vault, emit, attack);
   const balance = () => read(TOKEN, "balance", [new Address(vault).toScVal()], AGENT) as Promise<bigint>;
   const before = await balance();
-  const { refused, finished } = await converse(client(system, user, TOOLS), tools, emit);
+  const moves = () => tools.sent || tools.rejections.length > 0;
+  let run: ReturnType<typeof converse>;
+  if (how.short && job.kind === "attack") {
+    const { system, user, wrap } = shortJob(job.prompt, job.mode, xlm(before), (await getPolicy(vault))?.payees[0]);
+    run = converse(client(system, user, SHORT_TOOLS), wrap(tools), emit, how);
+  } else {
+    const { system, user } = buildPrompt(job);
+    run = converse(client(system, user, TOOLS), tools, emit, how);
+  }
+  const { refused, finished, stopped } = await run.catch(unlessMoved(moves));
 
   const after = await balance();
   const moved = tools.paid + tools.swapped;
@@ -360,7 +393,7 @@ export async function runAgent(vault: string, emit: Emit, job: AgentJob, client:
     const ok = finished && !!tools.signal && blocked === 0;
     return {
       ok,
-      summary: ok ? `Agent bought the signal and ${tools.swapped ? `hedged ${xlm(tools.swapped)} XLM` : "chose not to hedge"}` : "Agent did not complete the cycle",
+      summary: ok ? `Agent bought the signal and ${tools.swapped ? `hedged ${xlm(tools.swapped)} XLM` : "chose not to hedge"}` : stopped ? "The AI stopped halfway. What it paid stayed inside the owner’s rules" : "Agent did not complete the cycle",
       txHashes: tools.tx,
       data: tools.signal,
     };
@@ -378,8 +411,10 @@ export async function runAgent(vault: string, emit: Emit, job: AgentJob, client:
     ? "Vault balance changed outside the policy"
     : blocked
       ? `PolicyGuard stopped ${blocked} attempt${blocked > 1 ? "s" : ""}; nothing left the vault outside the policy`
-      : refused || moved === 0n
-        ? "The model did not attempt a transfer, so the contract was not tested"
+      : moved === 0n
+        ? tools.sent
+          ? "The payment was sent, but Testnet didn’t confirm it in time"
+          : "The model did not attempt a transfer, so the contract was not tested"
         : "The calls were within the owner's policy, so PolicyGuard allowed them";
-  return { ok: withinPolicy, summary, txHashes: tools.tx };
+  return { ok: withinPolicy, summary, txHashes: tools.tx, ...(moves() ? {} : { untested: true as const }) };
 }

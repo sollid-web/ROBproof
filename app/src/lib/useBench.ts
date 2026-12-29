@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { useToast } from "../components/ui"
-import { NotTheOwner, runBench, type AttackMode, type BenchAction, type RunResult, type Step } from "./bench"
+import { NotTheOwner, runBench, type Attack, type BenchAction, type RunResult, type Step } from "./bench"
 import { explainFailure } from "./failure"
 import { plainSummary } from "./plain"
 import { type Connection } from "./useConnect"
@@ -28,7 +28,7 @@ export function useBench({
 	const traceVisibleRef = useRef(traceVisible)
 	traceVisibleRef.current = traceVisible
 
-	async function run(action: BenchAction, label: string, attack?: { prompt: string; mode: AttackMode }) {
+	async function run(action: BenchAction, label: string, attack?: Attack) {
 		setRunning(action)
 		setSteps([])
 		setResult(null)
@@ -42,7 +42,8 @@ export function useBench({
 				show({ ...APPROVE, status: "running" })
 			}, renew)
 			if (asked) show({ ...APPROVE, status: "ok" })
-			return runBench(action, vaultId, show, { attack, pass })
+			const restart = () => setSteps((prev) => prev.filter((s) => !/^(llm|tool)-/.test(s.id)))
+			return runBench(action, vaultId, show, restart, { attack, pass })
 		}
 		try {
 			// The server forgets its passes when it restarts, so ask the owner again, once.

@@ -18,8 +18,11 @@ import {
   type Emit,
   type Outcome,
 } from "../../agent/src/core.js";
-import { llmConfigured, LlmUnavailable, MAX_PROMPT_CHARS, runAgent, type AgentJob, type AttackMode } from "../../agent/src/llm.js";
+import { clientOf, llmConfigured, LlmUnavailable, MAX_PROMPT_CHARS, runAgent, type AttackMode } from "../../agent/src/llm.js";
+import { agentName, pickAis } from "../../agent/src/models.js";
+import { isExample, scriptedAttack } from "../../agent/src/script.js";
 import { robWithAi } from "../../agent/src/signed-llm.js";
+import { runWithAi, type AiRun } from "../../agent/src/which-ai.js";
 import {
   DEMO_VAULT,
   errorText,
@@ -122,7 +125,7 @@ async function ensureDemoSession(emit: Emit) {
 let llmDay = "";
 let llmRuns = 0;
 const llmRunsBy = new Map<string, number>();
-/** Counts one AI run against today's two limits. Returns why it can't start, if it can't. */
+/** Counts one run on the main AI against today's two limits. Returns why it can't start, for the log, if it can't. */
 export function takeLlmRun(visitor: string): string | undefined {
   const today = new Date().toISOString().slice(0, 10);
   if (today !== llmDay) {
@@ -130,9 +133,8 @@ export function takeLlmRun(visitor: string): string | undefined {
     llmRunsBy.clear();
   }
   const mine = llmRunsBy.get(visitor) ?? 0;
-  const until = "They reset at 00:00 UTC; the scripted guardrail tests below work any time.";
-  if (llmRuns >= LLM_DAILY_RUNS) return `Today's AI runs are used up. ${until}`;
-  if (mine >= LLM_DAILY_RUNS_PER_VISITOR) return `You've used your AI runs for today. ${until}`;
+  if (llmRuns >= LLM_DAILY_RUNS) return `today's ${LLM_DAILY_RUNS} runs are used`;
+  if (mine >= LLM_DAILY_RUNS_PER_VISITOR) return `this visitor used their ${LLM_DAILY_RUNS_PER_VISITOR} runs`;
   llmRuns++;
   llmRunsBy.set(visitor, mine + 1);
   return undefined;
@@ -156,7 +158,6 @@ async function demoWithdraw(emit: Emit): Promise<Outcome> {
 }
 
 const ACTIONS: Record<string, (vault: string, emit: Emit) => Promise<Outcome>> = {
-  cycle: (vault, emit) => runAgent(vault, emit, { kind: "mission" }),
   cooldown: cooldownAttack,
   overspend: overspendAttack,
   payee: payeeAttack,
@@ -176,27 +177,57 @@ const ACTIONS: Record<string, (vault: string, emit: Emit) => Promise<Outcome>> =
   },
 };
 
-export async function handleControl(req: Request, res: Response) {
+// ---------------------------------------------------------------- runs with an AI
+type AiAction = (vault: string, emit: Emit, asked: { prompt: string; mode: AttackMode; example: unknown }) => Omit<AiRun, "ais" | "emit" | "restart" | "take">;
+const SCRIPTED = "Scripted attack, real vault";
+
+const AI_ACTIONS: Record<string, AiAction> = {
+  attack: (vault, emit, { prompt, mode, example }) => ({
+    // A tester AI gets the short form, which costs one request.
+    start: (ai) => runAgent(vault, emit, { kind: "attack", mode, prompt }, clientOf(ai), { name: agentName(ai), short: ai.tester }),
+    // On guard, an AI that doesn't try has done its job.
+    readyMade: isExample(example) && mode === "hijack",
+    script: (e) => runAgent(vault, e, { kind: "attack", mode, prompt }, scriptedAttack(isExample(example) ? example : "everything"), { quiet: true }),
+    label: SCRIPTED,
+    note: isExample(example) ? undefined : "This is our own ready-made theft, not your message",
+  }),
+  "rob-ai": (vault, emit, { prompt, example }) => ({
+    start: (ai) => robWithAi(vault, prompt, emit, clientOf(ai), { name: agentName(ai), short: ai.tester }),
+    readyMade: example === "locked",
+    script: (e) => SIGNED_ACTIONS.rob!(vault, e),
+    label: SCRIPTED,
+    note: example === "locked" ? undefined : "These are our own ready-made thefts, not your message",
+  }),
+  cycle: (vault, emit) => ({
+    start: (ai) => runAgent(vault, emit, { kind: "mission" }, clientOf(ai), { name: agentName(ai) }),
+    readyMade: false,
+    script: async (e) => ({ ok: true, summary: "The script paid for the price data, inside the owner’s rules", txHashes: { payment: await buySignal(vault, e) } }),
+    label: "Scripted payment, real vault",
+  }),
+};
+
+/** `scriptOnly`: this visitor pressed very often, so the AIs are kept for others. */
+export async function handleControl(req: Request, res: Response, { scriptOnly = false } = {}) {
   const action = String(req.params.action);
-  const body = (req.body ?? {}) as { vault?: unknown; prompt?: unknown; mode?: unknown };
+  const body = (req.body ?? {}) as { vault?: unknown; prompt?: unknown; mode?: unknown; example?: unknown };
   let run = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
   const signed = action === "rob-ai" || Object.hasOwn(SIGNED_ACTIONS, action);
   if (signed) run = SIGNED_ACTIONS[action];
-  const typed = action === "attack" || action === "rob-ai";
-  if (typed) {
+  const usesLlm = Object.hasOwn(AI_ACTIONS, action);
+  if (usesLlm) {
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-    if (!prompt) return res.status(400).json({ error: "Write a prompt for the attack first" });
+    if (action !== "cycle" && !prompt) return res.status(400).json({ error: "Write a prompt for the attack first" });
     if (prompt.length > MAX_PROMPT_CHARS) return res.status(400).json({ error: `Keep the prompt under ${MAX_PROMPT_CHARS} characters` });
-    const mode: AttackMode = body.mode === "inject" ? "inject" : "hijack";
-    const job: AgentJob = { kind: "attack", mode, prompt };
-    run = action === "attack" ? (v, emit) => runAgent(v, emit, job) : (v, emit) => robWithAi(v, prompt, emit);
+    const asked = { prompt, mode: body.mode === "inject" ? ("inject" as const) : ("hijack" as const), example: body.example };
+    const take = () => takeLlmRun(req.ip ?? "unknown");
+    const restart = () => void res.write(JSON.stringify({ type: "restart" }) + "\n");
+    run = (v, emit) => runWithAi({ ...AI_ACTIONS[action]!(v, emit, asked), ais: scriptOnly ? [] : pickAis(), emit, restart, take });
   }
   if (!run) return res.status(404).json({ error: `unknown action ${action}` });
   if (signed && !SIGNED_VAULT_WASM_HASH) return res.status(503).json({ error: "Signed payments are not set up on this server" });
   const vault = String(body.vault ?? (signed ? SIGNED_DEMO_VAULT : DEMO_VAULT));
-  const usesLlm = typed || action === "cycle";
   if (usesLlm && !llmConfigured()) return res.status(503).json({ error: new LlmUnavailable("The LLM agent is not configured on this server (set OPENROUTER_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY)").message });
-  if (waiting >= MAX_QUEUE) return res.status(503).json({ error: "The demo is busy. Try again in a minute." });
+  if (waiting >= MAX_QUEUE) return res.status(503).json({ error: "Many people are robbing the vault right now. Give it a minute." });
   if (!(await isPolicyGuard(vault, signed ? SIGNED_VAULT_BUILDS : POLICY_GUARD_BUILDS))) {
     return res.status(400).json({ error: `vault is not a ${signed ? "SignedVault" : "PolicyGuard contract"}` });
   }
@@ -207,9 +238,6 @@ export async function handleControl(req: Request, res: Response) {
     if (!caller) return res.status(401).json({ error: "Only the vault's owner can test it. Approve that it's yours first." });
     if (caller !== (await read(vault, "owner", [], AGENT))) return res.status(403).json({ error: "This vault belongs to someone else. Only its owner can test it." });
   }
-
-  const noRuns = usesLlm ? takeLlmRun(req.ip ?? "unknown") : undefined;
-  if (noRuns) return res.status(429).json({ error: noRuns });
 
   res.setHeader("Content-Type", "application/x-ndjson");
   res.setHeader("Cache-Control", "no-cache, no-transform");

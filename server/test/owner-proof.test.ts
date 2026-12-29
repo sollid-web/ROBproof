@@ -255,9 +255,9 @@ test("the two demo vaults need no sign-in, but only for their own tests", async 
 test("AI runs stop at the visitor's limit, then at everyone's, and start again the next day", () => {
   mock.timers.enable({ apis: ["Date"], now: Date.UTC(2027, 0, 1, 12) });
   assert.deepEqual([takeLlmRun("a"), takeLlmRun("a")], [undefined, undefined]);
-  assert.match(takeLlmRun("a") ?? "", /You've used your/);
+  assert.match(takeLlmRun("a") ?? "", /this visitor used their/);
   assert.equal(takeLlmRun("b"), undefined, "a refused run doesn't count");
-  assert.match(takeLlmRun("c") ?? "", /Today's AI runs/);
+  assert.match(takeLlmRun("c") ?? "", /today's \d+ runs are used/);
   mock.timers.tick(24 * 3_600_000);
   assert.equal(takeLlmRun("a"), undefined);
   mock.timers.reset();

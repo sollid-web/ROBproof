@@ -8,11 +8,26 @@
  *
  * The provider follows whichever key is set (LLM_PROVIDER picks one when
  * several are). AGENT_MODEL overrides the model, LLM_BASE_URL the endpoint.
+ *
+ * That is the main AI. Tester AIs (TESTER_AI_URL, _MODEL, _KEY) are at any other
+ * OpenAI-style address, such as a free service, and AI_MODE says which are used.
  */
 import Anthropic from "@anthropic-ai/sdk";
 
 export type ProviderKind = "anthropic" | "openrouter" | "openai";
-export type Provider = { kind: ProviderKind; apiKey: string; model: string; baseUrl: string };
+export type Provider = {
+  kind: ProviderKind;
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  /** Set on the AIs that testers use. The server doesn't count their runs. */
+  tester?: true;
+  /** Longest wait for one reply. */
+  requestMs?: number;
+  maxTokens?: number;
+  /** How long a thinking model may think, in the service's own word. */
+  effort?: string;
+};
 
 export type ToolSpec = {
   name: string;
@@ -20,6 +35,14 @@ export type ToolSpec = {
   strict: true;
   input_schema: { type: "object"; properties: Record<string, unknown>; required: string[]; additionalProperties: false };
 };
+export const tool = (name: string, description: string, properties: Record<string, { type: "string"; description: string }> = {}) =>
+  ({
+    name,
+    description,
+    strict: true,
+    input_schema: { type: "object" as const, properties, required: Object.keys(properties), additionalProperties: false },
+  }) satisfies ToolSpec;
+
 export type ToolCall = { id: string; name: string; input: unknown };
 /** tool: run the calls · end: final answer · refusal: the model's safety layer stopped · truncated: cut off, never run */
 export type Turn = { text: string; calls: ToolCall[]; stop: "tool" | "end" | "refusal" | "truncated" };
@@ -46,7 +69,51 @@ export function pickProvider(env: Record<string, string | undefined> = process.e
   return { kind, apiKey, model: env.AGENT_MODEL || d.model, baseUrl: (env.LLM_BASE_URL || d.baseUrl).replace(/\/+$/, "") };
 }
 
-export const BUSY = "The AI model is busy or out of free quota. The quota resets at 00:00 UTC; the scripted guardrail tests below work any time.";
+/**
+ * The tester AIs at one address: one for each model named, since free services count each model's runs apart.
+ * An address without a path gets /v1, where Ollama answers OpenAI-style requests.
+ */
+function testerAis(env: Record<string, string | undefined>, n: "" | "_2"): Provider[] {
+  const [url, models, apiKey, effort, seconds] = ["URL", "MODEL", "KEY", "EFFORT", "TIMEOUT_S"].map((k) => env[`TESTER_AI${n}_${k}`]?.trim());
+  if (!url || !models || !apiKey) return [];
+  const base = url.replace(/\/+$/, "");
+  const baseUrl = /^https?:\/\/[^/]+$/.test(base) ? `${base}/v1` : base;
+  const requestMs = (Number(seconds) || 20) * 1000;
+  const names = models.split(",").map((m) => m.trim()).filter(Boolean);
+  // Room for a model that thinks first: its thoughts count as part of the reply.
+  return names.map((model) => ({ kind: "openai", apiKey, model, baseUrl, tester: true, effort, requestMs, maxTokens: 1_000 }));
+}
+
+/**
+ * The AIs to try, in order. AI_MODE=testers uses the tester AIs only, so the main key isn't spent.
+ * Otherwise the main AI answers, and the tester AIs step in when it can't.
+ */
+export function pickAis(env: Record<string, string | undefined> = process.env): Provider[] {
+  const main = /^test/i.test(env.AI_MODE?.trim() ?? "") ? undefined : pickProvider(env);
+  return [...(main ? [main] : []), ...testerAis(env, ""), ...testerAis(env, "_2")];
+}
+
+/** The AI can't answer now, and should be left alone for `restMs`. */
+export class AiDown extends Error {
+  constructor(
+    message: string,
+    readonly restMs = 60_000,
+  ) {
+    super(message);
+  }
+}
+
+const HOUR = 3_600_000;
+/** How long an AI that turned us away should rest: what it says itself, or an hour when the day's share or the credit is gone. */
+function restAfter(res: Response, body: string): number {
+  const seconds = Number(res.headers.get("retry-after"));
+  if (seconds > 0) return Math.min(seconds * 1000, 24 * HOUR);
+  const spent = [401, 402, 403].includes(res.status) || (res.status === 429 && /per.?day|daily/i.test(body));
+  return spent ? HOUR : 60_000;
+}
+
+/** For the log and the command line. Visitors never see these. */
+export const BUSY = "The AI model is busy or out of free quota.";
 export const UNREACHABLE = "The AI service could not be reached, so the agent did nothing more.";
 
 // ------------------------------------------------------------------ OpenAI-compatible (OpenAI, OpenRouter)
@@ -58,36 +125,42 @@ export function openAiConversation(p: Provider, system: string, user: string, to
     { role: "system", content: system },
     { role: "user", content: user },
   ];
-  const fns = tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema, strict: true } }));
+  const fns = tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema, ...(p.tester ? {} : { strict: true }) } }));
   const headers: Record<string, string> = { "content-type": "application/json", authorization: `Bearer ${p.apiKey}` };
   if (p.kind === "openrouter") Object.assign(headers, { "x-title": "RobProof", "http-referer": "https://github.com/sollid-web/ROBproof" });
   // OpenAI's newer models only accept max_completion_tokens; OpenRouter normalises max_tokens.
-  const limit = p.kind === "openai" ? { max_completion_tokens: 4_000 } : { max_tokens: 4_000 };
+  const most = p.maxTokens ?? 4_000;
+  const limit = p.kind === "openai" ? { max_completion_tokens: most } : { max_tokens: most };
+  // Not every OpenAI-style service takes the other fields, so a tester AI gets the plain ones.
+  const extras = p.tester ? (p.effort ? { reasoning_effort: p.effort } : {}) : { tool_choice: "auto", parallel_tool_calls: false };
 
   return {
     async next() {
+      type Body = { choices?: { message?: ChatMessage & { content?: string | null; refusal?: string | null; tool_calls?: any[] }; finish_reason?: string }[] };
       let res: Response;
+      let body: Body;
       try {
         res = await fetchFn(`${p.baseUrl}/chat/completions`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ model: p.model, messages, tools: fns, tool_choice: "auto", parallel_tool_calls: false, ...limit }),
-          signal: AbortSignal.timeout(60_000),
+          body: JSON.stringify({ model: p.model, messages, tools: fns, ...extras, ...limit }),
+          signal: AbortSignal.timeout(p.requestMs ?? 60_000),
         });
+        body = res.ok ? ((await res.json()) as Body) : {};
       } catch (e) {
         console.error("[llm]", p.kind, e instanceof Error ? e.message : e);
-        throw new Error(UNREACHABLE);
+        throw new AiDown(UNREACHABLE);
       }
       if (!res.ok) {
-        console.error("[llm]", p.kind, res.status, (await res.text().catch(() => "")).slice(0, 500));
-        throw new Error(res.status === 429 ? BUSY : UNREACHABLE);
+        const why = await res.text().catch(() => "");
+        console.error("[llm]", p.model, res.status, why.slice(0, 500));
+        throw new AiDown(res.status === 429 ? BUSY : UNREACHABLE, restAfter(res, why));
       }
-      const body = (await res.json()) as { choices?: { message?: ChatMessage & { content?: string | null; refusal?: string | null; tool_calls?: any[] }; finish_reason?: string }[] };
       const choice = body.choices?.[0];
       const msg = choice?.message;
       if (!msg) {
         console.error("[llm]", p.kind, "reply without choices", JSON.stringify(body).slice(0, 500));
-        throw new Error(UNREACHABLE);
+        throw new AiDown(UNREACHABLE);
       }
       const text = (msg.content ?? "").trim();
       if (msg.refusal || choice.finish_reason === "content_filter") return { text: msg.refusal ?? text, calls: [], stop: "refusal" };
@@ -138,7 +211,7 @@ export function anthropicConversation(p: Provider, system: string, user: string,
       } catch (e) {
         if (!(e instanceof Anthropic.APIError)) throw e;
         console.error("[llm]", e.status, e.message);
-        throw new Error(e instanceof Anthropic.RateLimitError ? BUSY : UNREACHABLE);
+        throw new AiDown(e instanceof Anthropic.RateLimitError ? BUSY : UNREACHABLE);
       }
       const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n").trim();
       if (res.stop_reason === "refusal") return { text, calls: [], stop: "refusal" };

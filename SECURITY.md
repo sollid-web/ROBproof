@@ -26,6 +26,6 @@ We answer every report, work out which versions it affects, and agree with you w
 | Only payments the owner signed can leave a locked vault, for 90 days at most | `SignedVault` contract |
 | A payment receipt works once, and only for the agent that paid | API |
 | Only a vault's owner can run our agent on it. This is checked again just before each run | API, from the ledger |
-| Visitors share a daily number of AI runs, and each has their own limit | API |
+| Visitors share a daily number of main AI runs, and each has their own limit | API |
 
 A vault keeps the contract build it was made from. [Proof](README.md#proof) lists the current builds and the transactions that test them.
