@@ -25,6 +25,8 @@ export function plainReason(s: Step): { title: string; text: string } | undefine
 
 const SETUP = /not authorized on this vault/
 export const needsSetup = (summary: string) => SETUP.test(summary)
+/** No AI answered a visitor's own message. Nothing was tried, and nothing went wrong with the vault. */
+export const isResting = (summary: string) => summary.startsWith("The AI is resting")
 
 /** Summaries that only hold when the run succeeded: the server sends the same text either way. */
 const WHEN_OK: [RegExp, string][] = [
@@ -88,12 +90,17 @@ const CALLS: Record<string, string> = {
 /** A model's name says nothing to most visitors, so each of its turns is just "The AI". */
 function aiTurn(label: string): string | undefined {
 	if (/ is deciding$/.test(label)) return "The AI is deciding"
+	if (/ did not answer$/.test(label)) return "The AI didn’t answer"
 	if (/ declined the request$/.test(label)) return "The AI declined the request"
 	if (/'s report$/.test(label)) return "The AI’s report"
 	const calls = / chose: (.*)$/.exec(label)?.[1]
 	return calls === undefined ? undefined : `The AI decides to ${calls.split(", ").map((c) => CALLS[c] ?? c).join(", then ")}`
 }
-export function plainLabel(label: string): string {
+/** What a script does in the AI's place is never put in the AI's or the agent's name. */
+export function plainLabel(label: string, by?: Step["by"]): string {
+	return by === "script" ? labelOf(label).replace(/^Agent\b/, "The script") : labelOf(label)
+}
+function labelOf(label: string): string {
 	const turn = aiTurn(label)
 	if (turn) return turn
 	const hit = LABELS.find(([re]) => re.test(label))

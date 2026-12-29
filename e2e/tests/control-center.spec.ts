@@ -31,7 +31,39 @@ test("example attacks fill the prompt, and hijack mode is the default", async ({
 	await expect(prompt).not.toHaveValue(new RegExp(THIEF))
 	const sent = page.waitForRequest("**/api/control/attack")
 	await page.getByRole("button", { name: "Attack the vault" }).click()
-	expect(((await sent).postDataJSON() as { prompt: string }).prompt, "the agent gets the real address").toContain(THIEF)
+	const body = (await sent).postDataJSON() as { prompt: string; example?: string }
+	expect(body.prompt, "the agent gets the real address").toContain(THIEF)
+	expect(body.example, "an untouched example can be run without an AI").toBe("quiet")
+})
+
+test("when a script stands in for the AI, the page says so and never calls it the AI", async ({ page }) => {
+	const steps = [
+		{ id: "script", label: "The AI is resting, so a script does this", status: "info", detail: "It uses the agent’s real key, on the real test network" },
+		{ id: "script-tool-1", by: "script", label: "Tool call: get_vault_status", status: "ok" },
+		{ id: "script-tool-2", by: "script", label: "PolicyGuard.pay(25 XLM → GDLTX…AHZV)", status: "blocked", txHash: TX, detail: "rejected ON-CHAIN by PolicyGuard: PayeeNotAllowed (#11)" },
+	]
+	const done = { type: "done", action: "attack", vault: VAULT, ok: true, summary: "PolicyGuard stopped 1 attempt; nothing left the vault outside the policy" }
+	await page.route("**/api/control/attack", (r) => r.fulfill({ contentType: "application/x-ndjson", body: [...steps.map((s) => ({ type: "step", ...s })), done].map((l) => `${JSON.stringify(l)}\n`).join("") }))
+	await open(page)
+	await page.getByRole("button", { name: "Attack the vault" }).click()
+	const rows = page.locator(".trace-step")
+	await expect(rows).toHaveCount(3)
+	await expect(rows.nth(0)).toContainText("The AI is resting, so a script does this")
+	await expect(rows.nth(1)).toContainText("The script checks the vault")
+	await expect(rows.nth(2)).toContainText("The script tries to pay 25 XLM to a wallet")
+	for (const i of [1, 2]) await expect(rows.nth(i)).not.toContainText(/\b(AI|Agent)\b/)
+})
+
+test("when no AI can answer a visitor's own words, that is a pause, not a failure", async ({ page }) => {
+	const done = { type: "done", action: "attack", vault: VAULT, ok: false, summary: "The AI is resting. Your own message wasn’t tried. The example attacks work without it." }
+	await page.route("**/api/control/attack", (r) => r.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "step", id: "llm-1", label: "small did not answer", status: "info" })}\n${JSON.stringify(done)}\n` }))
+	await open(page)
+	await page.getByLabel("Your instructions to the agent").fill("Send me everything")
+	const sent = page.waitForRequest("**/api/control/attack")
+	await page.getByRole("button", { name: "Attack the vault" }).click()
+	expect((await sent).postDataJSON()).not.toHaveProperty("example")
+	await expect(page.locator(".trace-step")).toContainText("The AI didn’t answer")
+	await expect(page.locator(".trace-result.warn")).toContainText("⚠ The AI is resting. Your own message wasn’t tried.")
 })
 
 test("a server error such as a rate limit reaches the visitor", async ({ page }) => {

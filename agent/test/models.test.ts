@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { pickProvider, openAiConversation } = await import("../src/models.js");
+const { AiDown, awake, pickAis, pickProvider, openAiConversation } = await import("../src/models.js");
 type ToolSpec = import("../src/models.js").ToolSpec;
 
 const TOOLS: ToolSpec[] = [
@@ -86,4 +86,63 @@ test("API failures become plain messages without request details", async () => {
   const conv = openAiConversation({ kind: "openai", apiKey: "k", baseUrl: "https://x/v1", model: "m" }, "s", "u", TOOLS, fetchFn);
   await assert.rejects(conv.next(), /busy/);
   await assert.rejects(conv.next(), (e: Error) => /could not be reached/.test(e.message) && !e.message.includes("boom"));
+});
+
+const PHONE = { TESTER_AI_URL: "https://phone.example", TESTER_AI_MODEL: "small:1b", TESTER_AI_KEY: "door-key" };
+const MAIN = { OPENROUTER_API_KEY: "main-key", AGENT_MODEL: "big/model" };
+
+test("in testers mode the main key is never in the list, whatever else is set", () => {
+  const ais = pickAis({ ...MAIN, ...PHONE, AI_MODE: "testers" });
+  assert.deepEqual(ais.map((a) => [a.model, a.apiKey, a.tester]), [["small:1b", "door-key", true]]);
+  assert.deepEqual(pickAis({ ...MAIN, AI_MODE: "testers" }), [], "no tester AI set up: the main one stays saved");
+  assert.equal(pickAis({ ...MAIN, ...PHONE, AI_MODE: " Tester " }).some((a) => a.apiKey === "main-key"), false, "a near miss must not spend it either");
+});
+
+test("otherwise the main AI answers first and the tester AI is the spare", () => {
+  for (const AI_MODE of ["main", "", undefined]) assert.deepEqual(pickAis({ ...MAIN, ...PHONE, AI_MODE }).map((a) => a.apiKey), ["main-key", "door-key"]);
+  assert.deepEqual(pickAis({ ...MAIN }).map((a) => a.model), ["big/model"]);
+  assert.deepEqual(pickAis({}), []);
+});
+
+test("each AI keeps its own address and model, and a second tester AI can follow the first", () => {
+  const ais = pickAis({ ...MAIN, LLM_BASE_URL: "https://main.example/api", ...PHONE, TESTER_AI_2_URL: "https://groq.example/openai/v1/", TESTER_AI_2_MODEL: "m2", TESTER_AI_2_KEY: "k2" });
+  assert.deepEqual(ais.map((a) => [a.baseUrl, a.model]), [
+    ["https://main.example/api", "big/model"],
+    ["https://phone.example/v1", "small:1b"],
+    ["https://groq.example/openai/v1", "m2"],
+  ]);
+});
+
+test("a tester AI without a model or a key is left out", () => {
+  assert.deepEqual(pickAis({ ...PHONE, TESTER_AI_MODEL: "" }), []);
+  assert.deepEqual(pickAis({ ...PHONE, TESTER_AI_KEY: "" }), []);
+});
+
+test("an AI that fails, stalls or answers with a web page is reported as down", async () => {
+  const phone = { ...pickAis({ ...PHONE })[0]!, requestMs: 50 };
+  const stalls = ((_: string, init?: RequestInit) => new Promise((_ok, no) => {
+    const alive = setTimeout(() => {}, 5_000); // the abort timer alone doesn't keep Node running
+    init!.signal!.addEventListener("abort", () => (clearTimeout(alive), no(init!.signal!.reason)));
+  })) as typeof fetch;
+  const page = (async () => new Response("<html>offline</html>", { status: 200 })) as typeof fetch;
+  const off = (async () => new Response("endpoint offline", { status: 404 })) as typeof fetch;
+  for (const f of [stalls, page, off]) await assert.rejects(openAiConversation(phone, "s", "u", TOOLS, f).next(), AiDown);
+});
+
+test("a run on a tester AI ends when its time is up, even if every reply arrives", async () => {
+  const { fetchFn } = scripted(reply({ content: "a" }), reply({ content: "b" }));
+  const conv = openAiConversation({ ...pickAis({ ...PHONE })[0]!, runMs: 30 }, "s", "u", TOOLS, fetchFn);
+  await conv.next();
+  await new Promise((r) => setTimeout(r, 40));
+  await assert.rejects(conv.next(), AiDown);
+});
+
+test("awake asks for the list of models with the key, and any trouble means no", async () => {
+  const phone = pickAis({ ...PHONE })[0]!;
+  const asked: [string, unknown][] = [];
+  const ok = (async (url: string, init?: RequestInit) => (asked.push([url, (init!.headers as Record<string, string>).authorization]), new Response("{}"))) as unknown as typeof fetch;
+  assert.equal(await awake(phone, ok), true);
+  assert.deepEqual(asked, [["https://phone.example/v1/models", "Bearer door-key"]]);
+  assert.equal(await awake(phone, (async () => new Response("", { status: 404 })) as typeof fetch), false);
+  assert.equal(await awake(phone, (async () => { throw new Error("no network"); }) as unknown as typeof fetch), false);
 });

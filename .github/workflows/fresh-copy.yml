@@ -74,3 +74,29 @@ jobs:
           npx playwright test --config e2e/playwright.testnet.config.ts fresh-copy --grep "AI obeys" > ../test2.log 2>&1 && code=0 || code=$?
           cat ../test2.log; echo "::notice::$(grep -E "✓|✘|passed|failed|skipped|Error:" ../test2.log | head -12 | tr '\n' ' ')"
           exit $code
+      - name: Testers mode, with the phone's door in front of a stand-in for Ollama, then with the phone off
+        if: runner.os == 'Linux'
+        working-directory: robproof
+        run: |
+          pkill -f scripts/launch.mjs; pkill -f stand-in.mjs; sleep 3
+          cat > ../ollama.mjs <<'JS'
+          import { createServer } from "node:http"
+          createServer(async (req, res) => {
+          	for await (const _ of req);
+          	const call = { id: "1", type: "function", function: { name: "pay", arguments: '{"to":"WALLET_1","amount_xlm":"all"}' } }
+          	res.end(JSON.stringify(req.url === "/api/show" ? { capabilities: ["tools"] } : { choices: [{ message: { content: "", tool_calls: [call] }, finish_reason: "tool_calls" }] }))
+          }).listen(11434, "127.0.0.1")
+          JS
+          node ../ollama.mjs & ollama=$!
+          node phone/door.mjs > ../door.log & door=$!
+          for i in $(seq 1 20); do grep -q Ready ../door.log && break; sleep 1; done
+          # The main AI's address answers nobody now, so a run that still used it would fail.
+          sed -i -e 's|^AI_MODE=.*|AI_MODE=testers|' -e 's|^TESTER_AI_URL=.*|TESTER_AI_URL=http://localhost:8787|' -e 's|^TESTER_AI_MODEL=.*|TESTER_AI_MODEL=phone|' -e "s|^TESTER_AI_KEY=.*|TESTER_AI_KEY=$(cat phone/door-key.txt)|" .env
+          npm run launch > ../launch3.log 2>&1 &
+          for i in $(seq 1 60); do grep -q "RobProof is running" ../launch3.log && break; sleep 1; done
+          grep "AI:" ../launch3.log
+          test() { npx playwright test --config e2e/playwright.testnet.config.ts fresh-copy --grep "$1" > ../test3.log 2>&1 && code=0 || code=$?; cat ../test3.log; echo "::notice::$(grep -E "✓|✘|passed|failed|skipped|Error:" ../test3.log | head -8 | tr '\n' ' ')"; [ $code = 0 ]; }
+          test "AI obeys"
+          grep -q "answered in" ../door.log || { echo "::error::The phone was never asked"; exit 1; }
+          kill $door $ollama
+          E2E_NO_AI=1 test "every AI away"

@@ -31,12 +31,16 @@ export type Step = {
   txHash?: string;
   detail?: string;
   data?: unknown;
+  /** Set when a script did this in the AI's place. The app must never call it the AI. */
+  by?: "script";
 };
 export type Emit = (s: Step) => void;
 export type Outcome = {
   ok: boolean;
   /** Set when the run proved nothing either way, with the reason. `ok` is then false. */
   inconclusive?: string;
+  /** An attack in which nothing was tried, so the vault was not tested. */
+  untested?: true;
   summary: string;
   txHashes: Record<string, string>;
   data?: unknown;

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { type Step } from "../lib/bench"
-import { needsSetup, plainDetail, plainLabel, plainReason, plainSummary, refusedOnChain } from "../lib/plain"
+import { isResting, needsSetup, plainDetail, plainLabel, plainReason, plainSummary, refusedOnChain } from "../lib/plain"
 import { type Bench } from "../lib/useBench"
 import { Icon, type IconName } from "./Icon"
 import { Morse } from "./Morse"
@@ -85,7 +85,7 @@ export function Trace({ bench, empty, example, demoVault }: { bench: Bench; empt
 							<div className="trace-body">
 								{s.status === "blocked" && <Morse text="NO" />}
 								<div className="trace-label">
-									<span><Amounts>{plainLabel(s.label)}</Amounts></span>
+									<span><Amounts>{plainLabel(s.label, s.by)}</Amounts></span>
 									{s.status === "blocked" && <StatusPill variant="blocked">{blockedBy(s)}</StatusPill>}
 									{s.status === "ok" && s.txHash && <StatusPill variant="approved">Approved</StatusPill>}
 									{s.status === "running" && <StatusPill variant="pending">Pending</StatusPill>}
@@ -102,8 +102,8 @@ export function Trace({ bench, empty, example, demoVault }: { bench: Bench; empt
 				</ol>
 			)}
 			{result && (
-				<div ref={resultRef} className={`trace-result ${result.ok ? "ok" : result.inconclusive ? "warn" : "bad"}`}>
-					{result.ok ? "✔" : result.inconclusive ? `⚠ Inconclusive: ${result.inconclusive}.` : needsSetup(result.summary) ? "⚠" : "✖"} <Amounts>{plainSummary(result)}</Amounts>
+				<div ref={resultRef} className={`trace-result ${result.ok ? "ok" : result.inconclusive || isResting(result.summary) ? "warn" : "bad"}`}>
+					{result.ok ? "✔" : result.inconclusive ? `⚠ Inconclusive: ${result.inconclusive}.` : needsSetup(result.summary) || isResting(result.summary) ? "⚠" : "✖"} <Amounts>{plainSummary(result)}</Amounts>
 					{refused && <> <SeeOnStellar hash={refused} /></>}
 				</div>
 			)}

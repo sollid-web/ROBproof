@@ -21,6 +21,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { StrKey } from "@stellar/stellar-sdk";
 import { AGENT } from "../../agent/src/core.js";
 import { AGENT_MODEL, AGENT_NAME, ATTACKER, LLM_PROVIDER, llmConfigured, MAX_PROMPT_CHARS } from "../../agent/src/llm.js";
+import { pickAis, pickProvider } from "../../agent/src/models.js";
 import {
   DEMO_VAULT,
   NETWORK_PASSPHRASE,
@@ -278,5 +279,8 @@ if (existsSync(`${DIST}/index.html`)) {
 
 app.listen(PORT, () => {
   console.log(`RobProof server  http://localhost:${PORT}`);
+  const [main, testers] = [pickProvider(), pickAis().filter((ai) => ai.tester)];
+  const mainInUse = pickAis().some((ai) => !ai.tester);
+  console.log(`  AI: ${pickAis().map((ai) => ai.model).join(", then ") || "none"}${main && !mainInUse ? ` · ${main.model} is saved (AI_MODE=testers)` : ""}${testers.length ? "" : " · no tester AI"}`);
   console.log(`  demo vault ${DEMO_VAULT}  agent ${AGENT}  relayer ${relayerKp.publicKey()}`);
 });

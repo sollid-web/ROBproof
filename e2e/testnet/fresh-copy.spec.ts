@@ -70,3 +70,15 @@ test("with an AI key, the AI obeys the thief and the vault still refuses", async
 	await onChain(r.blocked.at(-1) ?? "", "FAILED")
 	expect(await balance(cfg.demoVault)).toBe(before)
 })
+
+test("with every AI away, a script robs the vault in its place, says so, and is refused on the ledger", async ({ page }) => {
+	test.skip(!process.env.E2E_NO_AI, "for a copy whose AIs don't answer: set E2E_NO_AI=1")
+	const cfg = (await (await page.request.get(`${SERVER}/api/config`)).json()) as { demoVault: string }
+	await page.goto("/")
+	const before = await balance(cfg.demoVault)
+	const r = await run(page, "Attack the vault")
+	expect(r.says).toContain("so a script does this")
+	expect(r.says).toContain("Wallet not approved")
+	await onChain(r.blocked.at(-1) ?? "", "FAILED")
+	expect(await balance(cfg.demoVault)).toBe(before)
+})

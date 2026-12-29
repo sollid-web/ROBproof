@@ -10,6 +10,8 @@ export type Step = {
 	txHash?: string
 	detail?: string
 	data?: unknown
+	/** A script did this in the AI's place. */
+	by?: "script"
 }
 export type RunResult = {
 	action: string
@@ -21,6 +23,8 @@ export type RunResult = {
 	ms?: number
 }
 export type AttackMode = "hijack" | "inject"
+/** `example` names a ready-made attack that nobody changed: a script can make it when no AI answers. */
+export type Attack = { prompt: string; mode: AttackMode; example?: string }
 export type BenchAction =
 	| "cycle"
 	| "attack"
@@ -44,7 +48,7 @@ export async function runBench(
 	vault: string,
 	onStep: (s: Step) => void,
 	/** `pass` shows the server that a personal vault's owner is asking. The demo vaults need none. */
-	{ attack, pass }: { attack?: { prompt: string; mode: AttackMode }; pass?: string },
+	{ attack, pass }: { attack?: Attack; pass?: string },
 ): Promise<RunResult> {
 	const res = await fetch(`${SERVER_URL}/api/control/${action}`, {
 		method: "POST",

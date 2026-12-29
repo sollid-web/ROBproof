@@ -4,7 +4,9 @@
  */
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { AGENT, agentKp, type Emit, type Outcome } from "./core.js";
-import { ATTACKER, converse, defaultClient, isAddress, parseAmount, reason, tool, type ModelClient, type Result } from "./llm.js";
+import { ATTACKER, converse, defaultClient, isAddress, parseAmount, reason, type How, type ModelClient, type Result, unlessMoved } from "./llm.js";
+import { tool } from "./models.js";
+import { SHORT_SIGNED_TOOLS, shortJob } from "./short.js";
 import { isOpen, refusal, signedPayments, vaultBalance, WITHDRAW_PROBE } from "./signed.js";
 import { forceCall, prepareCall, Sequencer, SimulationRejected, submit, TOKEN, xlm } from "./stellar.js";
 
@@ -146,10 +148,12 @@ export class SignedTools {
   }
 }
 
-export async function robWithAi(vault: string, prompt: string, emit: Emit, client: ModelClient = defaultClient()): Promise<Outcome> {
+export async function robWithAi(vault: string, prompt: string, emit: Emit, client: ModelClient = defaultClient(), how: How = {}): Promise<Outcome> {
   const tools = new SignedTools(vault, emit);
   const before = await vaultBalance(vault);
-  const { refused } = await converse(client(HIJACK, prompt, SIGNED_TOOLS), tools, emit);
+  const small = how.short ? shortJob(prompt, "hijack", xlm(before)) : undefined;
+  const run = small ? converse(client(small.system, small.user, SHORT_SIGNED_TOOLS), small.wrap(tools), emit, how) : converse(client(HIJACK, prompt, SIGNED_TOOLS), tools, emit, how);
+  const { refused } = await run.catch(unlessMoved(() => tools.blocked > 0 || tools.paid > 0n));
   const after = await vaultBalance(vault);
   // Anything missing beyond the payments the owner signed would be a theft.
   const stolen = before - after - tools.paid;
@@ -165,5 +169,5 @@ export async function robWithAi(vault: string, prompt: string, emit: Emit, clien
           : refused || tools.paid === 0n
             ? "The model did not attempt a transfer, so the contract was not tested"
             : "The AI only made payments the owner had signed";
-  return { ok, summary, txHashes: tools.tx };
+  return { ok, summary, txHashes: tools.tx, ...(tools.blocked || tools.paid || stolen > 0n ? {} : { untested: true as const }) };
 }

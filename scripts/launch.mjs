@@ -155,7 +155,7 @@ function shutdown(code = 0) {
 process.on("SIGINT", () => shutdown(0))
 process.on("SIGTERM", () => shutdown(0))
 
-const ai = ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"].some((k) => env[k])
+const ai = ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "TESTER_AI_KEY"].some((k) => env[k])
 let appUrl
 let serverUp = false
 const banner = () => {
