@@ -8,6 +8,8 @@ RobProof gives your AI agent a budget, not your wallet. Here is what's new about
 2. **The failed theft is on the public record.** We send the bad payment to Stellar anyway, so anyone can look it up. [Here is one](https://stellar.expert/explorer/testnet/tx/1bff709cda862c68498f4bc8d4df4d4f254e17369501e5bbbf6011fec989040c): our AI read a message in Morse code, tried to pay a thief everything, and failed.
 3. **In the locked vault, the AI has nothing to choose.** You sign each payment first: who, how much and until when. The agent can only say which signed payment to make, `pay(id)`. There is no place to put another wallet or amount, so a trick can't change them.
 
+**Watch it in 97 seconds: [the RobProof video](https://youtu.be/NcN060f0i1k)**. The real theft, then the same trick on our own AI, and the vault saying no.
+
 **Live demo: [robproof.up.railway.app](https://robproof.up.railway.app)**. No wallet or keys needed. If the first load is slow or shows a 502, refresh once.
 
 **On your computer:** `npm install`, then `npm run launch`. It makes its own free test vaults for you to rob. [How to run](#how-to-run)
