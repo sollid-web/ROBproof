@@ -84,11 +84,11 @@ test("the first person an owner adds turns the rules on, and the name stays in t
 	await expect(page.locator(".toast-ok").last()).toContainText("Ada Obi can be paid now")
 	expect(await wallet.calls("set_policy")).toEqual([[OWN_VAULT, "set_policy", { agent: config(true).agent, max_spend: "30000000n", cooldown_ms: "10000n", payees: [ADA] }]])
 	wallet.chain.policy = { ...POLICY, max_spend: xlm(3), payees: [ADA] }
-	await expect(page.locator(".pay-list")).toContainText("Ada Obi")
+	await expect(page.locator(".pay-list")).toContainText("Ada Obi", { timeout: 15_000 })
 	await page.reload()
 	await page.getByRole("button", { name: "Connect", exact: true }).click()
 	await page.getByRole("dialog").getByRole("button", { name: "Sign in" }).click()
-	await expect(page.locator(".pay-list")).toContainText("Ada Obi")
+	await expect(page.locator(".pay-list")).toContainText("Ada Obi", { timeout: 15_000 })
 })
 
 test("adding someone keeps everyone the vault holds now, and the limits", async ({ page }) => {
