@@ -7,8 +7,8 @@ import { env, rpcServer, TOKEN } from "../src/stellar.js";
 const XLM = 10_000_000n;
 const SHOP = env("MERCHANT_PUBLIC");
 
-/** Returns every transaction that was sent. `lost`: nobody ever hears what became of them. Undo it with mock.restoreAll(). */
-export function fakeLedger({ lost = false } = {}) {
+/** Returns every transaction that was sent. `lost`: nobody ever hears what became of them. `waitMs`: the owner's wait, with a payment made just now. Undo it with mock.restoreAll(). */
+export function fakeLedger({ lost = false, waitMs = 0 } = {}) {
   const sent: { fn: string; args: unknown[] }[] = [];
   const results = new Map<string, object>();
   let left = 25n * XLM;
@@ -20,7 +20,7 @@ export function fakeLedger({ lost = false } = {}) {
   };
   const stub = (name: string, fn: unknown) => mock.method(rpcServer as unknown as Record<string, () => unknown>, name, fn as () => unknown);
   const refuse = (fn: string, args: unknown[]) => (["withdraw", "sign_payment", "transfer_ownership"].includes(fn) ? 0 : fn === "pay" && args[1] !== SHOP ? 11 : fn === "swap" ? 4 : undefined);
-  const policy = { max_spend: 5n * XLM, cooldown_ms: 0n, spent: 0n, last_payment_ms: 0n, last_swap_ms: 0n, payees: [new Address(SHOP)] };
+  const policy = { max_spend: 5n * XLM, cooldown_ms: BigInt(waitMs), spent: 0n, last_payment_ms: waitMs ? BigInt(Date.now()) : 0n, last_swap_ms: 0n, payees: [new Address(SHOP)] };
   stub("getAccount", async (id: string) => new Account(id, "100"));
   stub("simulateTransaction", async (tx: Transaction) => {
     const { fn, contract } = called(tx);

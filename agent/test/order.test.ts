@@ -168,6 +168,14 @@ test("when nobody hears what became of a payment, the owner is told, and nothing
   assert.deepEqual(result.paid, []);
 });
 
+test("an owner's long wait is told at once: nobody else has to sit it out", async () => {
+  const sent = fakeLedger({ waitMs: 7_200_000 });
+  const { result } = await order("Pay the demo shop 1 XLM", calls(pay("Demo shop", "1")));
+  assert.deepEqual(sent, []);
+  assert.equal(result.refused[0]!.why, "wait");
+  assert.ok(Math.abs(result.refused[0]!.waitMs! - 7_200_000) < 120_000);
+});
+
 test("without an AI a plain order still works, and an unclear one is asked about", async () => {
   const sent = fakeLedger();
   const run = async (text: string) => ((await scriptedOrder(VAULT, () => {}, text, people)).data as { order: OrderResult }).order;
