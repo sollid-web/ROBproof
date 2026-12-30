@@ -83,6 +83,19 @@ export async function run(page: Page, button: string | RegExp) {
 	return { blocked: hashes("blocked"), passed: hashes("ok"), says: await page.locator(".trace").innerText() }
 }
 
+/** Gives the agent an order on the Pay page and returns its answer, with the transactions behind it. */
+export async function order(page: Page, press: () => Promise<void>) {
+	const heard = listen(page)
+	const from = heard.length
+	await press()
+	await expect(page.locator(".pay-now")).toBeVisible()
+	const answers = page.locator(".pay-answer")
+	await expect(answers.first()).toBeVisible({ timeout: 150_000 })
+	const steps = (await Promise.all(heard.slice(from))).flatMap((a) => a.steps ?? []).filter((s) => s.txHash)
+	const hash = (status: string) => steps.findLast((s) => s.status === status)?.txHash ?? ""
+	return { paid: hash("ok"), refused: hash("blocked"), says: await page.locator(".pay-answers").innerText() }
+}
+
 /** The open vault's address, by the button an owner uses for it. */
 export async function copyVaultAddress(page: Page) {
 	await page.context().grantPermissions(["clipboard-read", "clipboard-write"])

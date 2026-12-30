@@ -63,7 +63,7 @@ test("when a script stands in for the AI, the page says so, never calls it the A
 
 test("no page mentions quotas, credit or runs left", async ({ page }) => {
 	await openWithWallet(page, { locked: { owner: OWNER, payments: [] } })
-	for (const path of ["/#demo", "/#locked", "/#guards", "/#vault", "/guide/"]) {
+	for (const path of ["/#demo", "/#pay", "/#locked", "/#guards", "/#vault", "/guide/"]) {
 		await page.goto(path)
 		expect(await page.locator("body").textContent(), path).not.toMatch(/quota|credit|AI runs|runs left|resting|tomorrow/i)
 	}
@@ -88,7 +88,7 @@ test("without an LLM key the AI runs are disabled but scripted tests are not", a
 test("every view opens from its own link and fits a phone screen", async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 800 })
 	await open(page)
-	const views = { Guards: "Five attacks. All must fail.", Vault: "The owner sets the limits.", Demo: FIRST_HEADING }
+	const views = { Pay: "Your agent pays. You choose who.", Guards: "Five attacks. All must fail.", Vault: "The owner sets the limits.", Demo: FIRST_HEADING }
 	for (const [tab, heading] of Object.entries(views)) {
 		const link = page.getByRole("navigation").getByRole("link", { name: tab })
 		await link.click()
@@ -175,7 +175,7 @@ test("on a phone, the bottom bar stays pinned and never covers the end of a page
 	await page.setViewportSize({ width: 360, height: 740 })
 	await open(page)
 	await expect(page.locator(".net-pill")).toBeHidden()
-	for (const tab of ["demo", "guards", "vault"]) {
+	for (const tab of ["demo", "pay", "guards", "vault"]) {
 		await page.goto(`/#${tab}`)
 		for (const end of [false, true]) {
 			await page.evaluate((e) => scrollTo(0, e ? document.documentElement.scrollHeight : 0), end)

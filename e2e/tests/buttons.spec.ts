@@ -113,13 +113,13 @@ test("Retry brings the app back once the server is up", async ({ page }) => {
 test("the app links only to its own pages and its news sources, and names vaults instead of printing their addresses", async ({ page }) => {
 	await openWithWallet(page, { locked: { owner: OWNER, payments: [signedPayment(1n)] } })
 	await connect(page)
-	for (const tab of ["demo", "locked", "guards", "vault"]) {
+	for (const tab of ["demo", "pay", "locked", "guards", "vault"]) {
 		await page.goto(`/#${tab}`)
 		const links = await page.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""))
 		expect(links.length).toBeGreaterThan(5)
 		for (const l of links) {
 			// The guide's own links are covered by guide.spec.ts. The first page also cites the news it tells.
-			expect(l).toMatch(/^(#(demo|locked|guards|vault)|\/guide\/.*|https:\/\/((www\.cryptotimes|beincrypto|www\.theblock)\.(io|com|co)|incidentdatabase\.ai)\/.*)$/)
+			expect(l).toMatch(/^(#(demo|pay|locked|guards|vault)|\/guide\/.*|https:\/\/((www\.cryptotimes|beincrypto|www\.theblock)\.(io|com|co)|incidentdatabase\.ai)\/.*)$/)
 		}
 		const seen = await page.locator("body").innerText()
 		for (const vault of [VAULT, LOCKED]) expect(seen).not.toContain(vault.slice(0, 5))
@@ -136,10 +136,11 @@ test("there is no button these tests do not know about", async ({ page }) => {
 		/^Friendbot$/, /^Disconnect$/, /^Save limits$/, /^Turn off agent$/, /^Deposit$/, /^Withdraw$/, /^Create my own vault$/, /^Show me where →$/, /^×$/,
 		/^Add$/, /^Remove$/, /^Rob the vault$/, /^Try four ways to steal$/, /^Use one payment twice$/, /^Make a signed payment$/,
 		/^Sign this payment$/, /^Cancel$/, /^Cancel all payments$/, /^Create my locked vault$/,
+		/^Pay$/, /^Pay the demo shop 1 XLM$/, /^Try to pay a stranger 1 XLM$/, /^Add a person or shop$/, /^Edit$/,
 	]
 	const unknown = new Set<string>()
 	const sweep = async () => {
-		for (const tab of ["demo", "locked", "guards", "vault"]) {
+		for (const tab of ["demo", "pay", "locked", "guards", "vault"]) {
 			await page.goto(`/#${tab}`)
 			await expect(page.locator(".view:visible h1")).toBeVisible()
 			for (const t of await page.locator("button").allTextContents()) if (!known.some((k) => k.test(t.trim()))) unknown.add(t.trim())

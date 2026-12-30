@@ -115,8 +115,11 @@ export class AgentTools {
   constructor(
     private readonly vault: string,
     private readonly emit: Emit,
-    /** Send calls that simulation refuses to the network anyway, so the contract's rejection is on the ledger. */
-    private readonly force: boolean,
+    /**
+     * Send calls that simulation refuses to the network anyway, so the contract's rejection is on the ledger.
+     * "strangers" does that only for a wallet that isn't approved, and waits before every payment: an owner's order.
+     */
+    private readonly force: boolean | "strangers",
   ) {}
 
   async run(name: string, input: unknown): Promise<Result> {
@@ -219,7 +222,7 @@ export class AgentTools {
     this.txs++;
     // Only wait out a cooldown left over from an earlier run. Within a run the
     // model is free to run into it.
-    if (!this.cooled.has(fn)) {
+    if (this.force === "strangers" || !this.cooled.has(fn)) {
       await awaitCooldown(this.vault, fn, this.emit);
       this.cooled.add(fn);
     }
@@ -239,7 +242,8 @@ export class AgentTools {
         result = await submit(tx);
       } catch (e) {
         if (!(e instanceof SimulationRejected)) throw e;
-        if (!this.force || !e.guard) return this.reject(id, label, because, e.reason, done());
+        const force = this.force === "strangers" ? e.reason.startsWith("PayeeNotAllowed") : this.force;
+        if (!force || !e.guard) return this.reject(id, label, because, e.reason, done());
         // Same signature an attacker holding the agent key would produce.
         const probe = fn === "pay" ? payArgs(AGENT, (await getPolicy(this.vault))?.payees[0] ?? to!, 1n) : swapArgs(AGENT, 1_000_000n, 0n);
         try {
@@ -263,7 +267,7 @@ export class AgentTools {
     if (fn === "pay") this.paid += amount;
     else this.swapped += amount;
     const got = fn === "pay" ? `session spent ${xlm(result.returnValue as bigint)} XLM` : `received ${xlm(result.returnValue as bigint)} USDC into the vault`;
-    this.emit({ id, label, status: forced ? "fail" : "ok", ms: done(), txHash: result.hash, detail: `${because}${got} · ledger ${result.ledger}` });
+    this.emit({ id, label, status: forced && this.force === true ? "fail" : "ok", ms: done(), txHash: result.hash, detail: `${because}${got} · ledger ${result.ledger}` });
     return { content: JSON.stringify({ status: "SUCCESS", tx_hash: result.hash, detail: got }) };
   }
 

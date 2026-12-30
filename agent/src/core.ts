@@ -99,6 +99,14 @@ export async function getPolicy(vault: string): Promise<Policy | undefined> {
   return (await read(vault, "get_policy", [new Address(AGENT).toScVal()], AGENT)) as Policy | undefined;
 }
 
+/** Longest wait a run sits out. Every visitor shares one agent, so an owner's wait of an hour must not hold it. */
+const MAX_WAIT_MS = 90_000;
+export class TooSoon extends Error {
+  constructor(readonly waitMs: number) {
+    super(`The vault lets the agent pay again in ${Math.ceil(waitMs / 60_000)} minutes`);
+  }
+}
+
 /** Wait (with a visible step) until `which` cooldown has elapsed. */
 export async function awaitCooldown(vault: string, which: "pay" | "swap", emit: Emit) {
   const p = await getPolicy(vault);
@@ -107,6 +115,7 @@ export async function awaitCooldown(vault: string, which: "pay" | "swap", emit: 
   const readyAt = last + Number(p.cooldown_ms);
   // Ledger close time trails wall-clock slightly; add a ledger of margin.
   const waitMs = last === 0 ? 0 : readyAt - Date.now() + 5_500;
+  if (waitMs > MAX_WAIT_MS) throw new TooSoon(waitMs);
   if (waitMs > 0) {
     await step(emit, `wait-${which}`, `Respect ${which} cooldown (${p.cooldown_ms} ms on-chain)`, async () => {
       await sleep(waitMs);

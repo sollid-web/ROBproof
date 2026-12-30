@@ -254,7 +254,8 @@ test("the guide always names the next step and leads to its control", async ({ p
 	await show.click()
 	await expect(page.getByLabel("Spending limit (XLM)", { exact: true })).toBeFocused()
 	chain.policy = { ...POLICY, max_spend: xlm(2) }
-	await step("Your vault is protected")
+	await step("Your agent is ready")
+	await expect(guide.getByRole("link", { name: "Pay someone" })).toHaveAttribute("href", "#pay")
 	await guide.getByRole("link", { name: "Try to attack it" }).click()
 	await expect(page.getByRole("button", { name: /Test overspend guardrail/ })).toContainText("tries to send 6 XLM, but it may only spend 2 XLM more")
 })

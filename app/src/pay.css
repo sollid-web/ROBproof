@@ -1,0 +1,146 @@
+/* Pay tab: one line to the agent, its answer, and the people it may pay. */
+.pay {
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	align-items: start;
+}
+.pay-order label[for],
+.pay-add label {
+	font-weight: 600;
+}
+.pay-order label[for] {
+	display: block;
+	margin-bottom: 10px;
+	font: 800 26px/1.1 var(--head);
+	letter-spacing: -0.025em;
+}
+.pay-line {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 10px;
+}
+.pay-line input {
+	min-height: 56px;
+	font-size: 20px;
+}
+.pay-line .btn {
+	min-height: 56px;
+	padding-inline: 30px;
+}
+.pay-left {
+	margin-top: 12px;
+}
+.pay-answers {
+	display: grid;
+	gap: 10px;
+	margin-block: 18px;
+}
+.pay-answers:empty {
+	margin-block: 9px;
+}
+.pay-now {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	min-height: 52px;
+}
+.pay-answer {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+	padding: 18px 20px;
+	background: var(--field);
+}
+.pay-answer h3 {
+	margin: 0;
+	font-size: 26px;
+}
+.pay-answer .btn {
+	margin-top: 8px;
+}
+.pay-answer.is-paid {
+	background: var(--ok-soft);
+}
+.pay-answer.is-paid h3 {
+	color: var(--ok);
+}
+.pay-answer.is-refused {
+	background: var(--sun);
+}
+.pay-try {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.pay-people {
+	display: grid;
+	gap: 16px;
+	justify-items: start;
+}
+.pay-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	justify-self: stretch;
+}
+.pay-list {
+	justify-self: stretch;
+	margin: 0;
+	padding: 0;
+	border-top: 2px solid var(--ink);
+	list-style: none;
+}
+.pay-list li {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 6px 12px;
+	min-height: 64px;
+	padding: 10px 0;
+	border-bottom: 1px solid #c9c8c1;
+}
+.pay-list form {
+	flex: 1;
+}
+.pay-name {
+	font-size: 19px;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+.pay-name .mono {
+	margin-left: 6px;
+	color: var(--muted);
+	font-weight: 400;
+}
+.pay-yes {
+	color: var(--ok);
+	font-weight: 700;
+}
+.pay-no {
+	padding: 2px 12px;
+	border-radius: 99px;
+	background: var(--sun);
+	font-weight: 700;
+}
+.pay-add {
+	display: grid;
+	gap: 14px;
+	justify-self: stretch;
+}
+.pay-add label {
+	display: grid;
+	gap: 6px;
+}
+@media (max-width: 900px) {
+	.pay {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 480px) {
+	.pay-try .btn {
+		flex: 1 1 100%;
+	}
+	.pay-line .btn {
+		padding-inline: 20px;
+	}
+}
