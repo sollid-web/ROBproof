@@ -4,7 +4,7 @@
  *   GET  /api/premium-signal          x402-style paywall (402 → X-Payment-Tx → data)
  *   GET  /api/config                  public deployment config for the app
  *   POST /api/control/:action         agent bench (NDJSON stream):
- *                                     cycle | attack | cooldown | overspend | payee | steal | replay | reset | withdraw
+ *                                     order | cycle | attack | cooldown | overspend | payee | steal | replay | reset | withdraw
  *                                     rob-ai | rob | signed-buy | signed-twice (on a SignedVault)
  *                                     open to all on the demo vaults; `Authorization: Bearer` of the owner on any other
  *   GET  /api/auth?account=           challenge for an owner to approve (SEP-10 wallets, SEP-45 passkeys)
@@ -200,7 +200,7 @@ app.post("/api/auth", limit(20, 60_000), (req: Request, res: Response) => {
 // ---------------------------------------------------------------- agent bench
 // Every run costs testnet fees, and the AI ones use up free requests: someone who presses very often gets the script.
 app.post(
-  ["/api/control/attack", "/api/control/cycle", "/api/control/rob-ai"],
+  ["/api/control/order", "/api/control/attack", "/api/control/cycle", "/api/control/rob-ai"],
   limit(8, 600_000, (res, next) => {
     res.locals.scriptOnly = true;
     next();

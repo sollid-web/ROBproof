@@ -45,6 +45,13 @@ jobs:
           npx playwright test --config e2e/playwright.testnet.config.ts fresh-copy > ../test.log 2>&1 && code=0 || code=$?
           cat ../test.log; echo "::notice::$(grep -E "✓|✘|passed|failed|skipped|Error:" ../test.log | head -12 | tr '\n' ' ')"
           exit $code
+      - name: Pay people by name, and see a stranger refused
+        working-directory: robproof
+        run: |
+          export E2E_PICTURES=$PWD/../pictures
+          npx playwright test --config e2e/playwright.testnet.config.ts pay > ../pay.log 2>&1 && code=0 || code=$?
+          cat ../pay.log; echo "::notice::$(grep -E "✓|✘|passed|failed|skipped|Error:|TX " ../pay.log | head -20 | tr '\n' ' ')"
+          exit $code
       - name: Start it again with an AI key, played by a stand-in that always obeys the thief
         if: runner.os == 'Linux'
         working-directory: robproof

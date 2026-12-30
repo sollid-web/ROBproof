@@ -6,7 +6,7 @@ const STEPS = [
 	{ name: "Create a vault", title: "Create your own vault", text: "You are looking at a vault you don’t own. Create yours and only you can change its rules.", target: "step-create" },
 	{ name: "Add money", title: "Add money to your vault", text: "The agent can only spend what is in here. It’s test money, so it costs you nothing.", target: "step-fund" },
 	{ name: "Set the rules", title: "Turn on rules for the agent", text: "Until you do, the agent can’t spend anything. Choose a limit and a wait, then sign.", target: "policy-spend" },
-	{ name: "Test it", title: "Your vault is protected", text: "Everything is set up. Now attack it and watch your rules stop the agent.", target: null },
+	{ name: "Pay someone", title: "Your agent is ready", text: "Tell it who to pay. It can pay only the people and shops you approved.", target: null },
 ] as const
 
 /** One instruction at a time, worked out from the live vault. */
@@ -40,9 +40,14 @@ export function NextStep({ address, state, ownAgent }: { address?: string; state
 						Show me where →
 					</button>
 				) : testOwn ? null : (
-					<a className="btn btn-primary" href="#guards">
-						Try to attack it →
-					</a>
+					<div className="row">
+						<a className="btn btn-primary" href="#pay">
+							Pay someone →
+						</a>
+						<a className="btn" href="#guards">
+							Try to attack it
+						</a>
+					</div>
 				)}
 			</div>
 		</section>

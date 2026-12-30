@@ -21,11 +21,28 @@ export type RunResult = {
 	inconclusive?: string
 	summary: string
 	ms?: number
+	data?: { order?: OrderResult }
+}
+/** What came of an order to pay (agent/src/order.ts). */
+type OrderLine = { name: string; xlm: string }
+export type OrderResult = {
+	paid: OrderLine[]
+	refused: (OrderLine & { why: "not-approved" | "limit" | "wait" | "off" | "money" | "wallet" | "other"; waitMs?: number })[]
+	/** Sent, but nobody has heard yet if it went through. */
+	unsure: OrderLine[]
+	ask?: string
+	/** The order as the agent understood it, to confirm. */
+	suggest?: string
+	/** Someone who isn't on the list. */
+	unknown?: string
 }
 export type AttackMode = "hijack" | "inject"
 /** `example` names a ready-made attack that nobody changed: a script can make it when no AI answers. */
 export type Attack = { prompt: string; mode: AttackMode; example?: string }
+/** An order to pay, with the people it may be about. */
+export type Order = { prompt: string; contacts: { name: string; address: string }[] }
 export type BenchAction =
+	| "order"
 	| "cycle"
 	| "attack"
 	| "cooldown"
@@ -50,12 +67,12 @@ export async function runBench(
 	/** Another AI starts over: the steps of the one before it go. */
 	onRestart: () => void,
 	/** `pass` shows the server that a personal vault's owner is asking. The demo vaults need none. */
-	{ attack, pass }: { attack?: Attack; pass?: string },
+	{ input, pass }: { input?: Attack | Order; pass?: string },
 ): Promise<RunResult> {
 	const res = await fetch(`${SERVER_URL}/api/control/${action}`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json", ...(pass && { Authorization: `Bearer ${pass}` }) },
-		body: JSON.stringify({ vault, ...attack }),
+		body: JSON.stringify({ vault, ...input }),
 	})
 	if (!res.ok || !res.body) {
 		const body = (await res.json().catch(() => ({}))) as { error?: string }

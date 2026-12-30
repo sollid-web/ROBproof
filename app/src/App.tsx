@@ -5,6 +5,7 @@ import { Ending, Hero, HowItWorks, OtherCases, Questions, Replay, Story, YourTur
 import { LockedVault } from "./components/LockedVault"
 import { OwnerDeck } from "./components/OwnerDeck"
 import { NextStep } from "./components/NextStep"
+import { PayView } from "./components/PayView"
 import { StateStrip } from "./components/StateStrip"
 import { Trace, type ExampleStep } from "./components/Trace"
 import { CopyVaultAddress, usePoll } from "./components/ui"
@@ -65,6 +66,7 @@ const GUARD_EXAMPLE: ExampleStep[] = [
 
 const VIEWS: Record<Tab, { label: string; icon: ReactNode }> = {
 	demo: { label: "Demo", icon: <path d="M13 2 4.5 13.5H11L10 22l9-12h-6.5z" /> },
+	pay: { label: "Pay", icon: <path d="M3 11.5 21 3l-5.5 18-4-7.5zM11.5 13.5 21 3" /> },
 	locked: { label: "Locked", icon: <path d="M6 10.5h12v10H6zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5M12 14.5v2.5" /> },
 	guards: { label: "Guards", icon: <path d="M12 2.5 20 5.5v6c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10v-6zM8.5 12l2.5 2.5 4.5-5" /> },
 	vault: { label: "Vault", icon: <path d="M4 4.5h16v14H4zM7 18.5V21M17 18.5V21M15 11.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M12 8.5v-1M12 15.5v-1" /> },
@@ -89,7 +91,7 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 	const bench = useBench({
 		vaultId,
 		ownerPass: own.id ? connection.ownerPass : undefined,
-		traceVisible: tab === "demo" || tab === "guards",
+		traceVisible: tab === "demo" || tab === "pay" || tab === "guards",
 		onFinished: () => void poll.refresh(),
 	})
 	const agentAuthorized = !vault || !!vault.policy
@@ -152,6 +154,13 @@ function ControlCenter({ cfg }: { cfg: AppConfig }) {
 					/>
 					<Questions />
 					<Ending onTry={focusAttack} />
+				</div>
+
+				<div className="view" hidden={tab !== "pay"}>
+					<ViewHead title="Your agent pays. You choose who.">
+						Save the people and shops you pay. Then tell your agent, like you’d tell a person. Nobody else can be paid, even if the agent is tricked.
+					</ViewHead>
+					<PayView key={vaultId} cfg={cfg} chain={chain} vault={vault} ownId={own.id} ownAgent={agent.own} connection={connection} bench={bench} refresh={() => void poll.refresh()} />
 				</div>
 
 				{cfg.signed && (
