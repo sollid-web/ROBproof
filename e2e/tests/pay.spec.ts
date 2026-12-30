@@ -189,12 +189,13 @@ test("a server that turns an order away is explained", async ({ page }) => {
 test("on a phone, everything fits and the answer scrolls into view", async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 640 })
 	await agent(page, VAULT, { refused: [{ name: "a stranger", xlm: "1", why: "not-approved" }] }, [refusal])
-	await openWithWallet(page, { owner: THIEF })
+	await openWithWallet(page, { owner: THIEF, locked: { owner: THIEF, payments: [] } })
 	await page.goto("/#pay")
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 	await button(page, "Try to pay a stranger 1 XLM").click()
 	await expect(answers(page).getByRole("link", { name: "See it on Stellar" })).toBeInViewport()
 	const links = page.getByRole("navigation").getByRole("link")
+	await expect(links).toHaveCount(5)
 	for (const box of await links.evaluateAll((as) => as.map((a) => ({ over: a.scrollWidth - a.clientWidth })))) expect(box.over).toBeLessThanOrEqual(0)
 })
 
