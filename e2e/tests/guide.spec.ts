@@ -38,7 +38,7 @@ test("on a phone the guide shows its phone pictures, at a size you can read", as
 	await page.setViewportSize({ width: 390, height: 800 })
 	await page.goto("/guide/")
 	const pictures = page.locator("main .g-shot img")
-	expect(await pictures.count()).toBe(4)
+	expect(await pictures.count()).toBe(5)
 	for (const img of await pictures.all()) {
 		await img.scrollIntoViewIfNeeded()
 		await expect.poll(() => img.evaluate((i: HTMLImageElement) => (i.complete && i.naturalWidth > 0 ? i.currentSrc : ""))).toMatch(/-phone\.jpg$/)
