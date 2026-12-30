@@ -206,7 +206,9 @@ app.post(
     next();
   }),
 );
-app.post("/api/control/:action", limit(6, 60_000), (req, res) => {
+// Orders are a conversation, so an owner gets more of them. The vault's own wait still spaces the payments.
+const [tests, orders] = [limit(6, 60_000), limit(15, 60_000)];
+app.post("/api/control/:action", (req, res, next) => (req.params.action === "order" ? orders : tests)(req, res, next), (req, res) => {
   handleControl(req, res, { scriptOnly: !!res.locals.scriptOnly }).catch((e) => {
     console.error(e);
     if (!res.headersSent) res.status(500).json({ error: String(e) });
