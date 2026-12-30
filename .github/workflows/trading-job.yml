@@ -1,0 +1,27 @@
+# Tries the trading job on Stellar Testnet with throwaway keys. It spends free Testnet money only.
+name: Trading job
+
+on:
+  push:
+    branches: ["feat/trading-job"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Look at the market
+        run: |
+          cp .env.example .env
+          echo "AGENT_SECRET=$(node --input-type=module -e 'import { Keypair } from "@stellar/stellar-sdk"; console.log(Keypair.random().secret())')" >> .env
+          npx tsx --env-file=.env agent/src/market-check.ts
