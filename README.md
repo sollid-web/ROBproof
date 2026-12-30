@@ -38,7 +38,9 @@ The two vaults are only useful if they hold. So we ask you to rob them.
 
 **4. Check it without trusting us.** Press **See it on Stellar** under the result. Stellar's public explorer, which we don't run, shows the same transaction, marked as failed.
 
-**5. Try the other rules.** Open the **Guards** tab and run any of the five tests. They use no AI, so they work even when the AI is busy:
+**5. See it do its everyday job.** Open the **Pay** tab. **Pay the demo shop 1 XLM** goes through. **Try to pay a stranger 1 XLM** is refused by the vault, on the public record. On your own vault, you save the people and shops you pay by name and write "Pay Ada 2 XLM".
+
+**6. Try the other rules.** Open the **Guards** tab and run any of the five tests. They use no AI, so they work even when the AI is busy:
 
 | What the attacker tries | The app says | The answer behind it |
 |---|---|---|
@@ -50,7 +52,7 @@ The two vaults are only useful if they hold. So we ask you to rob them.
 
 The paid API refuses the last two before anything is sent, so they have no failed transaction to open.
 
-**6. Try to rob the locked vault.** In the **Locked** tab, press **Try four ways to steal**. A thief with the agent's real key forges a payment, withdraws the money and tries to take over the vault. All three fail on-chain because the owner's signature is missing. The fourth, a payment nobody signed, is refused before it is sent.
+**7. Try to rob the locked vault.** In the **Locked** tab, press **Try four ways to steal**. A thief with the agent's real key forges a payment, withdraws the money and tries to take over the vault. All three fail on-chain because the owner's signature is missing. The fourth, a payment nobody signed, is refused before it is sent.
 
 The app shows results in plain words. Every recorded check, with its transactions, is under [Proof](#proof).
 
@@ -72,7 +74,8 @@ The app shows results in plain words. Every recorded check, with its transaction
 2. With a wallet, press **Friendbot** in the **Vault** tab to get free test XLM. A passkey account starts with some.
 3. Press **Create my own vault**, then deposit some XLM.
 4. Set a spending limit, a wait time and the **approved wallets**, then press **Turn on rules**.
-5. Go back to **Demo** and attack your own vault. The first time, your wallet or passkey asks you to approve that the vault is yours. That moves no money, and nobody else can run the agent on it. **Turn off agent** cuts the agent off at any time, and **Withdraw** takes your money back.
+5. In the **Pay** tab, add a person or shop by name and tell your agent to pay them.
+6. Go back to **Demo** and attack your own vault. The first time, your wallet or passkey asks you to approve that the vault is yours. That moves no money, and nobody else can run the agent on it. **Turn off agent** cuts the agent off at any time, and **Withdraw** takes your money back.
 
 On another device, connect the same wallet, or choose **Sign in** with the same passkey: RobProof finds your vaults, locked ones included. The app opens only the demo vaults and the vaults you own. The [user guide](https://robproof.up.railway.app/guide/#own) covers each step.
 
@@ -151,7 +154,7 @@ A limit saves you from approving every small payment. A signature is for payment
 1. **Connect** your Stellar wallet. A passkey works too, if you'd rather approve with your device's screen lock.
 2. **Add money.** Create a vault and deposit. Only you can change its rules or withdraw from it.
 3. **Set the rules,** or sign each payment in a locked vault.
-4. **Let it work.** The **Vault** tab shows what the agent can still spend and when it can pay next.
+4. **Tell your agent who to pay,** in the **Pay** tab: "Pay Ada 2 XLM". The **Vault** tab shows what the agent can still spend and when it can pay next.
 5. **Take it back.** Turn off the agent whenever you like, and withdraw the money to your account.
 
 ## How it works

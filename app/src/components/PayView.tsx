@@ -83,7 +83,7 @@ export function PayView({ cfg, chain, vault, ownId, ownAgent, connection, bench,
 					<p className="muted pay-left">
 						{ready ? (
 							<>
-								{ownId ? "Your" : "The demo"} agent can still spend <strong className="num">{fmtXlm(left < vault.xlm ? left : vault.xlm)} XLM</strong>.
+								{ownId ? "Your" : "The demo"} agent can still spend <strong className="num">{fmtXlm(left < vault.xlm ? left : vault.xlm, 0)} XLM</strong>.
 							</>
 						) : (
 							"Your agent can’t pay anyone yet. Add the first person or shop."

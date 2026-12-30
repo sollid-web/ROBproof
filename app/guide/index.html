@@ -28,6 +28,7 @@
 					<li><a href="#what">What RobProof does</a></li>
 					<li><a href="#start">Try it in 2 minutes</a></li>
 					<li><a href="#own">Create your own vault</a></li>
+					<li><a href="#pay">Pay page</a></li>
 					<li><a href="#demo">Demo page</a></li>
 					<li><a href="#guards">Guards page</a></li>
 					<li><a href="#vault">Vault page</a></li>
@@ -82,7 +83,7 @@
 							<li><strong>Create a vault</strong><span>You become its owner</span></li>
 							<li><strong>Add money</strong><span>Free test XLM</span></li>
 							<li><strong>Set the rules</strong><span>Limit and wait</span></li>
-							<li><strong>Test it</strong><span>Attack your own vault</span></li>
+							<li><strong>Pay someone</strong><span>Tell your agent who</span></li>
 						</ol>
 					</figure>
 
@@ -104,8 +105,34 @@
 					<p>Under <b>Your money</b>, type an amount and press <b>Deposit</b>. The agent can only ever spend what is in the vault.</p>
 					<h3>4. Set the rules</h3>
 					<p>Under <b>Agent’s rules</b>, choose a spending limit, a wait and the wallets the agent may pay, then press <b>Turn on rules</b>. The demo shop is already on the list. Until you do, the agent can’t spend anything.</p>
-					<h3>5. Test it</h3>
-					<p>Press <b>Try to attack it</b>. Every attack on the Demo and Guards pages now runs against your own vault. The first time, your wallet or passkey asks you to approve that the vault is yours. This moves no money, and it’s asked once per visit. Nobody else can run the agent on your vault.</p>
+					<h3>5. Pay someone</h3>
+					<p>Press <b>Pay someone</b> to open the <a href="#pay">Pay page</a>, and tell your agent who to pay. To see your rules hold, press <b>Try to attack it</b>. Every attack on the Demo and Guards pages now runs against your own vault. The first time, your wallet or passkey asks you to approve that the vault is yours. This moves no money, and it’s asked once per visit. Nobody else can run the agent on your vault.</p>
+				</section>
+
+				<section id="pay">
+					<h2>Pay page</h2>
+					<p>The everyday use. You save the people and shops you pay by name, then tell your agent what to do, like you would tell a person. It can pay only them.</p>
+					<p>No vault yet? On the <a href="/#pay">Pay page</a>, press <b>Pay the demo shop 1 XLM</b>, then <b>Try to pay a stranger 1 XLM</b>. The first is paid. The second is refused by the vault.</p>
+					<h3>On your own vault</h3>
+					<ol class="g-steps">
+						<li><strong>Add a person or shop.</strong> Type a name and their Stellar address, then press <b>Approve</b>. You sign it, so nobody else can add anyone. If your vault has no rules yet, you also choose the most your agent may spend.</li>
+						<li><strong>Tell your agent.</strong> Write “Pay Ada 2 XLM” and press <b>Pay</b>. You can put up to four payments in one order: “Pay Ada 2 XLM and Corner shop 1 XLM”.</li>
+						<li><strong>Read the answer.</strong> It says who got what, or why the vault said no.</li>
+					</ol>
+					<div class="g-table"><table>
+						<thead><tr><th>You see</th><th>What it means</th></tr></thead>
+						<tbody>
+							<tr><th>Paid</th><td>The money is with them. A payment can’t be taken back.</td></tr>
+							<tr><th>The vault said no</th><td>That wallet isn’t approved, the amount is over your limit, or the agent has to wait. No money left the vault.</td></tr>
+							<tr><th>Did you mean this?</th><td>Your agent wasn’t sure it read you right, so nothing was sent. Press <b>Yes, pay</b> if it did.</td></tr>
+							<tr><th>Ada isn’t on your list</th><td>You haven’t saved anyone by that name. Add them first.</td></tr>
+							<tr><th>Your agent asks</th><td>Something is missing, such as the amount.</td></tr>
+							<tr><th>Not confirmed yet</th><td>Stellar hasn’t answered in time. Check the vault’s balance before you pay again.</td></tr>
+							<tr><th>Scripted payment, real vault</th><td>A script carried out your order, not an AI. The payment and the vault’s answer are real.</td></tr>
+						</tbody>
+					</table></div>
+					<p><b>Edit</b> renames or removes someone. Adding or removing a person saves your rules again, so your agent gets its full limit again.</p>
+					<div class="g-note"><strong>Names are private.</strong> They stay in this browser and go to the agent, an AI service, only with an order. Stellar’s public record has the addresses, not the names. On another device, your approved wallets show without names until you name them there.</div>
 				</section>
 
 				<section id="demo">

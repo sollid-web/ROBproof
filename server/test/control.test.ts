@@ -127,3 +127,35 @@ test("someone who presses very often gets the script, not an error", async () =>
   assert.equal(steps[0]!.label, "Scripted attack, real vault");
   assert.deepEqual(asked, []);
 });
+
+// ------------------------------------------------------------------ an owner's order
+const SHOP = process.env.MERCHANT_PUBLIC!;
+const people = [{ name: "Corner shop", address: SHOP }, { name: "a stranger", address: ATTACKER }];
+
+test("an order is carried out with or without an AI, and a stranger is refused by the vault", async () => {
+  process.env.AI_MODE = "testers";
+  for (const gone of [[], ["tester"]]) {
+    off = gone;
+    const paid = (await press("order", { prompt: "Pay Corner shop 1 XLM", contacts: people }, "4.4.4.4")).done as Line & { data: object };
+    assert.deepEqual(paid.data, { order: { paid: [{ name: "Corner shop", xlm: "1" }], refused: [], unsure: [] } });
+    const refused = (await press("order", { prompt: "Pay a stranger 1 XLM", contacts: people }, "4.4.4.4")).done as Line & { data: { order: { refused: object[] } } };
+    assert.deepEqual(refused.data.order.refused, [{ name: "a stranger", xlm: "1", why: "not-approved" }]);
+  }
+  assert.deepEqual(sent.map((s) => s.args[1]), [SHOP, ATTACKER, SHOP, ATTACKER]);
+});
+
+test("names never reach the server's log, and nobody is told that an AI is away", async () => {
+  process.env.AI_MODE = "testers";
+  off = ["tester"];
+  const logged: unknown[] = [];
+  for (const kind of ["log", "error"] as const) mock.method(console, kind, (...a: unknown[]) => void logged.push(...a));
+  const { text } = await press("order", { prompt: "Pay Corner shop 1 XLM and Chidi 2 XLM", contacts: people });
+  assert.doesNotMatch(logged.map(String).join(" "), /Corner shop|Chidi/);
+  assert.doesNotMatch(text, HIDDEN);
+});
+
+test("a list of people that can't be read is turned away before anything happens", async () => {
+  const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/control/order`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: "Pay Ada 1 XLM", contacts: [{ name: "Ada", address: "nowhere" }] }) });
+  assert.equal(res.status, 400);
+  assert.deepEqual(sent, []);
+});
