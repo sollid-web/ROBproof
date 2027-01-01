@@ -24,6 +24,16 @@ In May 2026, a stranger sent the AI Grok a message in Morse code. Grok translate
 
 Nothing stood between the AI and the money: no list of approved wallets and no limit. RobProof puts both there. It is for people and teams whose AI agents pay for things, like data and online services. Your money stays in a vault you own on Stellar. The agent asks to pay, and the vault checks your rules before any money moves.
 
+## Who would use it
+
+Today, if you want an AI to pay for things, you either hand it your whole wallet or approve every payment by hand. RobProof is the middle way: a budget.
+
+- **A small team whose AI buys data and online services.** Approve the sellers once, set a limit, and stop approving every 1 XLM purchase.
+- **A shop owner who pays the same few suppliers.** Save each one by name and write "Pay Ada 2 XLM". A fake "our payment details have changed" message can't send the money to a new wallet.
+- **A developer building an agent that pays.** Connect [your own agent](docs/own-agent.md) to a vault, and the contract enforces the limits, whatever the AI is told.
+
+Why now: agent payments with x402 are already live on Stellar's main network. The more agents can pay, the more people need a safe limit on them.
+
 ## Judges: try it in 2 minutes
 
 You need only a browser. No wallet, no keys, no install, and the vault holds free test money.
